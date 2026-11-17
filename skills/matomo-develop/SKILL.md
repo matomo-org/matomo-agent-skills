@@ -1,6 +1,6 @@
 ---
 name: matomo-develop
-description: Local development cycle for Matomo core and plugins — scope the task to the smallest change that works, implement it idiomatically and securely against the matching Matomo rules and the owning plugin's profile (PHP/Matomo version envelope, Vue style variant, exclusions), self-review the diff, then run the relevant PHPCS/PHPStan checks, Vue builds and tests via ddev. Use this skill whenever writing, fixing, or changing code in a Matomo checkout or a Matomo plugin repository, including bug fixes, features, refactors the user asked for, migrations, translations, Vue/Twig/CSS changes, and tests.
+description: Local development cycle for Matomo core and plugins — scope the task to the smallest change that works, implement it idiomatically and securely against the matching Matomo rules and the owning plugin's profile (PHP/Matomo version envelope, Vue style variant, exclusions), plan it against an enumeration of the callers, states and readers it affects, have it reviewed once independently, then run the relevant PHPCS/PHPStan checks, Vue builds and tests via ddev. Use this skill whenever writing, fixing, or changing code in a Matomo checkout or a Matomo plugin repository, including bug fixes, features, refactors the user asked for, migrations, translations, Vue/Twig/CSS changes, and tests, and whenever fixing the findings of a review, PR review comments or a failing check on such a change.
 ---
 
 # Matomo Develop
@@ -10,6 +10,9 @@ Matomo's quality bar, with the checks and tests that prove it.
 
 Rules live in the sibling `matomo-rules` skill (`<this-skill-dir>/../matomo-rules/`). Apply tiers
 `release`, `quality` and `process`. Commands are in `matomo-rules/references/tooling.md`.
+
+Sections 1–6 are the cycle for a new task. When the task is a set of findings on a change that
+exists — a review report, PR review comments, a failing check — start at section 7.
 
 ## 1. Understand and scope
 

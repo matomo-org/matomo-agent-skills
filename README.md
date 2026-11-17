@@ -65,7 +65,7 @@ When something went wrong, include:
 
 | Skill | Use it for | Applies | Runs tools |
 | --- | --- | --- | --- |
-| `matomo-develop` | Writing or changing code: smallest change that works, idiomatic, secure, self-reviewed, checked and tested | release + quality + process rules | yes (ddev checks, builds, tests) |
+| `matomo-develop` | Writing or changing code, and fixing review findings: smallest change that works, planned against the callers, states and readers it affects, idiomatic, secure, reviewed once independently, checked and tested | release + quality + process rules | yes (ddev checks, builds, tests) |
 | `matomo-ci-review` | Unattended PR gate: would this break customers once released? Fails only on security or privacy defects, data loss, directly broken UI/UX/API, broken installs or upgrades, severely degraded performance; `incomplete` when it could not finish such a check | release rules; reports blocking and all security findings | read-only, never tests |
 | `matomo-dev-review` | Reviewing a branch/PR before merge: everything CI checks, plus engineering quality and whether the development guardrails were applied | release + quality + process rules | read-only (offers to run checks) |
 | `matomo-rules` | The shared rule library and plugin profiles the other three use; ask it directly which rules apply where | — | profile resolver only |
@@ -143,6 +143,7 @@ for s in matomo-agent-skills/skills/*/; do ln -s "$PWD/$s" ~/.codex/skills/; don
 skills/
   matomo-develop/        local development cycle
     hooks/               Claude Code plan-enforcement hooks
+    references/          brief for the independent review pass
   matomo-ci-review/      CI release gate
   matomo-dev-review/     developer review
   matomo-rules/
