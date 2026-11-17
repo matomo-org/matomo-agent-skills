@@ -148,30 +148,48 @@ lives outside the checkout, so it never reaches a diff.
   docblocks, plugin changelog/version, user docs.
 - Do not touch unrelated working-tree changes. Do not commit or push unless asked.
 
-## 4. Self-review loop
+## 4. Review the change
 
 The bar is the review that follows: `matomo-dev-review` on this change should find nothing, and
-`matomo-ci-review` nothing to fail on. So review your own change with the same procedure, not a
-lighter one.
+`matomo-ci-review` nothing to fail on. So the change gets that review here, not a lighter one.
 
-1. `git status --porcelain` and `git diff HEAD` — review your own hunks, not just file names.
+### Reconcile with the plan
+
+1. `git status --porcelain` and `git diff HEAD` — read your own hunks, not just file names.
    Include untracked files you created.
 2. Re-run the resolver with `--worktree` so newly touched files pick up their rule sets.
-3. Run `matomo-rules/references/release-review.md` steps 4–9 on the working tree, with all tiers:
-   the mechanical checks, all three inventories with every question answered per row from the code
-   (not from the plan), the five questions, verification and scoring. A row the plan did not list,
-   or an answer that differs from the plan, is fixed or re-planned, not carried forward. `<range>` is `HEAD` (working tree against the last commit)
-   or `<base>` when the change spans commits. Section 0 does not exclude the untracked files the
-   change itself adds. Enumerate the rows with
+3. Enumerate what the change actually touches:
    `python3 <this-skill-dir>/../matomo-rules/scripts/inventory.py --root <root> --base <range-base>`
    (no `--head`: it reads the working tree; `git add -N` new files first so the diff shows them).
-4. Then the `matomo-dev-review` pass 2 (engineering quality) and pass 3 (guardrails) questions on
-   the same diff.
-5. Fix every finding the change can fix within its scope, at any severity. Ask the user before a fix
-   that is risky, broad, outside the task, or conflicts with what they asked for.
-6. Repeat from step 1 until a full pass finds nothing. Remove anything that crept in beyond the
-   plan. What cannot be fixed is stated in the hand-back (`DEV-07`), never left for the review to
-   find.
+   `<range>` is `HEAD` (working tree against the last commit) or `<base>` when the change spans
+   commits.
+4. Every hunk maps to a line of the plan, and every row the script lists is in the plan's tables.
+   A hunk beyond the plan is removed. A row the plan did not list is enumerated now, with its
+   consumers and a disposition, as section 2 asks; it is never carried forward as it is.
+
+### Review
+
+- **Standard and surface changes, where the agent can delegate:** one independent pass. Start one
+  sub-agent with the brief in `references/review-brief.md`, filled in and otherwise unchanged. It
+  runs `matomo-dev-review` on the working tree without the plan or anything else from this
+  session, and returns its report. Wait for it; do not review the same diff inline meanwhile.
+- **Trivial changes, or no delegation:** inline. Run `matomo-rules/references/release-review.md`
+  steps 4–9 on the working tree, with all tiers: the mechanical checks, the inventories with every
+  question answered per row from the code (not from the plan), the five questions, verification
+  and scoring; section 0 does not exclude the untracked files the change itself adds. Then the
+  `matomo-dev-review` pass 2 (engineering quality) and pass 3 (guardrails) questions on the same
+  diff. Repeat until a full pass finds nothing.
+
+### Act on the findings
+
+Every finding, from either kind of review, goes through section 7: triage, then a fix that is
+enumerated and reviewed as its own change. Ask the user before a fix that is risky, broad, outside
+the task, or conflicts with what they asked for.
+
+The independent pass runs once per task. A second pass over the fixed change would find a
+different set, not a smaller one; what keeps the fixes sound is the review each one gets in
+section 7. What is not fixed is stated in the hand-back (`DEV-07`) with the reason, never left for
+the next review to find.
 
 ## 5. Verify
 
