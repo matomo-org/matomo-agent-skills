@@ -6,7 +6,8 @@ Pin the comparison before reading any diff.
 
 - `<base>..<head>` or `<base>...<head>` given: use it as given.
 - A PR number: `gh pr view <n> --json baseRefName,headRefOid,baseRefOid` and review
-  `origin/<baseRefName>...<headRefOid>`.
+  `origin/<baseRefName>...<headRefOid>`. Fetch the head first (`git fetch origin pull/<n>/head`) and
+  read files with `git show <head>:<path>` unless the checkout is at the head.
 - A head without base: resolve the base as below, substituting the head for `HEAD`.
 
 ## Resolving the target dev branch

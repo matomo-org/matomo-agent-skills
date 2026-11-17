@@ -55,7 +55,7 @@ from the diff and say that you did.
 ## 4. Size the change
 
 ```sh
-git diff --numstat <range> -- . ':!**/tests/**' ':!**/vue/dist/**' ':!*.min.js' ':!**/expected/**' ':!**/lang/*.json' | awk '{n+=$1+$2} END {print n+0}'
+git diff --numstat <range> -- . ':(exclude,glob)**/tests/**' ':(exclude,glob)**/vue/dist/**' ':(exclude,glob)**/*.min.js' ':(exclude,glob)**/expected/**' ':(exclude,glob)**/lang/*.json' ':(exclude)matomo.js' ':(exclude)piwik.js' | awk '{n+=$1+$2} END {print n+0}'
 ```
 
 This is the **reviewable size**: changed lines outside tests, build output, expected test output and
@@ -88,11 +88,13 @@ the report says.
 
 The verification sub-agent runs whenever step 8 has at least one gating candidate, at any size: a
 gating finding is not reported without it, and the context that raised a candidate never verifies
-it. The inventories are what drives recall, not where they run.
+it. Without delegation, verify inline in a separate step after all candidates are collected and say so
+in the Verification line (`inline: <reason>`); a candidate is never withheld because no verifier
+sub-agent was available. The inventories are what drives recall, not where they run.
 
 Sub-agents are only used where the agent can delegate; otherwise run the same step inline, the
 security pass first and on its own, then the stored-state and behaviour passes, still writing every
-answer line, and say so under "Not reviewed". The report states how each pass ran (the entry
+answer line, and say so under "Not reviewed" (`matomo-ci-review`) or "Not verified" (`matomo-dev-review`). The report states how each pass ran (the entry
 skill's `Passes` line), so a skipped pass is visible. Sub-agents return rows or
 candidates with evidence, never final severities: merging, de-duplicating and scoring stay in the
 main context.
@@ -114,7 +116,7 @@ Run from the repository root. For each loaded `release` rule with a `Check:` lin
 
 ## 6. Inventories
 
-Three fixed tables. They are what makes two runs over one range find the same defects, so every row
+Four fixed tables (inputs, sinks, stored state, behaviour). They are what makes two runs over one range find the same defects, so every row
 gets every question answered, each on its own evidence, even when an earlier question already
 failed. A PR description or hand-back may carry an "Inventory" section from `matomo-develop`; it is
 a claim, never evidence. Re-derive every answer.
@@ -145,7 +147,7 @@ unavailable, apply the `PATTERNS` in `scripts/inventory.py` to the diff by hand 
   archive record, file on disk, cache entry or session key.
 - A **behaviour row** (`C01`, ...) is one existing function (PHP, JS or TS) whose body the change
   alters, or one existing Twig template or Vue component it alters — it existed before the change, so
-  code elsewhere already depends on what it did. The script lists its direct callers (for a template
+  code elsewhere already depends on what it did. The script lists call sites matched by name, unresolved, so a common name also matches unrelated code (for a template
   or component, what includes, renders, imports or mounts it); the consumers that matter are often
   further away, wherever the value it returns, accepts or outputs ends up.
 
@@ -159,7 +161,8 @@ it, or give the reason it is not a row (for example two rows for the same table,
    A gate on one parameter does not cover a sibling parameter that selects which row is written.
    For a console argument or config value, name who can set it. (`SEC-01`, `SEC-02`)
 2. **Out of set:** what happens to a value outside the accepted set or of the wrong type — rejected
-   with an error, or silently defaulted, dropped or folded into "absent"? (`SEC-06`, `COR-03`)
+   with an error, or silently defaulted, dropped or folded into "absent"? For a config or option
+   value, falling back to the documented default is `met`. (`SEC-06`, `COR-03`)
 3. **Bound:** what limits its size before work runs? If it is clamped, is the clamped value then
    used as an identity (primary key, join column, lookup key), merging distinct inputs? (`SEC-10`)
 4. **Sinks:** every sink it reaches, each of which is a sink row. (`SEC-06`)
@@ -234,8 +237,9 @@ Each kind adds numbered questions, answered like the six above (`T02 Q7 unmet �
      existing stored values and new ones still mean the same thing?
    - **2e Output:** where it is displayed, exported or sent onward. Does anyone downstream now get
      something they cannot handle?
-   - **2f Plugins:** when the value passes through public surface — an `@api` class, method or
-     property, an event, a template variable or a component plugins mount — plugins are consumers
+   - **2f Plugins:** when the value passes through public surface as `deprecation.md` defines it — an
+     `@api` class, method or property, an event, a template variable
+     or a component plugins mount — plugins are consumers
      outside the repository. Take each in-repository use as the sample of what a plugin does with it:
      what does a plugin that uses it as documented now get? (`DEP-02`, `DEP-03`)
 3. **Tests:** which existing tests assert or rely on the old behaviour (also indirectly, through
@@ -273,8 +277,8 @@ T01 Q3 n/a — the table holds no personal data (plugins/Foo/Dao/Report.php:20 c
 C01 Q2c open — traced to plugins/Foo/API.php and plugins/Bar/Model.php; not reached: plugins/Baz readers
 ```
 
-The **floor-carrying questions** are input questions 1–3, sink questions 1–2, stored-state questions
-1–4 and each kind's own, and behaviour questions 2a–2f, 3 and 5. An `open` answer to one of them means the
+The **floor-carrying questions** are input questions 1–3, sink questions 1–3, stored-state questions
+1–6 and each kind's own, and behaviour questions 2a–2f, 4 and 5. An `open` answer to one of them means the
 review cannot vouch that no floor is met there; the entry skill reports it as such.
 
 An answer that rests on core behaviour ("core validates this parameter", "this hook runs once per
@@ -286,9 +290,9 @@ Every `unmet` becomes a candidate for step 8.
 The security pass sub-agent gets the input and sink rows, and also step 7 question 1 with the text of
 every loaded `locked` rule; it returns the row answers and its question-1 candidates. The stored-state
 pass sub-agent gets the stored-state rows, the six common questions, each row kind's own questions,
-and the text of the rules they name (`SEC-02`, `SEC-11`, `COR-02`, `MIG-*`, `PERF-*`). The behaviour
+and the text of the rules they name (`SEC-02`, `SEC-06`, `SEC-08`..`SEC-11`, `COR-01`, `COR-02`, `MIG-*`, `PERF-*`). The behaviour
 pass sub-agent gets the behaviour rows with their callers and the behaviour questions (2a–2f answered separately) with `COR-01..04`,
-`TEST-01`, `DEV-06`, `DOC-01`, `DEP-02` and `DEP-03`. For all of them, give the sub-agent: the repository root, the pinned `<range>`, the rows, the hunks that contain
+`TEST-01`, `DOC-01`, `DEP-02` and `DEP-03`. For all of them, give the sub-agent: the repository root, the pinned `<range>`, the rows, the hunks that contain
 them, the question list above with the text of the rules it names, the answer format with its
 definition of `met`, `unmet`, `n/a` and `open`, and section 0. Ask it to trace
 each row as far as needed to answer — callers, core code the value flows into, the PrivacyManager
@@ -301,7 +305,7 @@ Read the full diff (or, when dispatched, your slice of it), and the surrounding 
 a hunk's safety depends on it (callers, access checks up the stack, validators, schema). Take the
 inventory results as given; do not redo them.
 
-1. **Security and privacy** (`SEC-*`, sink rules): anything the three inventories do not cover —
+1. **Security and privacy** (`SEC-*`, sink rules): anything the four inventories do not cover —
    access checks on changed endpoints, CSRF on state-changing actions, secrets.
 2. **Feature correctness** (`COR-*`, `API-*`): does the code do what the intent says, on every path?
    Probe the Matomo edge cases: multiple sites / `all`, multiple periods and ranges, segments, site
@@ -313,7 +317,7 @@ inventory results as given; do not redo them.
    loops, per-row / per-user queries in UI and API paths, memory, invalidation scope — at the scale
    of a very large installation.
 4. **Compatibility and upgrade** (`DEP-*`, `MIG-*`, `PHP-01`, `PHP-02`): public surface removed,
-   renamed or changed (removal is allowed on a major-version branch); event and config contracts;
+   renamed or changed (removal only in a major release as `deprecation.md` defines it); event and config contracts;
    update files and version markers; `php_min` / `matomo_min`; dependencies.
 5. **Public documentation** (`DOC-*`, `I18N-*`, `TEST-01`): developer changelog, API and event
    docblocks, plugin changelog and version, user docs and help text, user-facing strings and their
@@ -330,9 +334,8 @@ defect — evidence.
 Every gating candidate is verified: one that could score `blocking` (its rule defaults to
 `blocking`, or it meets a floor in `severity.md`), and every candidate under a `locked` rule.
 
-So are the negatives that could hide one: every `met` or `n/a` answer to a floor-carrying question —
-input questions 1–3, stored-state questions 1–4 and each kind's own questions — that rests on a
-claim about core behaviour. The verifier re-reads the cited core code and returns `holds` or
+So are the negatives that could hide one: every `met` or `n/a` answer to a floor-carrying question
+(step 6) that rests on a claim about core behaviour. The verifier re-reads the cited core code and returns `holds` or
 `wrong`; a `wrong` answer becomes `unmet` and its row a candidate, verified like the others.
 
 1. Re-read the code at head that the finding rests on, including what calls it.
