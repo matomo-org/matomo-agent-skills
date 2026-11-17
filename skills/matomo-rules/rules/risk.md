@@ -23,8 +23,8 @@ Risk section.
 `process` `minor`
 
 When any area is `high`, the user sees the areas, the planned tests and evidence, and anything
-proposed for postponing, and confirms before the first edit — and again when self-review raises an
-area to `high`. Until then the plan has an open question, so no plan record exists.
+proposed for postponing, and confirms before the first edit — and again when the review of the change
+raises an area to `high`. Until then the plan has an open question, so no plan record exists.
 
 ### RISK-03 · Expected tests and evidence are done or listed
 `process` `major`

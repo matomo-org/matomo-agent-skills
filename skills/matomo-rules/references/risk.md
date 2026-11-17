@@ -59,7 +59,7 @@ fires the same areas.
 - `fires: false` — nothing is written unless the change meets one of the area's triggers.
 
 While planning, before a diff exists, run `inventory.py --root <root> --planned <paths>`: only path
-signals are evaluated; the self-review re-runs the script on the diff. Without Python, apply
+signals are evaluated; the review of the change re-runs the script on the diff. Without Python, apply
 `RISK_SIGNALS` to the diff by hand and say so.
 
 ## Evidence

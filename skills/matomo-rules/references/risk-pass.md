@@ -2,7 +2,7 @@
 
 Classifies a change's risk with `references/risk.md` in its own sub-agent, whenever the agent can
 delegate, so the rubric is read by a context that sees only what the classification needs.
-`matomo-develop` runs it while planning and in the self-review; `matomo-dev-review` runs it first,
+`matomo-develop` runs it while planning and in the review of the change (`matomo-develop` section 4); `matomo-dev-review` runs it first,
 to set each file's review depth. The main context reads this file, not `references/risk.md`, and
 acts on the pass's output.
 
@@ -81,8 +81,8 @@ Only when no delegation tool exists: budget, cost or time is never a reason to r
 or to stop it, even when the review then exceeds its budget. Run the same steps inline, reading
 `references/risk.md`: in `matomo-dev-review` first, elsewhere after the other passes (while
 planning: after the plan's inventories). `matomo-dev-review` says so in its Passes line
-(`risk inline: <reason>`), `matomo-develop` in the hand-back's self-review result. Run inline, the
-pass lowers no trigger: every trigger is listed as written.
+(`risk inline: <reason>`), `matomo-develop` in the hand-back's review line. Run inline, the pass
+lowers no trigger: every trigger is listed as written.
 
 ## The Risk section
 

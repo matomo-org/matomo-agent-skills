@@ -161,41 +161,65 @@ marker — approving the plan answers the question. Write the record only after 
   - Work out the expected value from the requirement, never from what the code returns. A new
     test must fail without the change; check that it does.
   - Each decision that names a pinning test gets that test, named for the behaviour it pins.
-- Write the extra tests the plan marked "now" (`RISK-03`).
+- Write the extra tests the plan's risk lines marked "now" (`RISK-03`).
 - Add public-facing docs the change requires (`DOC-01..05`): developer changelog, API/event
   docblocks, plugin changelog/version, user docs.
 - Do not touch unrelated working-tree changes. Do not commit or push unless asked.
 
-## 4. Self-review loop
+## 4. Review the change
 
 The bar is the review that follows: `matomo-dev-review` on this change should find nothing, and
-`matomo-ci-review` nothing to fail on. So review your own change with the same procedure, not a
-lighter one.
+`matomo-ci-review` nothing to fail on. So the change gets that review here, not a lighter one.
 
-1. `git status --porcelain` and `git diff HEAD` — review your own hunks, not just file names.
+### Reconcile with the plan
+
+1. `git status --porcelain` and `git diff HEAD` — read your own hunks, not just file names.
    Include untracked files you created.
 2. Re-run the resolver with `--worktree` so newly touched files pick up their rule sets.
-3. Run `matomo-rules/references/release-review.md` steps 4–9 on the working tree, with all tiers:
-   the mechanical checks, all four inventories with every question answered per row from the code
-   (not from the plan), the five questions, verification and scoring. A row the plan did not list,
-   or an answer that differs from the plan, is fixed or re-planned, not carried forward. `<range>` is `HEAD` (working tree against the last commit)
-   or `<base>` when the change spans commits. Section 0 does not exclude the untracked files the
-   change itself adds. Enumerate the rows with
+3. Enumerate what the change actually touches:
    `python3 <this-skill-dir>/../matomo-rules/scripts/inventory.py --root <root> --base <range-base>`
    (no `--head`: it reads the working tree; `git add -N` new files first so the diff shows them).
-4. Then the `matomo-dev-review` pass 2 (engineering quality) and pass 3 (guardrails) questions on
-   the same diff, except the rules that judge the record of what was done (`DEV-05`..`DEV-08`,
-   `RISK-03`, `RISK-04`); section 6 checks those. When steps 3 and 4 otherwise find nothing, run the risk
-   pass on the diff with the step 3 inventory and `record: none`, unless only test files changed since
-   the last one. An area that is new or higher than in the plan or the previous pass is a finding of
-   this pass: its expected tests and evidence are added, its "now" tests written and reviewed in a
-   further pass. An area newly at `high` goes back to the user (`RISK-02`): delete the plan record,
-   ask, and write it again once they confirm.
-5. Fix every finding the change can fix within its scope, at any severity. Ask the user before a fix
-   that is risky, broad, outside the task, or conflicts with what they asked for.
-6. Repeat from step 1 until a full pass finds nothing. Remove anything that crept in beyond the
-   plan. What cannot be fixed is stated in the hand-back (`DEV-07`), never left for the review to
-   find.
+   `<range>` is `HEAD` (working tree against the last commit) or `<base>` when the change spans
+   commits.
+4. Every hunk maps to a line of the plan, and every row the script lists is in the plan's tables.
+   A hunk beyond the plan is removed. A row the plan did not list is enumerated now, with its
+   consumers and a disposition, as section 2 asks; it is never carried forward as it is.
+
+### Review
+
+- **Standard and surface changes, where the agent can delegate:** one independent pass. Start one
+  sub-agent with the brief in `references/review-brief.md`, filled in and otherwise unchanged. It
+  runs `matomo-dev-review` on the working tree without the plan or anything else from this
+  session, and returns its report. Wait for it; do not review the same diff inline meanwhile.
+- **Trivial changes, or no delegation:** inline. Run `matomo-rules/references/release-review.md`
+  steps 4–9 on the working tree, with all tiers: the mechanical checks, the inventories with every
+  question answered per row from the code (not from the plan), the five questions, verification
+  and scoring; section 0 does not exclude the untracked files the change itself adds. An answer
+  that differs from the plan is a finding. Then the `matomo-dev-review` pass 2 (engineering
+  quality) and pass 3 (guardrails) questions on the same diff, except the rules that judge the
+  record of what was done (`DEV-05`..`DEV-08`, `RISK-03`, `RISK-04`); section 6 checks those. When
+  these otherwise find nothing, run the risk pass on the diff with the step 3 inventory and
+  `record: none`. Repeat until a full pass finds nothing.
+
+### Risk after the review
+
+The independent review runs the risk pass itself and reports its area lines in its `Risk` block;
+inline, the risk pass above gives them. An area that is new or higher than in the plan is a finding:
+its expected tests and evidence are added, and its "now" tests written and reviewed as section 7
+reviews a fix. An area newly at `high` goes back to the user (`RISK-02`): delete the plan record,
+ask, and write it again once they confirm. When fixes later change files other than tests, run the
+risk pass once more on the whole diff before handing back and treat its lines the same way.
+
+### Act on the findings
+
+Every finding, from either kind of review, goes through section 7: triage, then a fix that is
+enumerated and reviewed as its own change. Ask the user before a fix that is risky, broad, outside
+the task, or conflicts with what they asked for.
+
+The independent pass runs once per task. A second pass over the fixed change would find a
+different set, not a smaller one; what keeps the fixes sound is the review each one gets in
+section 7. What is not fixed is stated in the hand-back (`DEV-07`) with the reason, never left for
+the next review to find.
 
 ## 5. Verify
 
