@@ -18,7 +18,7 @@ cat <<JSON
   "hookSpecificOutput": {
     "hookEventName": "PreToolUse",
     "permissionDecision": "deny",
-    "permissionDecisionReason": "Plan not built with $(skill_ref). Apply its steps 1 and 2 to this plan: scope, profile, inventories, and every user-visible ambiguity asked. Then end the plan with the line '<!-- matomo-develop: planned -->' and call ExitPlanMode again."
+    "permissionDecisionReason": "Plan not built with $(skill_ref). Apply its steps 1 and 2 to this plan: scope, profile, inventories, risk classification (high-risk areas at the top for approval), and every user-visible ambiguity asked. Then end the plan with the line '<!-- matomo-develop: planned -->' and call ExitPlanMode again."
   }
 }
 JSON

@@ -27,8 +27,8 @@ to *annotate* findings ("accepted in <source>"), never to lower or drop them.
 
 ## Pass 2 — Engineering quality
 
-Apply the `quality`-tier rules of the resolved profile to the changed lines, and read the change
-for:
+Apply the `quality`-tier rules of the resolved profile to the changed lines, running their `Check:`
+lines as `release-review.md` step 5 does, and read the change for:
 
 - **Idiom and precedent** — does it look like the code around it and use the existing helpers,
   components and patterns (`DEV-03`, `ARCH-04`, `VUE-07`)? Name the precedent it should follow.
@@ -63,6 +63,23 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 - `DEV-08` — compare the PR's "Inventory" section, if any, with the inventories pass 1 derived.
   Every row it claims `met` that pass 1 found `unmet` is a `DEV-08` finding next to the pass 1
   finding for the defect. Rows pass 1 found that the section omits are listed in the same finding.
+- `RISK-*` — classify the change's risk yourself with `matomo-rules/references/risk.md`, from the
+  diff and the pass 1 inventories; it fills the `Risk` block of the output whether or not the PR has
+  a Risk section. With a PR description or hand-back, compare its Risk section with the signals and
+  your classification:
+  - an area whose signal fires and that is neither listed nor dismissed, a test reported as done that
+    the diff does not contain, or a measurement that could not have produced the stated result is
+    `RISK-04`; a measurement you cannot check either way goes under "Not verified";
+  - a different level or a dismissal you would not make goes into the Risk block as
+    `differs: <area> <theirs> → <yours>: <reason>`, not into a finding;
+  - no Risk section although a signal fires is `RISK-01`;
+  - an expected test or piece of evidence, for the level the section states, that is neither done
+    nor postponed is `RISK-03`.
+
+  Without either record, report no `RISK-*` finding, like `DEV-05`..`DEV-07`. Claims and gaps in the
+  Risk section are reported only under `RISK-*`, never again under `DEV-07` or `DEV-08`. A postponed
+  item is not an acceptance: it never annotates or lowers a finding. Risk never changes a pass 1
+  severity.
 
 ## Output
 
@@ -80,6 +97,12 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 
 ### Guardrails
 3. **major** — `DEV-02` — <hunks that do not belong, or missing evidence>
+4. **major** — `RISK-04` — <area missing or understated, or a claim the diff contradicts>
+
+### Risk
+Overall: <high | medium | low | none listed> · PR Risk section: <matches | see findings | absent | no PR or hand-back>
+- <area>: <level | not listed: reason> — <trigger or signal, `path:line`> — expects: <item> (<done | postponed | missing>), ...
+- differs: <area> <theirs> → <yours>: <reason>
 
 ### Checked
 - Rule sets: <list> · disabled by profile: <IDs with reason, or none>
@@ -95,7 +118,9 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
   is not annotated as accepted (`accepted in <source>`); `Ready after minor fixes` if only minors
   and accepted majors remain, or when there is any `Open` answer; `Ready` otherwise. An acceptance never changes a finding's severity
   and never applies to a blocking one: it stays listed so the person merging decides knowingly.
-- Omit empty sections; say `No findings.` under Release when it is empty.
+- Omit empty sections, except `Risk`, which is always present (`Overall: none listed` when your
+  classification lists no area); say `No findings.` under Release when it is empty. `RISK-*`
+  findings go under Guardrails.
 - Findings are specific: file and line (every `path:line`, also inside the text, is the full
   repository-relative path and a line of the file at head), the rule, the concrete consequence, the smallest fix. Group
   repeated instances of one issue into one finding listing the locations.
