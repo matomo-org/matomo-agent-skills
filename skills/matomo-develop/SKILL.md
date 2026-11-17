@@ -150,7 +150,17 @@ marker — approving the plan answers the question. Write the record only after 
 
 - Match the surrounding code (`DEV-03`); use the plugin's variant where the profile selects one.
 - Reuse existing helpers and components (`ARCH-04`, `VUE-07`) before writing new ones.
-- Add or update the test that proves the change (`TEST-02`, `TEST-03`) — lightest level that works.
+- Add or update the tests that prove the change (`TEST-02`, `TEST-03`), taken from the plan's
+  tables rather than from the code just written:
+  - Enter where the user or caller enters. A consumer row reached through a report, a controller
+    action or a component is tested through that, not by calling the changed function directly;
+    the lightest level that still goes through the real path.
+  - Cover the inputs that differ, not one example: each side of every boundary the change is
+    about (both sides of UTC, single and multiple sites, each period type, empty and present).
+    For a states table, each cell that is not "nothing happens".
+  - Work out the expected value from the requirement, never from what the code returns. A new
+    test must fail without the change; check that it does.
+  - Each decision that names a pinning test gets that test, named for the behaviour it pins.
 - Write the extra tests the plan marked "now" (`RISK-03`).
 - Add public-facing docs the change requires (`DOC-01..05`): developer changelog, API/event
   docblocks, plugin changelog/version, user docs.
