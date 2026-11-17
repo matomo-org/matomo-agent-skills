@@ -6,27 +6,43 @@ applies: ["**/*.php", "**/*.vue", "vue/src/**", "**/*.ts", "config/**", "compose
 
 # Compatibility and deprecation
 
-Matomo has a large plugin ecosystem. Treat as public, unless clearly marked `@internal`: public PHP
-classes, methods, properties and class constants, and protected members of extendable classes (also without `@api`), HTTP API methods and their parameters and return shapes,
-posted events and their parameters, config and option keys, segment/metric/dimension names, database
-schemas (especially `log_*`), the JavaScript tracker and HTTP tracking API, and exported Vue
-components, props and helpers.
+Matomo has a large plugin ecosystem. **Public surface** is:
+
+- classes, methods, properties and constants tagged `@api` (on the class or on the member), except
+  members marked `@internal` or `@ignore`;
+- HTTP API methods and their parameters and return shapes, posted events and their parameters, config
+  and option keys, segment/metric/dimension names, database schemas (especially `log_*`), the
+  JavaScript tracker and HTTP tracking API, and exported Vue components, props and helpers.
+
+Untagged code is internal and may change; plugins that rely on it break the rules (`ARCH-11`).
+
+A **major release** target is a branch whose `core/Version.php` `VERSION` is `X.0.0` or a pre-release
+of it (`X.0.0-alpha`, `-bN`, `-rcN`); in a plugin's own repository, a change that raises the major
+part of the plugin's `version` in `plugin.json`. Outside a major release only backward-compatible
+changes are allowed.
 
 ### DEP-01 · Public surface is not removed or renamed without a deprecation path
 `release` `blocking`
 
 Removing or renaming public surface requires it to have been deprecated in an earlier release, and
-removal is major-version work. Outside a major, keep the old name working (wrapper method, alias
-event, config fallback, segment alias) and deprecate it.
+removal happens only in a major release. Outside a major release, keep the old name working (wrapper
+method, alias event, config fallback, segment alias) and deprecate it.
 
-Check: `git diff <range> -- ':!*tests/*' | grep -nE '^-\s*(public|protected) (static )?function'`
+Check: `git diff <range> -- ':!*tests/*' | grep -nE '^-\s*((final|abstract|static|readonly)\s+)*(public|protected)\b'`
+
+Check: `git diff --name-only --diff-filter=DR <range> -- '*.php' ':!*tests/*'`
 
 ### DEP-02 · Existing signatures and behaviour stay compatible
 `release` `blocking`
 
-Changing an existing public method's parameter order, meaning, types, defaults or return shape in a
-non-major release breaks callers. Additive changes only: new optional trailing parameters, new
-methods, new optional return keys.
+Outside a major release, changing an existing public method's parameter order, meaning, types,
+defaults or return shape breaks callers. Additive changes only: new optional trailing parameters, new
+methods, new optional return keys. These are not additive: a method added to an `@api` interface, an
+abstract method added to an `@api` class, and — on an `@api` method or property plugins may override
+or redeclare — a new parameter, a new native return type or a new native property type, because every
+overriding plugin class then fails to load. A new native parameter type does not break overrides; it
+can break callers that pass other types. Rejecting a value the documented contract never accepted is
+not a change of meaning (`API-02`).
 
 ### DEP-03 · Event contracts are additive only
 `release` `blocking`

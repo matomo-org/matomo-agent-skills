@@ -10,7 +10,8 @@ Public-facing documentation is what customers and plugin developers read: the de
 (core `CHANGELOG.md`), a plugin's `CHANGELOG.md`, `README.md`, `docs/*.md` and `changes.json` (shown
 on the Marketplace and in "What's new"), the API reference generated from `API.php` docblocks, and
 the event reference generated from `Piwik::postEvent()` docblocks. PHPDoc templates are in
-`references/api-doc-templates.md`.
+`references/api-doc-templates.md`. "Public API" in this set means the plugin-facing surface `DOC-01`
+defines: `@api` classes and members, HTTP API methods, events, config keys and the JS tracker.
 
 ### DOC-01 · Plugin-facing changes are in the developer changelog
 `release` `major`
@@ -100,3 +101,14 @@ class keeps, or gains, a short summary of what the API exposes, without a forced
 Native type hints are authoritative. Without one, derive the type from how the value is validated,
 normalised, forwarded or returned — never from the old docblock. Array shapes and `@phpstan-param` /
 `@phpstan-return` appear only when the structure is stable and matters to callers.
+
+### DOC-10 · Plugin-facing code is tagged `@api`
+`quality` `major`
+
+Code meant for plugins is tagged `@api`: base classes plugins extend and their overridable methods,
+services plugins call, objects passed to plugins. Tag the class when its whole public surface is meant
+for plugins, otherwise tag the methods; mark public members of an `@api` class that plugins must not
+use `@internal`. Code not meant for plugins is not tagged. Tagging new or existing code adds the
+`DOC-01` entry. Tag code when it becomes meant for plugins, with the first use or the change
+that opens it to them; code nothing outside its component uses yet (a dormant bundled plugin) is not
+tagged in advance.
