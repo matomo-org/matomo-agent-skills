@@ -6,7 +6,7 @@ plugins at Matomo's quality bar.
 ## Available Skills
 
 1. `matomo-develop`
-- Writing or changing code: smallest change that works, idiomatic, secure, self-reviewed, checked and tested.
+- Writing or changing code, and fixing review findings: smallest change that works, planned against the callers, states and readers it affects, idiomatic, secure, reviewed once independently, checked and tested.
 - Applies: release + quality + process rules.
 - Runs tools: yes (ddev checks, builds, tests).
 2. `matomo-ci-review`
@@ -160,6 +160,7 @@ for s in matomo-agent-skills/skills/*/; do ln -s "$PWD/$s" ~/.codex/skills/; don
 skills/
   matomo-develop/        local development cycle
     hooks/               Claude Code plan-enforcement hooks
+    references/          brief for the independent review pass
   matomo-ci-review/      CI release gate
   matomo-dev-review/     developer review
   matomo-rules/
