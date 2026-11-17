@@ -223,17 +223,31 @@ the next review to find.
 
 ## 5. Verify
 
-Run from the Matomo checkout root, one command at a time (`matomo-rules/references/tooling.md`):
+Run from the Matomo checkout root, one command at a time (`matomo-rules/references/tooling.md`). The
+change is done when all of these have run on the state being handed back; a check that ran before a
+later edit or a rebase ran on something else and is run again.
 
-1. PHP touched → `phpcbf`, `phpcs`, PHPStan on the touched paths, using the plugin's `phpcs.xml` /
-   `phpstan.neon` when present. Fix findings in touched code; no new baseline entries (`PHP-04`).
-2. Vue touched → `vue:build <Plugin>` for each touched plugin (lints too); keep the rebuilt dist with the
-   source change (`VUE-02`). Polyfills touched → `vue:build-polyfill`.
+1. PHP touched → `phpcbf`, `phpcs`, PHPStan, using the plugin's `phpcs.xml` / `phpstan.neon` when
+   present. Run them on every PHP file the branch changes (`git diff --name-only <base>`), tests
+   included, not only on the files of this step. A warning on a line the branch added is a finding
+   like an error: "already there" is true only when the base has the line. Fix findings in touched
+   code; no new baseline entries (`PHP-04`).
+2. Vue touched → `vue:build <Plugin>` for each touched plugin (lints too); keep the rebuilt dist
+   with the source change (`VUE-02`). Polyfills touched → `vue:build-polyfill`.
 3. Less/CSS touched → stylelint on the touched files.
-4. Tests → the new/changed tests first, then the narrowest suite that covers the changed behaviour.
-   PHP suites, UI and Vue specs are separate commands, run serially.
+4. Tests, as separate commands run serially (PHP suites, UI and Vue specs):
+   - the new and changed tests;
+   - the existing tests of every class, template or component the change touched — find them by
+     name (`git grep -l '<ClassName>' -- '*tests*' '*.spec.ts'`), since a changed signature or
+     default breaks suites the change never opened;
+   - the narrowest suite that covers the changed behaviour;
+   - after a rebase, or when the base moved since the last run, the unit and integration suites of
+     each touched plugin, before anything else is concluded about the branch.
 5. Update files → `core:update` preview on the dev instance when practical.
-6. Risk → the local tests and evidence the plan marked "now" (`RISK-03`): the extra tests run like any
+6. Texts that describe the change agree with the code as it now is: developer and plugin
+   changelog, docblocks, comments at the changed sites, translation keys registered for
+   client-side use (`I18N-02`).
+7. Risk → the local tests and evidence the plan marked "now" (`RISK-03`): the extra tests run like any
    other; EXPLAIN output and measurements are recorded with dataset and environment.
    CI items are postponed with "runs on CI", release QA items are noted. Something that turns out
    impractical is postponed with its reason, not dropped.
@@ -251,13 +265,18 @@ gap, or state it.
 Report briefly:
 
 - What changed, per file group, and why it is the minimal change.
-- Checks and tests run with their result; anything skipped and why (`DEV-07`).
-- Self-review result: `clean`, or each remaining finding with its rule ID and why it was not
-  fixed.
+- Checks: each command of section 5 with its result, and the commit or working-tree state it ran
+  on; anything skipped and why (`DEV-07`).
+- Review: how it ran (`independent` or `inline: <reason>`), its verdict, and each finding with its
+  outcome — fixed, rejected with the evidence, decided by the user, or open with the reason.
+- Decisions: each one from the plan and from triage, with where it is recorded — the precedent it
+  follows, the test that pins it, or the commit message sentence. Give the sentences ready to
+  use: this skill does not commit unless asked, so they have to reach the commit from here.
+- Enumeration: the consumer, state and reader rows with their dispositions, one line per row;
+  follow-ups listed as such.
 - Inventory: each row with its answers and file:line evidence, one line per row, e.g.
   `I01 idSite (plugins/Foo/API.php:42) — authority met plugins/Foo/API.php:45 · out-of-set met core/Site.php:120 · bound n/a (int) · sinks: S02`.
-  Offer it as an "Inventory" section for the PR description. Every answer in it must be true
-  (`DEV-08`): reviews re-derive it.
+  Every answer in it must be true (`DEV-08`): reviews re-derive it.
 - Risk: the "Risk" section for the PR description in the form of
   `matomo-rules/references/risk-pass.md`, always, with `Overall: none listed` when no area is listed:
   the last risk pass's area lines, with each item done (with its result) or postponed (with its
@@ -266,10 +285,13 @@ Report briefly:
 - Profile specifics that shaped the change (e.g. "plugin supports PHP 7.2.5, so no enums";
   disabled rules that would otherwise have applied).
 - Follow-ups you noticed but deliberately did not do.
-- Suggested PR description points: purpose, behaviour change, changelog, test notes. A security fix or
-  hardening is named as such, by the kind of weakness it closes; nothing in the change, commit message
-  or description carries a report's payload, its identifiers or a description of the attack (`SEC-12`).
-  With a report in the session, compare them with it before handing back.
+
+Offer the PR description from this: purpose, behaviour change, changelog and test notes, then
+"Decisions", "Inventory", "Risk" and "Checks" as sections. A review of the PR reads them there;
+without them it has nothing to judge the decisions, the risk and the checks by. A security fix or
+hardening is named as such, by the kind of weakness it closes; nothing in the change, commit message
+or description carries a report's payload, its identifiers or a description of the attack (`SEC-12`).
+With a report in the session, compare them with it before handing back.
 
 For a review of the result before pushing, use `matomo-dev-review`.
 
