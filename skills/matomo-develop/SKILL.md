@@ -54,21 +54,73 @@ Write a short plan before the first edit: files to touch and why, per file. Chec
   deploy orders work (`MIG-10`), compatibility of public surface (`DEP-*`),
   PHP and core API availability for the component (`PHP-01`, `PHP-02`).
 
-A change is trivial when it touches only comments or docblocks, or applies a review comment as
-worded, and changes no behaviour, signature or stored data. Adding or removing a docblock tag that code or the plugin contract reads (`@api`, `@internal`,
+How much the plan carries depends on the change:
+
+| Change | Plan |
+| --- | --- |
+| **Trivial** — touches only comments or docblocks, or applies a review comment as worded, and changes no behaviour, signature or stored data | one line |
+| **Standard** — changes what an existing function, template, component or stored value does | files, the enumeration below, decisions |
+| **Surface** — also adds public surface, inputs, sinks, stored state, or a feature with a lifecycle | the same, plus the inventories |
+
+Adding or removing a docblock tag that code or the plugin contract reads (`@api`, `@internal`,
 `@ignore`, `@hideExceptForSuperUser`, `@unsanitized`) changes behaviour and is never trivial; moving
-one within its docblock changes nothing. Its plan is one line naming the change and its source (`Apply review comment <link>: fix @return of Foo::bar`), plus the risk lines below, and step 1 reduces to
-reading the rule set for the lines touched (`docs.md` for a docblock). For a change that adds public surface, inputs, sinks or
-stored state, the plan also carries the inventories of `matomo-rules/references/release-review.md`
-step 6: list each row the change will create or touch — including every existing function, template
-or component whose behaviour it changes, with the consumers of that behaviour traced as behaviour question 2 asks — and
+one within its docblock changes nothing. A trivial change's plan names the
+change and its source (`Apply review comment <link>: fix @return of Foo::bar`), plus the risk lines
+below, and step 1 reduces to reading the rule set for the lines touched (`docs.md` for a docblock).
+
+### Enumerate before the first edit
+
+Search, do not recall. Each table is filled from `git grep` over the whole checkout, submodule
+plugins included, and every row gets a disposition: **changed here** (and how), **unaffected**
+(and the line that shows it), or **follow-up** (only where the user agreed to the boundary). A row
+without a disposition is an open question or missing work, and the plan is not complete.
+
+- **Consumers** — for every function, method, template, component, event or value whose behaviour
+  changes: every caller and reader, traced to where the value is used and not only to the call
+  (the UI path that reaches it, exports, scheduled reports, cron and CLI, other plugins). When the
+  change fixes a pattern ("the period is built without the site's timezone"), search for the
+  pattern itself too: the sibling places that carry the same defect are rows.
+- **States** — for a feature with a lifecycle (a request in flight, a job or turn with a status, UI
+  state that outlives a component): one row per state, one column per event that can happen in it —
+  success, failure, timeout or abort, reload, navigation, a second tab or concurrent request,
+  logout or session end. Each cell says what happens and which side knows it: when the client
+  cannot tell a state apart from another (still running or lost?), the server has to report it,
+  and that is decided here, not in a fix.
+- **Readers** — for every value the change stores or sends to another system (a table, an option,
+  the session, browser storage, a tool result or prompt a model reads): each writer, each reader,
+  what a reader does when the value is missing or was written before the change, and what removes
+  it.
+
+For a surface change the plan also carries the inventories of
+`matomo-rules/references/release-review.md` step 6: list each row the change will create or touch —
+the consumer rows above are its behaviour rows, answered as behaviour question 2 asks — and
 answer every question for it with the mechanism
 you will use ("`Piwik::checkUserHasWriteAccess($idSite)`", "rejected with an exception naming the
 parameter", "reached by `PrivacyManager.deleteDataSubjects`"). A question you cannot answer from
 precedent is an ambiguity under `DEV-04`: settle it before the first edit.
 
-Every plan also classifies the change's risk (`RISK-01`), a trivial one too unless it touches only comments, docblocks, log messages or tests (and adds or
-removes no tag that code or the plugin contract reads): run the risk pass
+### Decisions
+
+List every choice the plan makes that a reviewer could make differently, one line each:
+
+- An **internal choice** names its precedent: `path:line` of the nearest code that already does it
+  this way (section 1). Without a precedent anywhere, say so; it is then a choice to keep small.
+- A **decision the user made** (a scope question, a disposition of `follow-up`, an accepted
+  limitation) names where it will be written down so that a later review finds it without this
+  session:
+  - behaviour that is intended → a **test that pins it**, or a one-line comment at the site where
+    a test is impractical;
+  - what the change deliberately does not do, or leaves behind → a sentence in the **commit
+    message body**, written as a fact about the change ("Conversations stored before this change
+    keep no date marker."), never about how it was decided.
+
+  A decision with no such place is not finished.
+
+### Risk
+
+Every plan also classifies the change's risk (`RISK-01`), a trivial one too unless it touches only
+comments, docblocks, log messages or tests (and adds or removes no tag that code or the plugin
+contract reads): run the risk pass
 (`matomo-rules/references/risk-pass.md`) with the planned paths, the plan and `record: none`, and take
 its area lines into the plan, each expected item marked "now" or "postpone: <reason>". When any area
 is `high`, show the user the areas, the planned tests and evidence, and what you propose to postpone,
