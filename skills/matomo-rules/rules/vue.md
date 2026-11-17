@@ -1,7 +1,7 @@
 ---
 set: vue
 title: Vue
-applies: ["vue/src/**", "**/vue/src/**", "vue/dist/**", "**/vue/dist/**", "plugins/CoreVue/**"]
+applies: ["vue/src/**", "**/vue/src/**", "vue/dist/**", "**/vue/dist/**", "polyfills/**"]
 ---
 
 # Vue
@@ -30,7 +30,7 @@ without a source change is equally suspicious.
 ### VUE-03 · Exports and imports use the plugin boundary
 `release` `major`
 
-Components and helpers used outside their file are exported from `vue/src/index.ts`. Other plugins'
+Components and helpers used by other plugins are exported from `vue/src/index.ts`. Other plugins'
 code is imported by package name (`from 'CoreHome'`, `from 'CorePluginsAdmin'`), never by relative
 path into another plugin's `vue/src`.
 

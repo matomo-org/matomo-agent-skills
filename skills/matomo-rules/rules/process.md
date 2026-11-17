@@ -60,4 +60,4 @@ the PR description.
 An inventory answer, check result or test result stated in the hand-back or PR description matches
 what the review re-derives. A claim of `met` for a question the review finds `unmet`, or a check
 reported as run that could not have produced the stated result, is a finding in addition to the
-defect itself.
+defect itself. Claims in the Risk section are `RISK-04`'s.

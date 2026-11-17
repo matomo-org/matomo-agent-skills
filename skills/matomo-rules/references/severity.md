@@ -4,7 +4,7 @@ Every finding carries one severity. Start from the rule's default, then apply th
 
 | Severity | Meaning | Ships? |
 | --- | --- | --- |
-| `blocking` | Released, it breaks customers: one of the floors below. This is exactly what `matomo-ci-review` gates on. | No. |
+| `blocking` | Released, it breaks customers: one of the floors below. `matomo-ci-review` fails on these and on every finding under a `locked` rule. | No. |
 | `major` | A real defect or risk with a contained impact, or a guardrail that was clearly skipped. | Not after `matomo-dev-review`: fixed, or accepted there by an explicit, stated decision. |
 | `minor` | Convention, polish, small inconsistency. | Yes; fix when convenient. |
 

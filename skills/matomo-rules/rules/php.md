@@ -49,7 +49,10 @@ Check: `git diff --name-only <range> | grep -E 'phpstan-baseline\.neon$'`
 `quality` `minor`
 
 New and changed signatures use native parameter, return and property types as far as `php_min`
-allows. PHPDoc types only where native types cannot express the contract (see `DOC-06`).
+allows. PHPDoc types only where native types cannot express the contract (see `DOC-06`). Exceptions: an override
+or a redeclared property keeps exactly the parent's native types, and narrower types go into PHPDoc;
+outside a major release, do not add a return or property type to an `@api` member plugins may override
+or redeclare (`DEP-02`).
 
 ### PHP-06 · Modern request access in new code
 `quality` `minor`
@@ -61,5 +64,18 @@ New code reads request values through `Request::fromRequest()` / `fromGet()` / `
 `quality` `minor`
 
 `declare(strict_types=1)` is used in a minority of Matomo files: follow the file (and for new files,
-the neighbouring files) rather than adding or removing it. The same applies to import style, `final`
+the neighbouring files); add or remove it only in a change made for that purpose (`DEV-02`). The same applies to import style, `final`
 usage and property promotion.
+
+### PHP-08 · Loosely typed values are converted where they are read
+`release` `major`
+
+Values from config (including environment overrides), options, DB rows, cache entries and event
+payloads have no reliable type: INI numbers usually arrive as int but overrides and the environment
+give strings, PDO returns strings and `NULL`, payloads carry whatever the poster passed. Convert or
+validate them where they are read — `(int)`, `(bool)`, `(string)`, a range or allow-list check, an
+explicit `null` default — before they reach a native parameter, property or return type, a strict
+comparison (`===`, `in_array(..., true)`, `match`), or arithmetic. A value used only as a string
+needs no conversion. Existing reads are not findings unless the change adds a typed or strict use.
+
+Check: `git diff <range> -- '*.php' ':!**/tests/**' ':!tests/**' | grep -nE '^\+.*(Config::getInstance\(\)->|->(General|Tracker|Debug|database|mail)\[|(General|Tracker)Config::getConfigValue\(|Option::get\(|(->|::)fetch(One|Row|All|Assoc)?\(|getenv\(|\$_ENV)'`

@@ -80,3 +80,12 @@ their own repository (see `.gitmodules` and `corePluginsThatAreIndependent` in
 `core/Version.php` changes only when a core update file needs it or the change is a release: a bare
 bump sends every installation through the updater with nothing to run. Separately versioned plugins
 follow `DOC-05` instead.
+
+### MIG-10 · `log_*` columns are sized to what they hold
+`release` `major`
+
+A column added to or changed in a `log_*` table uses the smallest type that fits the values it really
+holds: the smallest integer type for the range, `VARCHAR` with a length derived from the real maximum,
+`TEXT` or `BLOB` only when values can exceed that, `NULL` instead of a filler default where the value
+is often absent. Every byte is multiplied by billions of rows on large instances, and the row size
+counts against MySQL's limit.

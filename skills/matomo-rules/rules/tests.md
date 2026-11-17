@@ -53,3 +53,9 @@ or snapshot large structures when a focused assertion proves the point.
 Reuse fixtures in `tests/PHPUnit/Fixtures/` and the plugin's `tests/Fixtures/` before adding one. New
 fixtures are self-contained, clean up after themselves, and create visits through the tracking API or fixture helpers rather
 than direct inserts where practical.
+
+### TEST-07 · Tests do not depend on external services
+`quality` `major`
+
+Tests mock remote services. A test comparing a mock with the live service may exist, but it skips
+when the service is unreachable and fails only when the responses differ.

@@ -1,7 +1,7 @@
 ---
 set: api
 title: Plugin HTTP API
-applies: ["API.php", "plugins/*/API.php"]
+applies: ["API.php"]
 ---
 
 # Plugin HTTP API
@@ -21,7 +21,8 @@ proxy converts it) or `Request::fromRequest()->getBoolParameter()`.
 
 A plugin-defined parameter with an accepted set (mode, type, metric or column name, sort order) is
 validated against that set in the API method before it is forwarded, and an invalid value raises a
-clear parameter error. A downstream exception naming an internal class is not validation.
+clear parameter error. A downstream exception naming an internal class is not validation. A value
+silently defaulted instead of rejected is reported under `SEC-06`.
 
 Exempt: Matomo's standard parameters `idSite`, `period`, `date` and `segment` forwarded unchanged to
 `Archive::build()`, `Site`, `Period\Factory` or `Segment`, as core's own API methods do. Core's
@@ -38,8 +39,8 @@ docs say so or the method rejects those forms. "Not found" returns `null`; do no
 ### API-04 · Identifiers are normalised at the boundary
 `release` `minor`
 
-Database-derived numeric ids are cast to `int` before strict comparisons or before being returned,
-so API output types do not flip between string and int.
+Database-derived numeric ids are cast to `int` before being returned, so API output types do not
+flip between string and int. A missing cast before a strict comparison is `PHP-08`.
 
 ### API-05 · API methods delegate
 `quality` `major`

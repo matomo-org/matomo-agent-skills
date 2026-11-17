@@ -1,7 +1,7 @@
 ---
 set: security
 title: Security and privacy
-applies: ["**/*.php", "**/*.twig", "**/*.vue", "**/*.js", "**/*.ts", "config/**"]
+applies: ["**"]
 ---
 
 # Security and privacy
@@ -62,6 +62,8 @@ A typed getter does not make a value safe for HTML, SQL fragments, redirects, fi
 arguments, URLs fetched server-side, or `unserialize`. Validate and encode for the destination sink.
 Treat input with extra care when `autoSanitizeInputParams` is off or a method is `@unsanitized`.
 Values outside the accepted set are rejected with an error, never silently folded into a default.
+This applies to request, tracking, API and console input; a config or option value may fall back to
+its documented default.
 
 ### SEC-07 · Untrusted content never reaches a raw HTML sink
 `release` `blocking` `locked`

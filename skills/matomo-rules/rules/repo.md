@@ -18,7 +18,7 @@ Check: `git diff --name-only --diff-filter=A <range> | grep -E '\.(orig|rej)$'`
 `release` `major`
 
 Added lines contain no `var_dump`, `print_r`, `die(`, `console.log`, `debugger`, `error_log` debugging,
-absolute local paths (`/home/`, `/Users/`, `C:\`) or credentials.
+or absolute local paths (`/home/`, `/Users/`, `C:\`). Credentials are `SEC-09`.
 
 Check: `git diff <range> -- . ':!**/vue/dist/**' ':!*.min.js' | grep -nE '^\+.*(var_dump|print_r\(|die\(|error_log\(|console\.log|debugger;|/home/|/Users/)'`
 
@@ -50,7 +50,7 @@ Sources and their committed build output change together: `vue/dist` (`VUE-02`),
 
 No mode-only changes, line-ending churn, editor files or unrelated formatting.
 
-Check: `git diff --summary <range>`
+Check: `git diff --summary <range> | grep 'mode change'`
 
 ### REPO-07 · No unowned TODOs or commented-out code
 `quality` `minor`
