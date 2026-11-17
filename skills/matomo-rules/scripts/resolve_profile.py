@@ -24,7 +24,7 @@ VARIANTS_DIR = os.path.join(SKILL_DIR, "variants")
 PHP_MIN_BY_MATOMO_MAJOR = {3: "5.5.9", 4: "7.2.5", 5: "7.2.5", 6: "8.1.0"}
 
 PROFILE_KEYS = {"php", "matomo", "variants", "exclude", "rules"}
-RULE_HEADING = re.compile(r"^### ([A-Z]+-[A-Z]?\d+) · (.+)$")
+RULE_HEADING = re.compile(r"^### ([A-Z][A-Z0-9]*-[A-Z]?\d+) · (.+)$")
 TAG = re.compile(r"`([a-z]+)`")
 TIERS = {"release", "quality", "process"}
 SEVERITIES = {"blocking", "major", "minor"}
@@ -71,7 +71,7 @@ def parse_rules(body, path):
     for i, line in enumerate(lines):
         match = RULE_HEADING.match(line)
         if not match:
-            if line.startswith("### ") and re.match(r"^### [A-Z]+-", line):
+            if line.startswith("### ") and re.match(r"^### [A-Z][A-Z0-9]*-", line):
                 raise ProfileError(f"{path}: malformed rule heading {line!r}")
             continue
         rule_id = match.group(1)
@@ -296,10 +296,17 @@ def replace_rules(target, by_path, replaces, rules, disabled, errors):
 
 
 def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=None):
+    if comp.get("profile_error"):
+        errors.append(comp["profile_error"])
     profile = dict(root_profile[0] or {}) if root_profile else {}
     sources = [root_profile[1]] if root_profile and root_profile[1] else []
     if comp["kind"] != "core" and comp.get("abs_root") and os.path.isdir(comp["abs_root"]):
-        own, own_path = agents_profile(comp["abs_root"])
+        try:
+            own, own_path = agents_profile(comp["abs_root"])
+        except ProfileError as exc:
+            # a broken plugin profile falls back to core rules for that component only
+            errors.append(str(exc))
+            own, own_path = None, None
         if own:
             profile.update(own)
             sources.append(own_path)
@@ -398,7 +405,11 @@ def build_components(root, paths):
             name = parts[1]
             abs_root = os.path.join(root, "plugins", name)
             if name not in components:
-                meta_name, require = plugin_metadata(abs_root) if os.path.isdir(abs_root) else (None, {})
+                profile_error = None
+                try:
+                    meta_name, require = plugin_metadata(abs_root) if os.path.isdir(abs_root) else (None, {})
+                except ProfileError as exc:
+                    meta_name, require, profile_error = None, {}, str(exc)
                 kind = "plugin-deleted"
                 if f"plugins/{name}" in submodules:
                     kind = "plugin-separate"
@@ -414,7 +425,8 @@ def build_components(root, paths):
                 if not php_min and major(matomo_min) == major(core_matomo):
                     php_min = core_php
                 component(name, name=meta_name or name, kind=kind, root=f"plugins/{name}",
-                          abs_root=abs_root, php_min=php_min, matomo_min=matomo_min)
+                          abs_root=abs_root, php_min=php_min, matomo_min=matomo_min,
+                          profile_error=profile_error)
             # A bare `plugins/<Name>` path is a submodule pointer move.
             components[name]["files"].append("/".join(parts[2:]) or ".")
         else:

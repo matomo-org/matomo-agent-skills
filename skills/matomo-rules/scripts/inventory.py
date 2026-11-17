@@ -36,7 +36,7 @@ COMMENT = re.compile(r'^\s*(\*|//|#(?!\[)|/\*)')
 # (table, kind, file globs, pattern). Kinds name the row type the review answers questions for.
 PATTERNS = [
     ('inputs', 'request-parameter', ['*.php'],
-     r'(getParam|get(String|Integer|Float|Bool|Array|Json)Parameter|Common::getRequestVar)\('),
+     r'(getParam|getParameters?|get(String|Integer|Float|Bool|Array|Json)Parameter|Common::getRequestVar)\('),
     ('inputs', 'superglobal', ['*.php'], r'\$_(GET|POST|REQUEST|COOKIE|SERVER|FILES)\['),
     ('inputs', 'third-party-response', ['*.php'], r'sendHttpRequest(By)?\('),
     ('inputs', 'console-argument', ['*.php'], r'(getOption|getArgument)\('),
@@ -50,7 +50,7 @@ PATTERNS = [
     ('sinks', 'sql', ['*.php'], r'(Db::|->)(query|exec|fetch[A-Za-z]*)\('),
     ('sinks', 'redirect', ['*.php'], r'redirectToUrl|redirectToModule'),
     ('sinks', 'unserialize', ['*.php'], r'\bunserialize\('),
-    ('sinks', 'shell', ['*.php'], r'\b(shell_exec|exec|passthru|proc_open|system)\('),
+    ('sinks', 'shell', ['*.php'], r'(?<![>:$])\b(shell_exec|exec|passthru|proc_open|system)\('),
     ('sinks', 'file', ['*.php'], r'\b(file_put_contents|file_get_contents|fopen|unlink)\(|'
                                  r'\b(include|require)(_once)?\s*\(?\s*\$'),
     ('sinks', 'server-side-fetch', ['*.php'], r'sendHttpRequest'),
@@ -96,11 +96,13 @@ def added_lines(root, base, head):
 
 HUNK_OLD_NEW = re.compile(r'^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@')
 FUNCTION = re.compile(r'^\s*(?:(?:abstract|final|public|protected|private|static)\s+)*function\s+&?(\w+)\s*\(')
-# JS/TS/Vue: `function f(`, a method `f(...) {` or `f(...): T {`, `const f = (...) =>` / `= async (`.
+# JS/TS/Vue: `function f(`, a method `f(...) {` or `f(...): T {` (a call taking a callback is not one),
+# `const f = (...) =>` / `= async (`, and `f: function (` / `X.prototype.f = function (`.
 JS_FUNCTION = re.compile(r'^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*(\w+)\s*[(<]'
-                         r'|^\s*(?:async\s+)?(?!(?:if|for|while|switch|catch|return|function|else)\b)(\w+)\s*\(.*\)'
-                         r'\s*(?::\s*[^{=;]+)?\{\s*$'
-                         r'|^\s*(?:export\s+)?(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*(?::[^=]+)?=>')
+                         r'|^\s*(?:async\s+)?(?!(?:if|for|while|switch|catch|return|function|else)\b)(\w+)\s*'
+                         r'\((?:(?!\bfunction\b|=>).)*\)\s*(?::\s*[^{=;]+)?\{\s*$'
+                         r'|^\s*(?:export\s+)?(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*(?::[^=]+)?=>'
+                         r'|^\s*(?:[\w$]+\.)*(\w+)\s*[:=]\s*(?:async\s+)?function\b')
 JS_FILES = ('.ts', '.js', '.vue')
 CALLER_LIMIT = 20
 
@@ -125,7 +127,7 @@ def function_name(path, text):
     m = (JS_FUNCTION if path.endswith(JS_FILES) else FUNCTION).match(text)
     if not m:
         return None, False
-    return next(g for g in m.groups() if g), path.endswith(JS_FILES) and bool(m.group(2))
+    return next(g for g in m.groups() if g), path.endswith(JS_FILES) and bool(m.group(2) or m.group(4))
 
 
 def body_end(lines, start):
