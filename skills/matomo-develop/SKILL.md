@@ -18,13 +18,28 @@ Rules live in the sibling `matomo-rules` skill (`<this-skill-dir>/../matomo-rule
 2. Resolve ambiguity by kind (`DEV-04`):
    - User-visible behaviour, public API/event/config contracts, stored data, permissions → ask the
      user before writing code.
-   - Internal choices → decide from the nearest precedent in the same plugin, then core.
-3. Find the owning component(s) and their profile:
+   - Internal choices → decide from the nearest precedent: the same file, then the same plugin,
+     then core. The nearest one wins even where a farther one is newer or tidier; a file is not
+     moved to another idiom by a change that does not need it (`DEV-02`, `DEV-03`).
+3. Go through the scope questions. Each one the change touches and the requirement does not
+   answer is an ambiguity of the first kind: ask it, all of them in one batch, before planning.
+   One that does not apply is skipped without mention.
+   - **Boundary:** what belongs to this change, and what is a follow-up — above all for the
+     neighbouring defects and the callers the change will meet (section 2)?
+   - **Existing data:** what happens to rows, options, sessions and client-side state written
+     before the change — migrated, still read as they are, or left behind?
+   - **Failure:** when the operation is interrupted or fails (reload, navigation, timeout, a second
+     request, a killed process), what does the user see, and what may be lost?
+   - **Exposure:** who must not see or do this — another user of the same browser, a user with
+     less access, another site — and is anything left behind after logout?
+   - **Compatibility:** which older callers must keep working: plugins, API clients, stored URLs,
+     the previous version of the code after a rollback?
+4. Find the owning component(s) and their profile:
    `python3 <this-skill-dir>/../matomo-rules/scripts/resolve_profile.py --root <root> <paths you expect to touch>`
    Note `php_min`, `matomo_min`, variants and disabled rules. A plugin in its own repository is
    resolved from its own root. Exit `3` means the skills do not apply to the repository: stop
    (`matomo-rules/references/profiles.md`).
-4. Read the rule files the resolver lists, plus content-signal sets (`matomo-rules/SKILL.md`).
+5. Read the rule files the resolver lists, plus content-signal sets (`matomo-rules/SKILL.md`).
    Read the code around the change and one or two neighbours that already do something similar.
 
 ## 2. Plan the minimal change
