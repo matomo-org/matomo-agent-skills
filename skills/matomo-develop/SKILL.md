@@ -224,3 +224,54 @@ Report briefly:
 - Suggested PR description points: purpose, behaviour change, changelog, test notes.
 
 For a review of the result before pushing, use `matomo-dev-review`.
+
+## 7. Fixing review findings
+
+Applies to the findings of section 4, and whenever the task is itself a set of findings: a
+`matomo-dev-review` or `matomo-ci-review` report, PR review comments, a failing check. A fix is a
+change of its own. It adds lines no review has read, and a fix written to answer the cited line
+alone is where the next review's findings come from.
+
+1. **Triage every finding before the first edit**, from the code, one line each:
+   - **Does it hold?** Trace or reproduce what the finding claims at head. Then read the same code
+     at the base (`git show <base>:<path>`): a failure the base has too is not caused by this
+     change.
+   - **Who reaches it?** Name the user action or caller that gets there in a supported
+     configuration, or show that none does.
+   - **Whose is it?** Caused by this change or by an earlier fix to it, or already there in code
+     the change does not touch.
+   - **Was it decided?** A sentence in a commit body of the branch (`git log <base>..HEAD`), a
+     pinning test, or a decision in the plan may already cover it.
+
+   The outcome is one of: **fix**; **reject**, because it does not hold, with the evidence; or
+   **the user decides** — it predates the change, was decided before, changes user-visible
+   behaviour, or two findings ask for opposite things. Reach and scope never reject a security
+   finding; only evidence that it does not hold does. Put everything the user has to decide in one
+   list and wait for the answer before fixing anything it touches. When the user handed over the
+   findings with instructions ("#1 fix, #2 ignore"), those are the outcome; still check that a
+   finding holds before fixing it, and say so when it does not.
+2. **Plan each fix as section 2 plans a change.** The smallest fix, and the enumeration for what
+   the *fix* alters: the consumers of every function whose behaviour or signature it changes, new
+   states, new readers. The finding names one line; the sibling places with the same defect belong
+   to the same fix. For code that runs per request, per site or in cron, say what the fix costs
+   there. Where a fix conflicts with the nearest precedent, the precedent wins (section 1); say so.
+   Stop and ask when a fix needs a new mechanism — a class, stored state, a request, a lock, a
+   heuristic — or undoes an earlier decision: offer the smaller fix, a follow-up, or accepting the
+   finding. Write the fix plan to the plan record.
+3. **Implement and test as section 3**, with a test that fails without the fix.
+4. **Review the fix's own diff**, inline: reconcile it as section 4 does, answer the inventory
+   questions for the rows it adds or alters, and read what else described the old behaviour and is
+   now wrong — changelog, docblocks, comments, test names. Run the existing suites of every class
+   the fix touched (section 5).
+5. **Record the outcome.** Rejected, accepted and deferred findings go under "Decisions" in the
+   hand-back with their reason. A decision the user made gets its place as section 2 says.
+
+When asked to commit a fix as a fixup, target the commit that introduced the fixed lines
+(`git commit --fixup=<sha>`). When the fix comes with a decision that belongs in that commit's
+message, use an amend fixup, which carries a new message through `git rebase --autosquash`. It
+takes no `-m`, so append the sentence through the editor hook, from a file outside the checkout:
+
+```sh
+printf '\n%s\n' '<sentence>' > "$msg"
+GIT_EDITOR='sh -c '\''cat "$0" >> "$1"'\'' '"$msg" git commit --fixup=amend:<sha>
+```
