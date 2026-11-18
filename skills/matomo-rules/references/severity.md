@@ -25,7 +25,8 @@ has a rule to cite when no more specific rule fits.
    observable loss is still `blocking`. Accepting one is a per-case decision by the person merging.
 3. **Directly broken UI, UX or API** (`COR-01`, `COR-03`, `COR-04`) on a path users or API consumers
    reach in normal use: a fatal error or uncaught exception, an error or blank page, a broken
-   control, a request that fails or returns wrong data for input it is meant to accept, input the
+   control (including one that now acts on different data than its view shows, such as saving,
+   applying or linking something other than what is selected), a request that fails or returns wrong data for input it is meant to accept, input the
    UI or API accepts without error that then silently disables the feature it configures (a rule
    that can never match, a filter that drops everything), or a documented parameter, return shape
    or recovery path the code does not honour. A downstream internal exception is not the declared

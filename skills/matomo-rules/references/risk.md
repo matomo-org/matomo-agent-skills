@@ -12,7 +12,9 @@ regressions and documentation stay with their rules.
 
 Every area whose signal fires (table below) is addressed: listed at the highest level whose trigger
 it meets, or dismissed as `not listed: <reason>` when no trigger is met. An area whose signal does not
-fire is listed only when the change meets one of its triggers anyway. An area defines only the levels
+fire is listed only when the change meets one of its triggers anyway. Each listed area is one line
+`<area>: <level> — <trigger> (<path:line>)`, each dismissed one `<area>: not listed: <reason>`; when
+no signal fires and no trigger is met, the section holds only `Overall: none listed`. An area defines only the levels
 shown; an area without `low` lists nothing below `medium`. The overall risk is the highest level of
 any listed area.
 
@@ -187,7 +189,7 @@ response the generic `API.*` events carry is classified under Client contracts o
 
 | Level | When | Expected tests and evidence |
 | --- | --- | --- |
-| medium | Behaviour plugins observe changes while signatures stay compatible: other return values or payload contents within the documented type, a hook fired in additional situations, a new public method on an `@api` class plugins extend (name clash), a new optional template variable or CoreHome export | Why existing callers, subclasses and listeners keep working under the documented contract |
+| medium | Behaviour plugins observe changes while signatures stay compatible: other return values or payload contents within the documented type, a hook fired in additional situations, a new public method on an `@api` class plugins extend (name clash), a changed value or meaning of an existing template variable or CoreHome export | Why existing callers, subclasses and listeners keep working under the documented contract |
 | high | Anything that can break plugin code when it loads or is called: removed, renamed or `final` members; changed signatures or types, including new parameters or native types on `@api` methods plugins may override; methods added to `@api` interfaces; a hook no longer fired where it was, or fired at a different point or in a different order (archiving order, multi-site archives, archive-blocking hooks); a contract change in a service plugins replace through DI | What plugins must change; the test suites of the plugins in `.gitmodules` run against the branch; tests through the path the change opens (for example a hook altering the site set) |
 
 ### Client contracts

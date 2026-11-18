@@ -55,7 +55,8 @@ is expected to have run before; do not compensate for it here.
 ## Output
 
 Write exactly this structure (in the file the caller names, else as the final message). The first
-line is an HTML comment the workflow parses; keep it on one line.
+line is an HTML comment the workflow parses; keep it on one line, before anything else. Copy the
+headings and line labels literally, without added markup.
 
 ```markdown
 <!-- matomo-ci-review result=<pass|fail|incomplete|error> blocking=<n> security=<n> open=<n> base=<sha7> head=<sha7> -->

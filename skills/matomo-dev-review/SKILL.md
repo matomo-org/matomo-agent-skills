@@ -101,7 +101,8 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 
 ### Risk
 Overall: <high | medium | low | none listed> · PR Risk section: <matches | see findings | absent | no PR or hand-back>
-- <area>: <level | not listed: reason> — <trigger or signal, `path:line`> — expects: <item> (<done | postponed | missing>), ...
+- <area>: <level> — <trigger, `path:line`> — expects: <item> (<done | postponed | missing>), ...
+- <area>: not listed: <reason> (`path:line` of the signal)
 - differs: <area> <theirs> → <yours>: <reason>
 
 ### Checked
@@ -118,6 +119,7 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
   is not annotated as accepted (`accepted in <source>`); `Ready after minor fixes` if only minors
   and accepted majors remain, or when there is any `Open` answer; `Ready` otherwise. An acceptance never changes a finding's severity
   and never applies to a blocking one: it stays listed so the person merging decides knowingly.
+- Copy the template's headings and line labels literally (`- Passes:`, not `- **Passes:**`).
 - Omit empty sections, except `Risk`, which is always present (`Overall: none listed` when your
   classification lists no area); say `No findings.` under Release when it is empty. `RISK-*`
   findings go under Guardrails.
