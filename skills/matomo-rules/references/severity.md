@@ -102,6 +102,8 @@ severity, and stating them in advance does not lower it.
   (see below).
 - Pre-existing problems the change does not touch are not findings. A change that *extends* a
   pre-existing problem (new caller of an unsafe helper) is.
+- A new protection that does not hold on every path is `COR-01` against the change's own intent, not a
+  security finding, as long as the uncovered paths behave as before.
 
 ## Writing a finding
 
