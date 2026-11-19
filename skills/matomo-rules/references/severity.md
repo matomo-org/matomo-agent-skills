@@ -69,6 +69,11 @@ default, stripped from release packages, experimental, an example plugin, behind
 used by few installations — state the reach in the finding text instead ("affects git checkouts
 that activate the plugin"). Example code is copied into third-party plugins, so it is held to the
 same bar. The only reach that lowers or drops a finding is a path that cannot execute at all.
+The same holds for a non-default but supported environment: a supported server or database
+configuration (time zone, version, SQL mode), or a supported browser with its settings and behaviour
+(caching, restrictions on embedded frames, a page left open for a long time). State what the finding
+needs. An environment Matomo does not support — an unsupported browser, server or database version —
+is not a finding.
 
 Timing is not reach. A defect that occurs only when two events nobody controls coincide — a session
 started in the same second as an unrelated invalidation, two independent requests interleaving at
