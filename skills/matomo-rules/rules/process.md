@@ -14,13 +14,16 @@ that they were followed. `matomo-ci-review` does not apply this set.
 
 Implement the least change that meets the requirement. Every changed hunk is traceable to the task,
 a fix it requires, or a scope expansion the user approved. No speculative abstraction, options or
-configurability nobody asked for.
+configurability nobody asked for. Refactors, renames and reformatting beyond the task are `DEV-02`.
 
 ### DEV-02 · No drive-by refactors
 `process` `major`
 
 Do not refactor, rename, reformat or "clean up" code the task does not need. Note such
 opportunities instead of doing them. Leave unrelated working-tree changes alone.
+When the task is itself a clean-up, its scope is the code its stated purpose names and the methods
+its other hunks change for it. A hunk that only renames, refactors or reformats code in a method no
+other hunk changes is a drive-by: report each such hunk under this rule with its location.
 
 ### DEV-03 · Match the surrounding code
 `process` `minor`
