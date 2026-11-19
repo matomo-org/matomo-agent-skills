@@ -373,8 +373,10 @@ consequence chain by its end state: a mismatched hash, key or identifier is scor
 does — data deleted, merged or shown to the wrong subject — not by the mismatch. Test every
 finding against all five floors, whatever rule it is filed under: a `SEC-06` finding whose effect is
 an overwritten stored value is data loss (floor 2) and `blocking`, not `SEC-06`'s default `major`. A finding keeps
-its rule's default severity unless `severity.md` names the reason to change it. One finding per defect: if a
-Twig `|raw` violates `TWIG-01` and `SEC-07`, report it once under `TWIG-01`.
+its rule's default severity unless `severity.md` names the reason to change it. One finding per defect, under the rule that
+describes its mechanism: if a Twig `|raw` violates `TWIG-01` and `SEC-07`, report it once under
+`TWIG-01`; a config value compared without conversion that disables a security setting is `PHP-08`,
+not a `SEC-*` finding. The consequence sets the severity through the floors.
 
 **Every `unmet` answer is accounted for.** Each finding lists the rows and questions it covers
 after its rule (`` `SEC-02` [I04 Q1, T03 Q2] ``); a finding from the general read alone lists none.

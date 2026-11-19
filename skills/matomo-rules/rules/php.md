@@ -77,5 +77,7 @@ validate them where they are read — `(int)`, `(bool)`, `(string)`, a range or 
 explicit `null` default — before they reach a native parameter, property or return type, a strict
 comparison (`===`, `in_array(..., true)`, `match`), or arithmetic. A value used only as a string
 needs no conversion. Existing reads are not findings unless the change adds a typed or strict use.
+This rule owns such a defect even when its consequence is a security or privacy one; the floor
+(`references/severity.md`) sets its severity.
 
 Check: `git diff <range> -- '*.php' ':!**/tests/**' ':!tests/**' | grep -nE '^\+.*(Config::getInstance\(\)->|->(General|Tracker|Debug|database|mail)\[|(General|Tracker)Config::getConfigValue\(|Option::get\(|(->|::)fetch(One|Row|All|Assoc)?\(|getenv\(|\$_ENV)'`
