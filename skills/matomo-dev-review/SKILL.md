@@ -38,6 +38,9 @@ lines as `release-review.md` step 5 does, and read the change for:
 - **Test adequacy** — is the changed behaviour covered at the right level (`TEST-03`), are the
   tests deterministic and meaningful (`TEST-04`, `TEST-05`)? A missing test for a behaviour change
   is a finding here, not in pass 1.
+  Before reporting a missing or wrong test, search the existing tests for the case (by the method,
+  endpoint or behaviour) and confirm the real types of the values involved; a gap a test already
+  covers is not a finding.
 - **Code docs** — docblock form and types, internal docblocks and comments (`DOC-06`..`DOC-09`).
 
 Quality findings are `major` or `minor` unless they meet a severity floor, in which case they belong
