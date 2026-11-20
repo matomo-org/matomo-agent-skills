@@ -150,6 +150,8 @@ Report briefly:
 - Profile specifics that shaped the change (e.g. "plugin supports PHP 7.2.5, so no enums";
   disabled rules that would otherwise have applied).
 - Follow-ups you noticed but deliberately did not do.
-- Suggested PR description points: purpose, behaviour change, changelog, test notes.
+- Suggested PR description points: purpose, behaviour change, changelog, test notes. A security fix or
+  hardening is named as such, by the kind of weakness it closes; the description, commit message and
+  tests never carry an exploiting payload or a description of the attack or chain (`SEC-12`).
 
 For a review of the result before pushing, use `matomo-dev-review`.

@@ -49,7 +49,8 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 
 - `DEV-01`/`DEV-02` — map each hunk to the stated purpose. Unrelated hunks, refactors, renames,
   reformatting, submodule bumps and stray files are findings; list them so they can be split out.
-- `DEV-04` — is the intent stated and testable? Unresolved user-visible ambiguity is a finding.
+- `DEV-04` — is the intent stated and testable? Unresolved user-visible ambiguity is a finding; how a
+  security fix is described is guidance for writing it (`matomo-develop` step 6), not a finding.
 - `DEV-05`/`DEV-06`/`TEST-02` — tests added for a fix or behaviour change; PR/commit notes on what
   was run. If a PR exists, `gh pr checks <n>` shows the CI state; report failing required checks.
   If the user wants direct verification and a DDEV environment is available, offer to run the
