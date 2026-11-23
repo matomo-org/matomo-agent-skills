@@ -101,5 +101,7 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
   repeated instances of one issue into one finding listing the locations.
 - Every finding cites a rule ID. General behaviour defects cite `COR-*` under Release; a departure
   from the surrounding code cites `DEV-03` and names the precedent. `no-rule` is only for a Quality
-  finding no rule covers, at `major` or `minor` by impact.
+  finding no rule covers, at `major` or `minor` by impact. Before using it, check the rules of
+  the finding's topic (a test finding against `tests.md`, a performance one against
+  `performance.md`) and cite one that fits; if none does, file `no-rule`.
 - Do not fix code during the review unless the user asks; then switch to `matomo-develop`.
