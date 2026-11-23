@@ -18,9 +18,10 @@ see the same evidence.
 
 One exception: installed dependencies (`vendor/`, a plugin's `node_modules/`), when present, are
 evidence for how a library behaves, because the tracked lock files pin them. Read them to confirm a
-claim such as "the INI reader returns an int"; they are not part of the change and are never
-reviewed. When they are absent, a claim that rests on dependency behaviour carries an
-`Unconfirmed:` sentence.
+claim such as "the INI reader returns an int"; they are never reviewed, even when a component
+tracks them and they appear in the diff. When they are absent, a claim that rests on dependency
+behaviour carries an `Unconfirmed:` sentence. In a dependency update, a tracked copy at base and
+head is evidence for what the update changed (step 6).
 
 ## 1. Pin the target
 
@@ -55,7 +56,7 @@ from the diff and say that you did.
 ## 4. Size the change
 
 ```sh
-git diff --numstat <range> -- . ':!**/tests/**' ':!**/vue/dist/**' ':!*.min.js' ':!**/expected/**' ':!**/lang/*.json' | awk '{n+=$1+$2} END {print n+0}'
+git diff --numstat <range> -- . ':!**/tests/**' ':!**/vue/dist/**' ':!*.min.js' ':!**/expected/**' ':!**/lang/*.json' ':!**/vendor/**' ':!**/node_modules/**' | awk '{n+=$1+$2} END {print n+0}'
 ```
 
 This is the **reviewable size**: changed lines outside tests, build output, expected test output and
@@ -151,6 +152,13 @@ unavailable, apply the `PATTERNS` in `scripts/inventory.py` to the diff by hand 
 
 Add rows the script misses when the diff shows them, marked as added. Never drop a script row: answer
 it, or give the reason it is not a row (for example two rows for the same table, answered once).
+
+A dependency update adds behaviour rows. For each package whose locked version changes
+(`composer.lock`, `package-lock.json`), find the component's own calls into it (its namespace or
+import, outside `vendor/` and `node_modules/`) and add one row, marked as added, per class or
+function it calls. Question 1 compares the package's old and new behaviour: from the base-to-head
+diff of its tracked copy, otherwise from the installed version and its changelog, with an
+`Unconfirmed:` sentence for old behaviour it could not read.
 
 ### Input rows — answer all four
 
@@ -307,7 +315,7 @@ candidates. Nothing else. The sub-agent returns synchronously; the main context 
 
 ## 7. Read the diff through five questions
 
-Read the full diff (or, when dispatched, your slice of it), and the surrounding code at head wherever
+Read the full diff except tracked dependency code (or, when dispatched, your slice of it), and the surrounding code at head wherever
 a hunk's safety depends on it (callers, access checks up the stack, validators, schema). Take the
 inventory results as given; do not redo them.
 
