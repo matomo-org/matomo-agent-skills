@@ -6,7 +6,8 @@ description: Full developer review of a Matomo core or plugin change — everyth
 # Matomo Dev Review
 
 A review a developer reads and acts on. It is the CI review plus two more passes, so anything the CI
-review would flag, this flags too — at the same severity. Pass 1 also reports the `major` and
+review would flag, this flags too — at the same severity, except that a finding resting on an
+unconfirmed fact is capped at `major` (see Output). Pass 1 also reports the `major` and
 `minor` release findings the CI gate leaves out. After `matomo-develop`, a `major` finding here
 means development missed a rule.
 
@@ -87,7 +88,7 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 - Passes: security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows>
 - Verification: <n> gating candidates, <k> dropped[: `<RULE-ID>` `<path>:<line>` — dropped by `<path>:<line>`; ...]
 - Rows: <n> unmet answers, all in findings above[, dropped: <row IDs>]
-- Open: <every `open` answer line to a floor-carrying question, or none>
+- Open: <every `open` answer line to a floor-carrying question, and the `Unconfirmed:` fact of each finding capped at major, or none>
 - Not verified: <what could not be assessed and why, or none>
 ```
 
@@ -95,6 +96,9 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
   is not annotated as accepted (`accepted in <source>`); `Ready after minor fixes` if only minors
   and accepted majors remain, or when there is any `Open` answer; `Ready` otherwise. An acceptance never changes a finding's severity
   and never applies to a blocking one: it stays listed so the person merging decides knowingly.
+- A finding whose `Unconfirmed:` fact or "if" condition is the defect itself (the defect exists
+  only if that fact holds) is capped at `major`, and its fact goes on the `Open` line. The cap is
+  this skill's only: `matomo-ci-review` keeps such a finding `blocking`.
 - Omit empty sections; say `No findings.` under Release when it is empty.
 - Findings are specific: file and line (every `path:line`, also inside the text, is the full
   repository-relative path and a line of the file at head), the rule, the concrete consequence, the smallest fix. Group

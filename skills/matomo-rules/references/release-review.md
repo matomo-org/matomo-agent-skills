@@ -348,8 +348,11 @@ claim about core behaviour. The verifier re-reads the cited core code and return
 1. Re-read the code at head that the finding rests on, including what calls it.
 2. Try to disprove it: an access check higher up, a validator, an unreachable path, behaviour the
    change does not alter.
-3. Keep it only if it survives; if it rests on something that could not be confirmed, keep it and
-   add an `Unconfirmed:` sentence.
+3. Settle every fact or "if" condition the finding rests on from code at head (and installed
+   dependencies, section 0) before deciding: a condition that readable code decides is a fact,
+   not an uncertainty.
+4. Keep it only if it survives; if it still rests on something no readable code settles, keep it
+   and add an `Unconfirmed:` sentence naming that fact.
 
 One verification sub-agent gets all candidates at once, with section 0, and returns per candidate
 only `keep` or `drop`, with evidence. It judges facts — is the defect real and reachable as
