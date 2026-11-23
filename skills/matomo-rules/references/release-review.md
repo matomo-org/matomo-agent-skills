@@ -248,12 +248,18 @@ Each kind adds numbered questions, answered like the six above (`T02 Q7 unmet �
    compatible or announced where it changes a public contract (`DEP-02`)?
 5. **Preconditions:** what does the changed code rely on that other code can change — a frame or
    window name, a DOM id or element, a global or module variable, session, cache or config state,
-   the order in which events or requests arrive? Find every writer (`path:line`), including code
-   outside the change and scripts running in another document (the JS tracker inside a tracked
-   page, a framed page), and say whether the precondition still holds every time the code runs —
-   after a reload, a navigation, a second call, a concurrent request — not only the first time. A
-   declaration (`name="..."`, an initial value, a constructor) shows what the value starts as, not
-   what it is when the code uses it. (`COR-01`, `COR-04`)
+   a stored record it refers to (which another user, tab or request can delete or change between
+   page load and use), the order in which events or requests arrive? Find every writer
+   (`path:line`), including code outside the change and scripts running in another document (the
+   JS tracker inside a tracked page, a framed page), and say whether the precondition still holds
+   every time the code runs — after a reload, a navigation, a second call, a concurrent request —
+   not only the first time. A declaration (`name="..."`, an initial value, a constructor) shows
+   what the value starts as, not what it is when the code uses it. For each call the change adds,
+   name what it requires of its context — current user and access level, an active plugin, a
+   setting, a request — and whether that holds wherever the code runs: scheduled and
+   browser-triggered archiving, console commands, roll-ups whose viewer has access to only some
+   child sites, anonymous users. For each request the code makes, say what happens when the
+   response fails or is empty. (`COR-01`, `COR-04`)
 
 Each answer is `met` with the code that meets it, `unmet` with evidence, `n/a` with the reason, or
 `open` when the trace was cut short before it could decide — naming what it reached and what it did
