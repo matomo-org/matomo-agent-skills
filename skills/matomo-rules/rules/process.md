@@ -15,6 +15,8 @@ that they were followed. `matomo-ci-review` does not apply this set.
 Implement the least change that meets the requirement. Every changed hunk is traceable to the task,
 a fix it requires, or a scope expansion the user approved. No speculative abstraction, options or
 configurability nobody asked for. Refactors, renames and reformatting beyond the task are `DEV-02`.
+A behaviour change in code the task already edits is judged for correctness under its own rule
+(`COR-*`, `PHP-08`, …), not as scope.
 
 ### DEV-02 · No drive-by refactors
 `process` `major`
