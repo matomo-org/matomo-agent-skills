@@ -31,7 +31,8 @@ second parameter that selects which state gets written.
 Controller actions that change state validate the token (`$this->checkTokenInUrl()` or
 `Nonce::checkNonce()`), and the UI request that triggers them sends it through Matomo's supported
 client flow (`AjaxHelper`, form nonce field). State changes are never reachable by a plain GET link
-without a token.
+without a token. The rule is met when the token is checked before any state changes; how a token is
+discarded or renewed after a failed check is house style, not this rule.
 
 Check: `rg "checkTokenInUrl|Nonce::(getNonce|checkNonce)" plugins/<Plugin>/Controller.php`
 
@@ -61,7 +62,8 @@ Check: `git diff <range> -- '*.php' ':!**/tests/**' | grep -nE '^\+.*\$_(GET|POS
 A typed getter does not make a value safe for HTML, SQL fragments, redirects, file paths, shell
 arguments, URLs fetched server-side, or `unserialize`. Validate and encode for the destination sink.
 Treat input with extra care when `autoSanitizeInputParams` is off or a method is `@unsanitized`.
-Values outside the accepted set are rejected with an error, never silently folded into a default.
+Values outside the accepted set are rejected with an error, never silently folded into a default;
+any error that stops the value from being used (an exception, an error response) counts as rejection.
 This applies to request, tracking, API and console input; a config or option value may fall back to
 its documented default.
 
