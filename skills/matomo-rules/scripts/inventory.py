@@ -10,7 +10,8 @@ change touches is listed (`"via": "component-log-table"`), because a change that
 table makes its erasure and retention joins live even when the class itself is unchanged.
 Behaviour rows are the existing PHP, JS and TS functions, Twig templates and Vue components whose
 body the change alters, each with its direct callers (tests included): what calls the function,
-includes or renders the template, or imports or mounts the component.
+includes or renders the template, or imports or mounts the component. A method of a plugin's `API.php` also
+lists what calls it by its HTTP API name (`'<Plugin>.<method>'`), such as a Vue store's request.
 The same range always yields the same rows; the review answers the questions per row and may add
 rows the patterns miss, but never drops one without saying why.
 
@@ -187,6 +188,21 @@ def importers(root, head, path):
     return [c for c in callers if not c.startswith(path + ':')]
 
 
+def api_plugin(root, head, path):
+    """The plugin whose HTTP API `path` defines: `plugins/Foo/API.php` in core, or `API.php` at a plugin repository's
+    root, named by its `plugin.json`. None for any other file."""
+    m = re.match(r'plugins/(\w+)/API\.php$', path)
+    if m:
+        return m.group(1)
+    if path != 'API.php':
+        return None
+    try:
+        name = json.loads(read_at(root, head, 'plugin.json') or '{}').get('name')
+    except ValueError:
+        return None
+    return name if isinstance(name, str) and re.fullmatch(r'\w+', name) else None
+
+
 def row(kind, path, line, name, callers):
     return {'id': None, 'kind': kind, 'path': path, 'line': line, 'text': name, 'via': 'changed-hunk',
             'callers': callers[:CALLER_LIMIT], 'caller_count': len(callers)}
@@ -227,6 +243,11 @@ def changed_behaviour(root, base, head):
         seen.add((path, name))
         if not path.endswith(JS_FILES):
             callers = grep_callers(root, head, r'(->|::)' + name + r'\s*\(', ['*.php'])
+            plugin = api_plugin(root, head, path)
+            if plugin:  # an HTTP API method is also called by name; listed first so the cap keeps them
+                by_name = grep_callers(root, head, r'(^|[^A-Za-z0-9_.])' + plugin + r'\.' + name + r'([^A-Za-z0-9_]|$)',
+                                       ['*.php', '*.twig', '*.vue', '*.ts', '*.js'])
+                callers = by_name + [c for c in callers if c not in by_name]
         elif method:
             callers = importers(root, head, path)  # an object or class member: reached through its module
         else:
