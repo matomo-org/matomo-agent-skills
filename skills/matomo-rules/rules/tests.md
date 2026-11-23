@@ -10,6 +10,10 @@ Tests live in `tests/PHPUnit/{Unit,Integration,System}`, `tests/UI` (core) and
 `plugins/<Plugin>/tests/{Unit,Integration,System,UI,Fixtures}`; Vue component specs sit next to the
 source as `*.spec.ts`. Commands are in `references/tooling.md`.
 
+These rules apply only where the component has a test harness for that kind of file (PHP, JS/Vue,
+templates, updates). Build, CI and release scripts without one get no `TEST-*` finding; an
+unstated gap there is `DEV-07`.
+
 ### TEST-01 · Changed expected output is an intended behaviour change
 `release` `major`
 
@@ -22,10 +26,6 @@ are a regression until shown otherwise.
 
 A bug fix adds a test that fails without the fix and passes with it, at the lightest level that
 proves it. If that is impractical, the PR says why.
-
-It applies only where the component has a test harness for that kind of file (PHP, JS/Vue,
-templates, updates). Build, CI and release scripts without one get no `TEST-02` finding; an
-unstated gap there is `DEV-07`.
 
 ### TEST-03 · New behaviour is covered at the right level
 `quality` `major`
