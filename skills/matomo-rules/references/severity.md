@@ -19,6 +19,9 @@ has a rule to cite when no more specific rule fits.
 1. **Security or privacy defect** (`SEC-*`, `TWIG-01`, `TWIG-02`, `VUE-01`) that exposes data, grants access or
    executes attacker-controlled input — including an access-control or trust-boundary gap and a
    client-controlled value treated as trusted or as scope-limited (`SEC-02`, `SEC-06`).
+   Hardening against code that already runs in-process with the same or greater access (another
+   plugin, an event observer or filter callback, site code that can read the value itself) does
+   not meet this floor and is `minor` at most.
 2. **Data loss** (`COR-02`). Stored data, rows, fields or arguments dropped, overwritten or deleted
    beyond what the operation was asked to remove — including state destroyed for a third party by
    an operation someone else requested. Never assume a loss is acceptable: intended, documented or

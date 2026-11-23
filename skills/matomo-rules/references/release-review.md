@@ -174,7 +174,9 @@ it, or give the reason it is not a row (for example two rows for the same table,
    redirect or fetch, a path confined to its directory, `escapeshellarg`, `Common::safe_unserialize()`?
    (`SEC-04`, `SEC-07`, `SEC-08`, `TWIG-01`, `TWIG-02`, `VUE-01`)
 3. **Exposure:** does the sink carry secrets or personal data to someone who should not see them —
-   a log, exception message, URL or response? (`SEC-09`, `SEC-11`)
+   a log, exception message, URL or response? Count only a secret or personal value that question
+   1 traced into the value (a code path that puts it there); a value no origin fills with one is
+   `n/a`. (`SEC-09`, `SEC-11`)
 
 ### Stored-state rows — answer the six common questions and the row kind's numbered ones
 
