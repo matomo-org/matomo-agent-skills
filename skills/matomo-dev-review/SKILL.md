@@ -128,6 +128,6 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
   classification lists no area); say `No findings.` under Release when it is empty. `RISK-*`
   findings go under Guardrails.
 - Findings are specific: file and line (every `path:line`, also inside the text, is the full
-  repository-relative path and a line of the file at head), the rule, the concrete consequence, the smallest fix. Group
-  repeated instances of one issue into one finding listing the locations.
+  repository-relative path and a line of the file at head), the rule, the concrete consequence, the smallest fix. Group repeated instances of one issue into one finding listing the locations: the same rule and
+  the same kind of problem is one issue, whether it occurs in one file or several.
 - Do not fix code during the review unless the user asks; then switch to `matomo-develop`.
