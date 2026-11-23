@@ -37,4 +37,5 @@ internal exception is not the contract being honoured; neither is a silent fallb
 
 Behaviour that users, API consumers or plugins rely on and that the change does not intend to alter
 still works: other callers of changed code, other entry points (UI, API, console, scheduled tasks,
-tracker) and other consumers of changed data.
+tracker) and other consumers of changed data. A change from behaviour that was itself defective is
+not a regression; compare against what worked before, not against what was there before.
