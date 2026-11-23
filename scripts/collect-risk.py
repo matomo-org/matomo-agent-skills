@@ -15,7 +15,7 @@ AREAS = ['Tracking path', 'Archiving', 'Live-data reporting', 'Report processing
          'Extension surface', 'Client contracts', 'Direct core dependency use', 'Dependency updates']
 KNOWN = {a.lower(): a for a in AREAS}
 LEVELS = ('low', 'medium', 'high')
-AREA_LINE = re.compile(r'^-\s+\**\s*([A-Za-z][A-Za-z /-]*?)\s*\**\s*:\s*\**\s*(.*)$')
+AREA_LINE = re.compile(r'^-\s+\**\s*([A-Za-z][A-Za-z /-]*?)\s*(?:\([^)]*\))?\s*\**\s*:\s*\**\s*(.*)$')
 
 
 def parse(text):
