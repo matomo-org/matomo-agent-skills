@@ -1,6 +1,6 @@
 ---
 name: matomo-orchestrate
-description: Orchestrated development of a Matomo core or plugin feature — the session plans the feature with the user and manages sub-agents, and does no code work itself. A research sub-agent grounds the plan in the code, implementation sub-agents build each work package with matomo-develop, an independent sub-agent reviews with matomo-dev-review, a further one fixes the findings, and every step is recorded as spec, briefs, ledgers and handoffs under `.ai-artefacts/` so the work can be resumed and audited. Use when asked to orchestrate a ticket, spec or artefact file ("orchestrate .ai-artefacts/ticket.md"), to plan a feature and have sub-agents implement it, to continue or resume an orchestrated feature, or whenever the user wants planning and implementation split between an orchestrator and sub-agents in a Matomo checkout or plugin repository.
+description: Orchestrated development of a Matomo core or plugin feature — the session plans the feature with the user and manages sub-agents, and does no code work itself. A research sub-agent grounds the plan in the code, implementation sub-agents build each work package with matomo-develop, an independent sub-agent reviews with matomo-dev-review, further ones fix the findings and re-check the fixes until the reviews converge or the plan is revised, and every step is recorded as spec, briefs, ledgers and handoffs under `.ai-artefacts/` so the work can be resumed and audited. Use when asked to orchestrate a ticket, spec or artefact file ("orchestrate .ai-artefacts/ticket.md"), to plan a feature and have sub-agents implement it, to continue or resume an orchestrated feature, or whenever the user wants planning and implementation split between an orchestrator and sub-agents in a Matomo checkout or plugin repository.
 ---
 
 # Matomo Orchestrate
@@ -23,7 +23,8 @@ you stay out of the code:
 - **Read artefacts, not source.** A question about the code is a grounding dispatch; you take its
   answer from `grounding.md` with the `path:line` it cites.
 - **Run no checks, tests or builds, and review no diff.** You judge a step by its handoff and by
-  `git status`, `git log` and `git diff --stat`.
+  `git status`, `git log` and `git diff --stat`. Creating the feature branch is yours; commits
+  are the agents'.
 - **When a sub-agent fails or stops short, dispatch again.** Never finish its work yourself.
 - **Decisions that are the user's go to the user**, in one batch per stop: the scope questions,
   every "the user decides" finding, a package that came back blocked.
@@ -35,7 +36,8 @@ you stay out of the code:
 | Grounding | Sonnet | read-only research: profile, code path, precedents, enumeration rows, what the scope questions meet in the code | `references/briefs.md` § Grounding |
 | Implement | Opus | one work package: `matomo-develop` sections 2, 3, the reconcile of 4, and 5 | `references/briefs.md` § Implement |
 | Review | Opus | `matomo-dev-review`, all three passes, without the plan | `../matomo-develop/references/review-brief.md` |
-| Fix | Opus | `matomo-develop` section 7 on the review's findings | `references/briefs.md` § Fix |
+| Re-check | Opus | the findings of the round before and the fix range, without the plan | the same file, § Re-check brief |
+| Fix | Opus | `matomo-develop` section 7 on a report's findings | `references/briefs.md` § Fix |
 
 Every sub-agent starts fresh, never as a fork of this conversation, with the model of the table.
 Change a model here, not per dispatch.
@@ -75,7 +77,8 @@ Dispatch one grounding agent with the requirement. It writes `grounding.md`. For
 that spans unrelated areas, dispatch one per area in parallel, each with its own output file.
 
 Skip grounding only for a change that is trivial on its face (a string, a comment, a test): then
-one implement package follows, with the review inline as `matomo-develop` section 4 allows.
+one implement package follows, whose agent reviews inline as `matomo-develop` section 4 allows;
+its brief says so in place of the template's line on section 4.
 
 ## 3. Spec
 
@@ -86,66 +89,155 @@ one implement package follows, with the review inline as `matomo-develop` sectio
 2. When an answer adds something to search for (another entry point, another stored value),
    dispatch a follow-up grounding before writing the packages.
 3. Classify the change (trivial, standard, surface) by the table in `matomo-develop` section 2.
-4. Cut work packages. One package is the default. Split only where a part can be built, checked
-   and reviewed on its own and a later part builds on it; packages run one after the other in the
-   same checkout. Each package gets acceptance checks that a command or a named test can show.
-5. Write `spec.md`. When the feature was planned in this conversation, show the user the spec's
-   path with a summary of packages and decisions, and wait for the go. When a file was named and
-   no question is open, go on without a stop.
+4. Cut work packages (below) and write `spec.md`. When the feature was planned in this
+   conversation, show the user the spec's path with a summary of packages and decisions, and wait
+   for the go. When a file was named and no question is open, go on without a stop.
 
-Commits: accepted packages are committed locally only when the user asked for it; `spec.md`
-records which. Without commits, a feature of several packages is reviewed once, after the last
-package, over the whole working tree. With commits, each package is reviewed before it is
-committed. Never push.
+### Cutting packages
 
-## 4. Run the packages
+A package is a part that leaves the checkout working and can be judged on its own: its tests
+pass, its acceptance checks can be shown by a command or a named test without a later package,
+and a review of it reads code that something already calls. Packages run one after the other in
+the same checkout, each brief building on the handoffs before it.
 
-For each package, in order:
+- **One package** when the change is one mechanism, even a large one. Splitting it gives each
+  implementer half of a design and each review code without its caller.
+- **Several** when the feature has parts with their own acceptance: a schema and its migration,
+  then the API on it, then the UI; or a refactor the feature needs, then the feature.
+- **Too small** shows as: an acceptance check that only says "exists" or "compiles", a package
+  that only another package's test can prove, a brief that mostly explains what the next one will
+  do. Merge it into its neighbour.
+- **Too large** shows as: grounding areas that do not touch each other in one package, or a
+  package whose acceptance list covers several independent behaviours. Split along those.
+
+The cut is a plan, not a contract: section 5 revises it after every package.
+
+### Commits
+
+Work is committed locally as it is done, by the agent that did it: commits are the checkpoints
+that give every review round its own range and let a later session resume. Never push. On the
+repository's dev branch, create a feature branch before the first implement dispatch and name it
+in `spec.md`.
+
+- An implementer commits its package when section 5 of `matomo-develop` has passed, as one commit
+  or a few that each stand on their own.
+- A fix agent commits each fix as a fixup of the commit that introduced the fixed lines, or as a
+  new commit when the fix adds behaviour or carries a decision that belongs in a message
+  (`matomo-develop` section 7, last paragraph).
+- Do not squash or rebase during the run: the recorded ranges would stop meaning anything. At
+  hand-back, offer the cleanup (`git rebase --autosquash` over the feature's range).
+
+Record `HEAD` in the ledger before every dispatch that may commit. That commit is the range base
+of the review that follows.
+
+## 4. Run a package
 
 1. **Brief.** Write `briefs/<pkg>.md` from the implement template. It names the spec sections,
-   the grounding rows and the acceptance checks; it does not repeat them.
+   the grounding rows and the acceptance checks; it does not repeat them. It carries forward what
+   earlier packages taught (section 5).
 2. **Implement.** Dispatch. The agent plans against the grounding tables, implements, reconciles,
-   verifies, and writes `handoff/<pkg>.md`.
+   verifies, commits, and writes `handoff/<pkg>.md`.
 3. **Accept the handoff**, from the handoff alone:
    - status is `done`, and every acceptance check has a command and its result;
-   - every section 5 check is listed with its result and the state it ran on, or as "could not
+   - every section 5 check is listed with its result and the commit it ran on, or as "could not
      run" with the reason;
    - every enumeration row has a disposition, and no `follow-up` goes beyond what the user agreed;
-   - the files in `git status --porcelain` are the files the handoff names.
+   - `git status --porcelain` is clean, and `git log <base>..HEAD` and `git diff --stat <base>`
+     show the commits and files the handoff names.
 
    Anything missing goes back to the same agent, as a message naming the gap. A status of
    `needs decision` or `blocked` goes to the user with the handoff's own words, then back to the
    agent with the answer.
-4. **Review**, where the commit rule above places it. Fill
-   `matomo-develop/references/review-brief.md` exactly as it says: `<requirement>` from the spec,
-   `<decisions>` from "Decided by the user", `<range>` `HEAD`. Add nothing from the spec, the
-   grounding or a handoff. Write the returned report unchanged to `handoff/<pkg>-review.md`.
-5. **Fix.** When the report has findings, write `briefs/<pkg>-fix.md` and dispatch. The agent
-   triages every finding, fixes what is to be fixed, and returns the rest in
-   `handoff/<pkg>-fix.md` under "For the user to decide". Put that list to the user, then send the
-   answers to the same agent. The independent review runs once: a fix is reviewed by the fix agent
-   as section 7 step 4 says, not by a second pass.
-6. **Commit**, only when the spec says so: `git add` the files the last handoff names and commit
-   with its "Commit message", which is written as facts about the change and names no package,
-   artefact or agent.
+4. **Review.** Fill the review brief of `matomo-develop/references/review-brief.md` exactly as it
+   says: `<requirement>` from the spec, `<decisions>` from "Decided by the user", `<range>` the
+   package's base commit. Add nothing from the spec, the grounding or a handoff. Write the
+   returned report unchanged to `handoff/<pkg>-review.md` and enter its findings in the ledger's
+   findings table.
+5. **Fix and re-check**, as the next section says, until the package is settled.
 
-## 5. Hand back
+### Review rounds
 
-When the last package is accepted and its findings are settled, report to the user from the
-handoffs, in the form of `matomo-develop` section 6: what changed and why it is minimal, checks
-with results and the state they ran on, the review's verdict and each finding with its outcome,
-decisions with where each is recorded, enumeration and inventory rows, follow-ups. Name what could
-not run. Offer the PR description from it. Close the ledger with an entry whose `Next` is `none`.
+Round 1 is the full review of step 4. What follows depends on what it found; you decide it from
+the reports and the fix handoffs, and write the decision and its reason to the ledger.
+
+**Fix.** When a report has findings, write `briefs/<pkg>-fix<n>.md` and dispatch. The agent
+triages every finding, fixes and commits what is to be fixed, and returns the rest in its handoff
+under "For the user to decide". Put that list to the user, then send the answers to the same
+agent. Minor findings alone are fixed without a further round.
+
+**Re-check.** A fresh reviewer with the re-check brief of `review-brief.md`: the fix range, the
+previous report, and one outcome line per finding. Run it when any of these holds, otherwise the
+package is settled after the fix:
+
+- a blocking or major finding was fixed or rejected;
+- a fix added a mechanism (a class, stored state, a request, a lock), changed a signature, or
+  touched files the package had not touched;
+- the fix range is large beside the package: roughly a third of its lines or more.
+
+Write the report to `handoff/<pkg>-recheck<n>.md` and add its findings to the table, each with
+the relation the report gives it: new, recurring, or reversing an earlier fix.
+
+**After a re-check**, read the table across the rounds:
+
+| The rounds show | Then |
+| --- | --- |
+| nothing blocking or major left | fix the minors, no further round; the package is settled |
+| fewer findings, lower severity, none recurring | another fix and re-check |
+| a finding recurs: the same rule at the same place, or the same defect at a sibling place | stop fixing; the fix is aimed at the line and not at the cause |
+| a finding asks to undo what an earlier round asked for | stop fixing; two requirements conflict, and that is a decision |
+| the count or the severity does not fall from one round to the next | stop fixing; the package's design does not carry the requirement |
+| a second re-check still has a blocking or major finding | stop fixing, whatever the trend |
+
+To stop fixing is to go back to planning, not to give up: dispatch a follow-up grounding on the
+cause when it is unknown, then put to the user what the rounds showed (the findings table of the
+package, in short) with the options you see — re-plan the package with a new brief, split it,
+change a decision of the spec, or accept the remaining findings as stated. A blocking finding is
+never accepted by you, and a security finding is never dropped for its reach or scope.
+
+## 5. Between packages
+
+After a package is settled and before the next brief, read its handoffs and reports for what the
+plan did not know:
+
+- **Carry forward.** A finding class that the next package can repeat (a missing access check on
+  each new endpoint, a test entered at the wrong level) and every decision taken during the
+  package go into the next brief under "Known from earlier packages", as facts with `path:line`.
+- **Revise the cut.** Rows marked new in an enumeration, follow-ups, and problems in the agent's
+  ledger can move work between the remaining packages, add one, or merge two. Rewrite the
+  packages table in `spec.md` and say in the ledger what changed and why. A change to what the
+  feature delivers goes to the user first.
+- **Watch for drift.** Handoffs sent back repeatedly, a package that changes the files of an
+  earlier one beyond its brief, the same finding class in two packages running, or packages that
+  each need the next to be shown working mean the cut is wrong. Stop and re-plan the remaining
+  packages; dispatch grounding when the reason is in the code.
+
+## 6. Review the feature
+
+A feature of several packages gets one more full review after the last one, over the feature's
+base commit: package reviews do not see how the packages work together. It is run and settled
+with the same rounds, under the id `F`; its fixes are one fix package. A feature of one package
+has had this review already.
+
+## 7. Hand back
+
+When the feature is settled, report to the user from the handoffs, in the form of `matomo-develop`
+section 6: what changed and why it is minimal, checks with results and the commit they ran on,
+each review round with its verdict and every finding with its outcome, decisions with where each
+is recorded, enumeration and inventory rows, follow-ups. Name what could not run, and every
+finding that was accepted and by whom. List the commits, offer the autosquash cleanup when there
+are fixups, and offer the PR description. Close the ledger with an entry whose `Next` is `none`.
 
 ## Dispatching
 
 - The prompt of a dispatch is three lines: the role, the absolute path of the brief, and "read
-  `<this-skill-dir>/references/agent-rules.md` first". The review is the exception: its prompt is
-  the filled review brief and nothing else.
+  `<this-skill-dir>/references/agent-rules.md` first". A review or re-check is the exception: its
+  prompt is the filled brief and nothing else.
 - Wait for a dispatched agent. Do not start the next step on a guess of its result, and do not
   read the code meanwhile.
 - An agent's final report is a pointer. Read the handoff file it names; accept nothing the file
   does not carry.
+- A reviewer never receives the spec, the grounding, a plan or a handoff, in any round. What a
+  re-check learns about the fixes is the outcome line per finding and nothing more.
 - Continue an agent that is still addressable with a message; otherwise start a new one with the
   same brief, and it resumes from its ledger.
 - An agent that reports an edit denied by the plan gate has not written its plan record where the

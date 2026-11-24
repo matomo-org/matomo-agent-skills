@@ -5,7 +5,8 @@ agent with the path. All paths in a brief are absolute. A brief points to the sp
 grounding by section and row; it does not copy them. `<skills>` is the directory that holds the
 `matomo-*` skill directories (the parent of this skill's directory).
 
-The review has no template here: use `<skills>/matomo-develop/references/review-brief.md`.
+The review and the re-check have no template here: both briefs are in
+`<skills>/matomo-develop/references/review-brief.md`.
 
 ## Grounding
 
@@ -56,6 +57,10 @@ Output: `<feature-dir>/handoff/<id>.md`
 ## Task
 <what is true when the package is done, in two or three sentences>
 
+## Known from earlier packages
+<decisions taken and finding classes met so far that this package can repeat, each with
+`path:line`; omitted for the first package>
+
 ## Acceptance
 - <check> — <command or named test>
 
@@ -72,7 +77,8 @@ Read `<skills>/matomo-develop/SKILL.md` and follow it with these differences:
 - **Section 3** as written.
 - **Section 4**: do "Reconcile with the plan". Do not run the review and start no sub-agent: the
   orchestrator dispatches the independent review after your handoff.
-- **Section 5** as written, on the state you hand back.
+- **Section 5** as written. When it has passed, commit the package: one commit, or a few that
+  each stand on their own. A check that ran before the last edit is run again first.
 - **Section 6**: the handoff file takes its place.
 
 Boundary: <what this package must not touch, and what later packages do>
@@ -81,25 +87,31 @@ Boundary: <what this package must not touch, and what later packages do>
 ## Fix
 
 ```markdown
-# <id> — fix the review findings of <pkg>
+# <id> — fix the findings of <report id> on <pkg>
 
 Feature directory: `<feature-dir>` · Checkout: `<root>` (branch `<branch>`)
 Rules: `<skills>/matomo-orchestrate/references/agent-rules.md`
-Review: `<feature-dir>/handoff/<pkg>-review.md`
+Report: `<feature-dir>/handoff/<pkg>-<review | recheck<n>>.md`
+Earlier rounds: <report and fix handoff paths of this package, or none>
 Spec: `<feature-dir>/spec.md` — Requirement, Decided by the user, Out of scope
 Implementation: `<feature-dir>/handoff/<pkg>.md` (plan decisions and enumeration)
 Grounding: `<feature-dir>/grounding.md`
 Output: `<feature-dir>/handoff/<id>.md`
 
 ## How
-Read `<skills>/matomo-develop/SKILL.md` and follow section 7 on every finding of the review:
+Read `<skills>/matomo-develop/SKILL.md` and follow section 7 on every finding of the report:
 
 - Triage all findings before the first edit and write the triage to your ledger.
 - Fix the findings whose outcome is `fix`. Leave those the user decides untouched and list them
   under "For the user to decide"; the orchestrator sends you the answers.
 - Plan, implement, test and review each fix as steps 2 to 4 say, and write the fix plan to the
-  plan record.
-- Then run section 5 on the whole branch state you hand back.
+  plan record. Start no re-check: the orchestrator decides on one after your handoff.
+- A finding that an earlier round already raised, or that asks to undo an earlier fix, is not
+  fixed a second time at the same line: find why the earlier fix did not hold, and when that
+  needs another design, list it under "For the user to decide" with what you found.
+- Run section 5 on the whole branch state, then commit each fix: a fixup of the commit that
+  introduced the fixed lines, or a new commit when the fix adds behaviour or carries a decision
+  that belongs in a message (section 7, last paragraph). Do not autosquash.
 
 <when continuing: the user's decisions on the open findings, in the user's words>
 ```
