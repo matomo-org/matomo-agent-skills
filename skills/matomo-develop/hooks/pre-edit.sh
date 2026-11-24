@@ -44,15 +44,15 @@ session="$(printf '%s' "$input" \
 
 record="$(plan_record "$root" "$session")"
 [ -f "$record" ] && exit 0
-# JSON-escape the path for the message.
-record_json="$(printf '%s' "$record" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+# The path goes into JSON: escape what a TMPDIR could carry.
+record_json="$(printf '%s' "$record" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"
 
 cat <<JSON
 {
   "hookSpecificOutput": {
     "hookEventName": "PreToolUse",
     "permissionDecision": "deny",
-    "permissionDecisionReason": "No matomo-develop plan for this change. For a trivial change as the $(skill_ref) skill's step 2 defines it (comments or docblocks only, or a review comment applied as worded, with no behaviour change), classify its risk unless it is comments or docblocks only, and write a one-line plan (plus its risk lines) ending with the line '<!-- matomo-develop: planned -->' to ${record_json} and retry the edit. Otherwise run the skill's steps 1 and 2 first: scope the change, resolve the profile, write the plan with its inventories, ask every user-visible ambiguity, then write the plan to that path and retry the edit."
+    "permissionDecisionReason": "No matomo-develop plan for this change. For a trivial change as the $(skill_ref) skill's step 2 defines it (comments or docblocks only, or a review comment applied as worded, with no behaviour change), classify its risk unless it is comments or docblocks only, and write a one-line plan (plus its risk lines) ending with the line '<!-- matomo-develop: planned -->' to ${record_json} and retry the edit. Otherwise run the skill's steps 1 and 2 first: scope the change, resolve the profile, write the plan with its inventories, ask every user-visible ambiguity, then write the plan to that path and retry the edit. That is the path the skill's 'Plan record' section resolves, except in a sub-agent whose shell has another session id than its tool calls: write it to the path named here."
   }
 }
 JSON
