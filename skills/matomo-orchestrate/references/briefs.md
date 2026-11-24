@@ -1,0 +1,105 @@
+# Brief templates
+
+The orchestrator fills a template, writes it to `<feature-dir>/briefs/<id>.md` and dispatches an
+agent with the path. All paths in a brief are absolute. A brief points to the spec and the
+grounding by section and row; it does not copy them. `<skills>` is the directory that holds the
+`matomo-*` skill directories (the parent of this skill's directory).
+
+The review has no template here: use `<skills>/matomo-develop/references/review-brief.md`.
+
+## Grounding
+
+```markdown
+# <id> — grounding for <feature>
+
+Feature directory: `<feature-dir>` · Checkout: `<root>` (branch `<branch>`)
+Rules: `<skills>/matomo-orchestrate/references/agent-rules.md`
+Output: `<feature-dir>/<grounding.md | grounding-<area>.md>`, in the form of "grounding.md" in
+`<skills>/matomo-orchestrate/references/artefacts.md`. It replaces the handoff.
+
+## Requirement
+<the requirement as the user gave it, and the observable statement>
+
+## What to establish
+Read-only: edit nothing in the checkout, run no tests or builds.
+
+1. The owning components and their profile:
+   `python3 <skills>/matomo-rules/scripts/resolve_profile.py --root <root> <paths>`.
+2. The code path the requirement lands on; for a bug, the path that produces it.
+3. One or two places in the same file, plugin or core that already do something similar.
+4. The rows of `<skills>/matomo-develop/SKILL.md` section 2, "Enumerate before the first edit":
+   consumers, states, readers. Search with `git grep` over the whole checkout, submodule plugins
+   included, and record every command. Trace a caller to where the value is used. Search for the
+   pattern too, where the requirement is about one.
+5. For each scope question of section 1 step 3 of that file: what the code shows, and what it
+   leaves open.
+6. Which public surface, inputs, sinks or stored state the requirement would add or change.
+
+<for a follow-up: what the user's answers added to search for, and which sections to extend>
+
+Facts with `path:line` only. No design, no recommendation, no dispositions: those are the
+implementer's. What you did not find or did not search is said under "Not found / not searched".
+```
+
+## Implement
+
+```markdown
+# <id> — <what the package delivers>
+
+Feature directory: `<feature-dir>` · Checkout: `<root>` (branch `<branch>`)
+Rules: `<skills>/matomo-orchestrate/references/agent-rules.md`
+Spec: `<feature-dir>/spec.md` — Requirement, Decided by the user, Out of scope, package <id>
+Grounding: `<feature-dir>/grounding.md` — <sections and row numbers that concern this package>
+Earlier packages: <handoff paths, or none>
+Output: `<feature-dir>/handoff/<id>.md`
+
+## Task
+<what is true when the package is done, in two or three sentences>
+
+## Acceptance
+- <check> — <command or named test>
+
+## How
+Read `<skills>/matomo-develop/SKILL.md` and follow it with these differences:
+
+- **Section 1** is done: requirement, scope answers and profile are in the spec and the
+  grounding. Read the rule files the profile lists and the code around the change.
+- **Section 2**: take the enumeration rows from the grounding instead of searching again. You own
+  the dispositions: read the cited line of every row you change or mark `unaffected`. Search
+  yourself only for what your design adds — a symbol, a value or a pattern the grounding could
+  not know — and mark those rows as new. A question that is the user's goes into the handoff,
+  not to a guess. Write the plan record as that section says.
+- **Section 3** as written.
+- **Section 4**: do "Reconcile with the plan". Do not run the review and start no sub-agent: the
+  orchestrator dispatches the independent review after your handoff.
+- **Section 5** as written, on the state you hand back.
+- **Section 6**: the handoff file takes its place.
+
+Boundary: <what this package must not touch, and what later packages do>
+```
+
+## Fix
+
+```markdown
+# <id> — fix the review findings of <pkg>
+
+Feature directory: `<feature-dir>` · Checkout: `<root>` (branch `<branch>`)
+Rules: `<skills>/matomo-orchestrate/references/agent-rules.md`
+Review: `<feature-dir>/handoff/<pkg>-review.md`
+Spec: `<feature-dir>/spec.md` — Requirement, Decided by the user, Out of scope
+Implementation: `<feature-dir>/handoff/<pkg>.md` (plan decisions and enumeration)
+Grounding: `<feature-dir>/grounding.md`
+Output: `<feature-dir>/handoff/<id>.md`
+
+## How
+Read `<skills>/matomo-develop/SKILL.md` and follow section 7 on every finding of the review:
+
+- Triage all findings before the first edit and write the triage to your ledger.
+- Fix the findings whose outcome is `fix`. Leave those the user decides untouched and list them
+  under "For the user to decide"; the orchestrator sends you the answers.
+- Plan, implement, test and review each fix as steps 2 to 4 say, and write the fix plan to the
+  plan record.
+- Then run section 5 on the whole branch state you hand back.
+
+<when continuing: the user's decisions on the open findings, in the user's words>
+```

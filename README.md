@@ -68,10 +68,11 @@ When something went wrong, include:
 | `matomo-develop` | Writing or changing code, and fixing review findings: smallest change that works, planned against the callers, states and readers it affects, idiomatic, secure, reviewed once independently, checked and tested | release + quality + process rules | yes (ddev checks, builds, tests) |
 | `matomo-ci-review` | Unattended PR gate: would this break customers once released? Fails only on security or privacy defects, data loss, directly broken UI/UX/API, broken installs or upgrades, severely degraded performance; `incomplete` when it could not finish such a check | release rules; reports blocking and all security findings | read-only, never tests |
 | `matomo-dev-review` | Reviewing a branch/PR before merge: everything CI checks, plus engineering quality and whether the development guardrails were applied | release + quality + process rules | read-only (offers to run checks) |
-| `matomo-rules` | The shared rule library and plugin profiles the other three use; ask it directly which rules apply where | — | profile resolver only |
+| `matomo-orchestrate` | Running a feature through sub-agents: the session plans with the user and manages, a research agent grounds the plan in the code, implementation, review and fix agents do the work with `matomo-develop` and `matomo-dev-review`, and every step is recorded under `.ai-artefacts/` | whatever the dispatched skills apply | none itself; its agents do |
+| `matomo-rules` | The shared rule library and plugin profiles the others use; ask it directly which rules apply where | — | profile resolver only |
 
-The three entry skills never define rules of their own. They read the same rules from
-`matomo-rules` and differ only in which **tiers** they apply:
+The entry skills never define rules of their own. `matomo-develop` and the two reviews read the
+same rules from `matomo-rules` and differ only in which **tiers** they apply:
 
 - `release` — what reaches customers: security, privacy, correctness, data integrity, stability,
   performance, compatibility, public documentation.
@@ -80,6 +81,20 @@ The three entry skills never define rules of their own. They read the same rules
 
 So the dev review is a strict superset of the CI review, and develop applies all of it while
 writing code.
+
+`matomo-orchestrate` adds no rules and no cycle of its own. It splits `matomo-develop` between a
+planning session and sub-agents, so that the session that talks to the user stays out of the code:
+
+```text
+orchestrate .ai-artefacts/ticket.md          # a written requirement
+let's plan <feature> and orchestrate it      # plan first, then run
+```
+
+The session should run on the strongest model; research runs on Sonnet, implementation, review and
+fixing on Opus (the table in `skills/matomo-orchestrate/SKILL.md`). Spec, briefs, ledgers and
+handoffs go to `.ai-artefacts/<feature>/` in the checkout, which git must ignore; a later session
+resumes a feature from them. Claude Code only: it needs sub-agents that start without the session's
+conversation.
 
 ## Plugin profiles
 
@@ -128,7 +143,7 @@ plan-mode plan must be built with the skill. They take no decision anywhere else
 
 ### Codex and other agents with `SKILL.md` support
 
-Install all four skill directories side by side (they reference each other by relative path):
+Install all skill directories side by side (they reference each other by relative path):
 
 ```sh
 git clone https://github.com/matomo-org/matomo-agent-skills.git
@@ -144,6 +159,8 @@ skills/
   matomo-develop/        local development cycle
     hooks/               Claude Code plan-enforcement hooks
     references/          brief for the independent review pass
+  matomo-orchestrate/    planning session that runs a feature through sub-agents
+    references/          rules for dispatched agents, brief templates, artefact formats
   matomo-ci-review/      CI release gate
   matomo-dev-review/     developer review
   matomo-rules/
