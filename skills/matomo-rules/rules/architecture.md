@@ -95,10 +95,13 @@ Check: `git diff <range> -- 'plugins/<Plugin>/*.php' ':!**/tests/**' | grep -nE 
 `quality` `major`
 
 A plugin not shipped with core (`Plugin\Manager::isPluginBundledWithCore()` is false) uses only core
-code tagged `@api` and the other plugin-facing surfaces (`deprecation.md`). Using untagged core code
-is a finding: tag it in core (`DOC-10`), or use another `@api` path or rebuild it in the plugin.
-Bundled plugins change together with core and may use any core code; tests may use core's test
-framework.
+code tagged `@api` and the other plugin-facing surfaces (`deprecation.md`). Core code here is
+`Piwik\` outside `Piwik\Plugins\`; another plugin's classes, bundled or not, are `ARCH-05`'s. Using
+untagged core code is a finding: tag it in core (`DOC-10`), or use another `@api` path or rebuild it
+in the plugin. Bundled plugins change together with core and may use any core code; tests may use
+core's test framework.
+
+Check: (only for a plugin not shipped with core) `git diff <range> -- '*.php' ':(exclude,glob)**/tests/**' | grep -nE '^\+(\s*use Piwik\\|.*[^A-Za-z0-9_\\]\\Piwik\\)' | grep -v 'Piwik\\Plugins\\'`
 
 ### ARCH-12 · Plugins scope their composer dependencies
 `quality` `major`
