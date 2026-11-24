@@ -11,7 +11,7 @@ a release finding's severity. `matomo-develop` applies them while planning and v
 `matomo-dev-review` checks the recorded result. `matomo-ci-review` does not apply this set.
 
 ### RISK-01 · Risk is classified while planning
-`process` `minor`
+`process` `major`
 
 The plan addresses every `references/risk.md` area whose signal fires for the change: listed at the
 highest level whose trigger it meets, with the reason and the files, or dismissed as
@@ -26,7 +26,7 @@ proposed for postponing, and confirms before the first edit — and again when s
 area to `high`. Until then the plan has an open question, so no plan record exists.
 
 ### RISK-03 · Expected tests and evidence are done or listed
-`process` `minor`
+`process` `major`
 
 For every listed area, each test and piece of evidence its level expects is done, with its result in
 the Risk section, or listed there as a postponed item with the reason.

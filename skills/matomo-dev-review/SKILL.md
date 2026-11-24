@@ -101,7 +101,7 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 
 ### Guardrails
 3. **major** — `DEV-02` — <hunks that do not belong, or missing evidence>
-4. **major** — `RISK-04` — <area missing or understated, or a claim the diff contradicts>
+4. **major** — `RISK-04` — <signal area neither listed nor dismissed, or a claim the diff contradicts>
 
 ### Risk
 Overall: <high | medium | low | none listed> · PR Risk section: <matches | see findings | absent | no PR or hand-back>
