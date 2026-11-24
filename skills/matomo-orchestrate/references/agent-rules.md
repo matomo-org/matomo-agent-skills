@@ -34,7 +34,11 @@ them.
   yours to take, and you cannot ask the user. Leave what it touches undone, list it in the
   handoff under "For the user to decide" with the options and the evidence, and finish the rest.
 - Start no sub-agents.
-- Do not commit, push, open a PR, or delete branches, worktrees, volumes or databases.
+- Commit locally when your brief says so, on the branch you were started on, and only your own
+  changes. A commit message states facts about the change and stands on its own: no package id,
+  brief, artefact, agent or session in it. Do not amend, squash or rebase commits that existed
+  when you started.
+- Never push, open a PR, or delete branches, worktrees, volumes or databases.
 - The environment is not yours to repair. When DDEV or a service is unavailable, do not edit
   configuration to make a check run: record which checks could not run and why.
 - Write nothing into the feature directory but your ledger and your handoff.

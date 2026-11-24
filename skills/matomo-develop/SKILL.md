@@ -1,6 +1,6 @@
 ---
 name: matomo-develop
-description: Local development cycle for Matomo core and plugins — scope the task to the smallest change that works, implement it idiomatically and securely against the matching Matomo rules and the owning plugin's profile (PHP/Matomo version envelope, Vue style variant, exclusions), plan it against an enumeration of the callers, states and readers it affects, have it reviewed once independently, then run the relevant PHPCS/PHPStan checks, Vue builds and tests via ddev. Use this skill whenever writing, fixing, or changing code in a Matomo checkout or a Matomo plugin repository, including bug fixes, features, refactors the user asked for, migrations, translations, Vue/Twig/CSS changes, and tests, and whenever fixing the findings of a review, PR review comments or a failing check on such a change.
+description: Local development cycle for Matomo core and plugins — scope the task to the smallest change that works, implement it idiomatically and securely against the matching Matomo rules and the owning plugin's profile (PHP/Matomo version envelope, Vue style variant, exclusions), plan it against an enumeration of the callers, states and readers it affects, have it reviewed independently and substantial fixes re-checked, then run the relevant PHPCS/PHPStan checks, Vue builds and tests via ddev. Use this skill whenever writing, fixing, or changing code in a Matomo checkout or a Matomo plugin repository, including bug fixes, features, refactors the user asked for, migrations, translations, Vue/Twig/CSS changes, and tests, and whenever fixing the findings of a review, PR review comments or a failing check on such a change.
 ---
 
 # Matomo Develop
@@ -221,10 +221,26 @@ Every finding, from either kind of review, goes through section 7: triage, then 
 enumerated and reviewed as its own change. Ask the user before a fix that is risky, broad, outside
 the task, or conflicts with what they asked for.
 
-The independent pass runs once per task. A second pass over the fixed change would find a
-different set, not a smaller one; what keeps the fixes sound is the review each one gets in
-section 7. What is not fixed is stated in the hand-back (`DEV-07`) with the reason, never left for
-the next review to find.
+The full independent pass runs once per task. A second full pass over the fixed change would
+find a different set, not a smaller one; what keeps the fixes sound is the review each one gets
+in section 7.
+
+Substantial fixes get a **re-check** on top of that: a fresh sub-agent with the re-check brief of
+`references/review-brief.md`, which reads only the fix range and the findings it answers. Run one
+when a blocking or major finding was fixed or rejected, when a fix added a mechanism, changed a
+signature or reached files the change had not touched, or when the fixes are large beside the
+change. Small fixes to minor findings need none.
+
+A re-check's findings go through section 7 like any others, and may be re-checked in turn while
+the rounds converge: fewer findings, lower severity, none of them seen before. Stop fixing and go
+to the user when a finding recurs, when one asks to undo an earlier fix, when count or severity
+does not fall, or when a second re-check still has a blocking or major finding. Each of these
+says the design does not carry the requirement, and another fix at the cited line will not change
+that: lay out what the rounds showed and offer a re-plan, a smaller scope, or accepting the
+finding.
+
+What is not fixed is stated in the hand-back (`DEV-07`) with the reason, never left for the next
+review to find.
 
 ## 5. Verify
 
@@ -272,8 +288,9 @@ Report briefly:
 - What changed, per file group, and why it is the minimal change.
 - Checks: each command of section 5 with its result, and the commit or working-tree state it ran
   on; anything skipped and why (`DEV-07`).
-- Review: how it ran (`independent` or `inline: <reason>`), its verdict, and each finding with its
-  outcome — fixed, rejected with the evidence, decided by the user, or open with the reason.
+- Review: how it ran (`independent` or `inline: <reason>`), its verdict, each re-check with its
+  verdict or why none was needed, and each finding with its outcome — fixed, rejected with the
+  evidence, decided by the user, or open with the reason.
 - Decisions: each one from the plan and from triage, with where it is recorded — the precedent it
   follows, the test that pins it, or the commit message sentence. Give the sentences ready to
   use: this skill does not commit unless asked, so they have to reach the commit from here.

@@ -1,7 +1,7 @@
 # Artefacts
 
 Everything the orchestrator and its agents hand to each other is a file in the feature directory.
-Nothing in it is committed.
+Nothing in it is committed; the code is.
 
 ```text
 <root>/.ai-artefacts/<feature>/
@@ -12,11 +12,13 @@ Nothing in it is committed.
   ledger/<id>.md            the agent's steps, for resuming                  (agent)
   handoff/<id>.md           the agent's result                               (agent)
   handoff/<pkg>-review.md   the review report, unchanged                     (orchestrator)
+  handoff/<pkg>-recheck<n>.md   a re-check report, unchanged                 (orchestrator)
 ```
 
-Ids: `G1`, `G2` for grounding; `P1`, `P2` for packages; `P1-fix` for the fixing of a package's
-review findings. The review has no brief file and no ledger: its prompt is the filled
-`matomo-develop/references/review-brief.md`, and a review that fails is run again.
+Ids: `G1`, `G2` for grounding; `P1`, `P2` for packages; `F` for the review of the whole feature
+and its fixes; `P1-fix1`, `P1-fix2` for the fix rounds of a package. A review or re-check has no
+brief file and no ledger: its prompt is the filled brief of
+`matomo-develop/references/review-brief.md`, and one that fails is run again.
 
 ## spec.md
 
@@ -26,7 +28,6 @@ review findings. The review has no brief file and no ledger: its prompt is the f
 Source: <path of the ticket or file named by the user | conversation of <date>>
 Checkout: `<root>` · branch `<branch>` · base `<sha>`
 Class: <trivial | standard | surface>
-Commits: <none | per accepted package, local>
 
 ## Requirement
 <as the user gave it; for a named file, a link and the parts that matter>
@@ -63,7 +64,15 @@ the review receives as `<decisions>`.
 | Step | Agent | Status | Artefact |
 | --- | --- | --- | --- |
 | G1 grounding | sonnet | done | grounding.md |
-| P1 implement | opus | running | briefs/P1.md |
+| P1 implement | opus | done `<base>..<head>` | handoff/P1.md |
+| P1 review | opus | Changes required | handoff/P1-review.md |
+| P1 fix 1 | opus | running, base `<sha>` | briefs/P1-fix1.md |
+
+## Findings
+| # | Package | Round | Severity | Rule | Where | Relation | Outcome |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | P1 | review | major | `SEC-10` | `plugins/X/API.php:42` | new | fixed in fix 1 |
+| 2 | P1 | recheck 1 | major | `SEC-10` | `plugins/X/Controller.php:88` | recurs #1 (sibling) | stopped: re-plan |
 
 ## <date time> — <event>
 Did: <dispatched … | accepted … | sent back … because … | asked the user … | the user answered …>
@@ -71,7 +80,10 @@ Result: <what came back, in one or two lines, with the file>
 Next: <the next step, or none>
 ```
 
-The table is rewritten on every change; the entries are only appended.
+The status table is rewritten on every change and the findings table only grows; the entries are
+only appended. `Relation` is `new`, `recurs #n` or `reverses #n`, and is what the decision on a
+further round is read from (`SKILL.md`, "Review rounds"). Each decision to run, skip or stop a
+round is an entry with its reason.
 
 ## grounding.md
 
@@ -118,7 +130,7 @@ states the searches that returned nothing.
 # <id> — handoff
 
 Status: <done | needs decision | blocked>
-State: <HEAD sha, and "working tree" when uncommitted>
+Commits: `<base>..<head>` — <sha subject, one per line; a fixup with the commit it targets>
 
 ## Acceptance
 - <check from the brief> — `<command>` — <pass | fail: …>
@@ -143,15 +155,14 @@ rows added beyond the grounding marked as new>
 <surface changes: each row with its answers and path:line evidence>
 
 ## Findings                                   (fix handoff only)
-- <finding> — <fixed: how | rejected: evidence | for the user to decide>
+- <finding> — <fixed in `<sha>`: how | rejected: evidence | for the user to decide>
 
 ## For the user to decide
 - <question> — options, evidence, what stays undone until it is answered
 
 ## Follow-ups
-## Commit message
-<subject and body, as facts about the change: no package ids, artefacts, agents or sessions>
 ```
 
 The sections follow `matomo-develop` section 6; a section with nothing to say is omitted, except
-Status, Acceptance, Files and Checks.
+Status, Commits, Acceptance, Files and Checks. The orchestrator copies the "Findings" lines of a
+fix handoff, shortened to their outcome, into the re-check brief.
