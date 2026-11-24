@@ -17,12 +17,16 @@ plugins at Matomo's quality bar.
 - Reviewing a branch/PR before merge: everything CI checks, plus engineering quality and whether the development guardrails were applied.
 - Applies: release + quality + process rules.
 - Runs tools: read-only (offers to run checks).
-4. `matomo-rules`
-- The shared rule library and plugin profiles the other three use; ask it directly which rules apply where.
+4. `matomo-orchestrate`
+- Running a feature through sub-agents: the session plans with the user and manages, a research agent grounds the plan in the code, implementation, review and fix agents do the work with `matomo-develop` and `matomo-dev-review`, and every step is recorded under `.ai-artefacts/`.
+- Applies: whatever the dispatched skills apply.
+- Runs tools: none itself; its agents do.
+5. `matomo-rules`
+- The shared rule library and plugin profiles the others use; ask it directly which rules apply where.
 - Runs tools: profile resolver and inventory script.
 
-`matomo-develop`, `matomo-ci-review` and `matomo-dev-review` never define rules of their own. They read the same rules from
-`matomo-rules` and differ only in which **tiers** they apply:
+The entry skills never define rules of their own. `matomo-develop`, `matomo-ci-review` and
+`matomo-dev-review` read the same rules from `matomo-rules` and differ only in which **tiers** they apply:
 
 - `release` — what reaches customers: security, privacy, correctness, data integrity, stability,
   performance, compatibility, public documentation.
@@ -34,6 +38,20 @@ plugins at Matomo's quality bar.
 So the dev review is a superset of the CI review (it only caps findings resting on an unconfirmed
 fact at `major`), and develop applies all of it while
 writing code.
+
+`matomo-orchestrate` adds no rules and no cycle of its own. It splits `matomo-develop` between a
+planning session and sub-agents, so that the session that talks to the user stays out of the code:
+
+```text
+orchestrate .ai-artefacts/ticket.md          # a written requirement
+let's plan <feature> and orchestrate it      # plan first, then run
+```
+
+The session should run on the strongest model; research runs on Sonnet, implementation, review and
+fixing on Opus (the table in `skills/matomo-orchestrate/SKILL.md`). Spec, briefs, ledgers and
+handoffs go to `.ai-artefacts/<feature>/` in the checkout, which git must ignore; a later session
+resumes a feature from them. Claude Code only: it needs sub-agents that start without the session's
+conversation.
 
 ## Repository-specific rules and risk areas
 
@@ -161,6 +179,8 @@ skills/
   matomo-develop/        local development cycle
     hooks/               Claude Code plan-enforcement hooks
     references/          brief for the independent review pass
+  matomo-orchestrate/    planning session that runs a feature through sub-agents
+    references/          rules for dispatched agents, brief templates, artefact formats
   matomo-ci-review/      CI release gate
   matomo-dev-review/     developer review
   matomo-rules/
