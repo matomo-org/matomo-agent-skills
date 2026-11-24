@@ -28,8 +28,11 @@ path.
 - The hook checks that a record exists, not that it describes the current task. Planning each task
   anew is the skill's rule.
 - The record lives under `${TMPDIR:-/tmp}/matomo-develop/` and does not survive a temp clear; the
-  result is a re-plan, the safe direction. So is a session whose id changes (a forked session) or a
-  subagent whose hook payload carries a different id than its shell.
+  result is a re-plan, the safe direction. So is a session whose id changes (a forked session).
+- A subagent's hook payload can carry a different session id than its shell, so the path the skill
+  resolves is not the one the hook checks. The deny message names the path the hook checks, and the
+  skill tells the agent to write the record there. `matomo-orchestrate` depends on this: its
+  implementation and fix agents each plan and record in their own session.
 - Codex has no equivalent interception; there the plan rests on the skill alone, and with no
   session id the record is per branch.
 

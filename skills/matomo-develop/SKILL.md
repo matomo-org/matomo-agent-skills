@@ -130,7 +130,9 @@ task on the same branch gets a new plan and record. In Claude Code the plugin's 
 edits to files the repository would commit are denied until the record exists, and a plan without
 the marker cannot be presented (`hooks/README.md`). The record is per session where the agent
 exposes one (`CLAUDE_CODE_SESSION_ID`), so parallel sessions on one branch keep separate plans. It
-lives outside the checkout, so it never reaches a diff.
+lives outside the checkout, so it never reaches a diff. When an edit is denied although the record
+is written, the hook saw another session id than the shell, as it can in a sub-agent: the deny
+message names the path it looks at, and the record goes there.
 
 ## 3. Implement
 
