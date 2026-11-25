@@ -5,7 +5,8 @@ Maps every changed path to its owning component (Matomo core or a plugin), deriv
 component's PHP / Matomo version envelope, applies `matomo-skills` blocks from AGENTS.md, and
 lists the rule files an agent has to read. See references/profiles.md for the contract.
 
-Exit codes: 0 ok, 1 invalid profile (details in output and on stderr), 2 usage/environment error.
+Exit codes: 0 ok, 1 invalid profile (details in output and on stderr), 2 usage/environment error,
+3 the root is neither a Matomo checkout nor a plugin repository (`out_of_scope` in the output).
 Python 3 standard library only.
 """
 
@@ -467,6 +468,12 @@ def main():
     if not os.path.isdir(args.root):
         print(f"error: root not found: {args.root}", file=sys.stderr)
         return 2
+    if not is_core_checkout(args.root) and not is_plugin_root(args.root):
+        reason = "neither a Matomo checkout (core/Version.php) nor a plugin repository (plugin.json)"
+        print(json.dumps({"root": args.root, "out_of_scope": reason, "components": [], "errors": []},
+                         indent=2))
+        print(f"out of scope: {args.root} is {reason}", file=sys.stderr)
+        return 3
 
     errors = []
     try:

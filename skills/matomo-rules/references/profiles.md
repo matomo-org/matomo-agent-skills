@@ -27,6 +27,10 @@ that are disabled with their reason. It exits `1` with a message when a profile 
 key, unknown variant, exclusion of a `locked` rule), and `2` on usage errors. Treat exit `1` as a
 finding against the profile itself; continue with core defaults for that component.
 
+Exit `3` (`out_of_scope` in the output) means the root is neither a Matomo checkout nor a plugin
+repository, such as a CI-tooling repository. The Matomo skills do not apply there: say so and stop,
+without reviewing it against core rules.
+
 | `kind` | Component |
 | --- | --- |
 | `core` | Matomo core, and any path not owned by a plugin |

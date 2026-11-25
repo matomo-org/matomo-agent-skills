@@ -44,6 +44,9 @@ python3 <matomo-rules>/scripts/resolve_profile.py --root <root> --base <base-sha
 contain release rules (`matomo-dev-review` omits it). If the caller already supplied this JSON, use
 it.
 
+If the resolver reports `out_of_scope` (exit `3`), stop: this procedure does not apply to the
+repository (`profiles.md`).
+
 Load, per component, the `release`-tier rules of the listed rule files, variants and local rules,
 minus `disabled`. Add content-signal sets (`matomo-rules/SKILL.md`, "Resolving what applies",
 step 3). A profile error is itself a finding (`major`, against the component's `AGENTS.md`);

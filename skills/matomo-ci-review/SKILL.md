@@ -20,7 +20,8 @@ is expected to have run before; do not compensate for it here.
 - If the base cannot be determined unambiguously, do not guess: report `result=error` with the
   candidates found. A review of the wrong range is worse than none.
 - The repository may be a Matomo checkout or a standalone plugin repository; the resolver handles
-  both.
+  both. Any other repository is out of scope: report `result=error` saying the repository is not
+  Matomo core or a plugin.
 - When the caller supplies a resolved profile (the resolver's JSON output), use it instead of
   running the resolver. Its `errors` are profile findings; its `rule_files` paths are readable.
 - When the caller supplies the inventory (`inventory.py` JSON output), use its rows as the step 6
