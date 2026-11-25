@@ -121,9 +121,10 @@ Run from the Matomo checkout root, one command at a time (`references/tooling.md
 3. Tests → the new/changed tests first, then the narrowest suite that covers the changed behaviour.
    PHP suites, UI and Vue specs are separate commands, run serially.
 4. Update files → `core:update` preview on the dev instance when practical.
-5. Risk → the tests and evidence the plan marked "now" (`RISK-03`): extra tests are written and
+5. Risk → the local tests and evidence the plan marked "now" (`RISK-03`): extra tests are written and
    run like any other; EXPLAIN output and measurements are recorded with dataset and environment.
-   Something that turns out impractical is postponed with its reason, not dropped.
+   CI items are postponed with "runs on CI", release QA items are noted. Something that turns out
+   impractical is postponed with its reason, not dropped.
 
 If the environment is unavailable (no DDEV, services down), say which checks could not run and why;
 do not claim they passed.

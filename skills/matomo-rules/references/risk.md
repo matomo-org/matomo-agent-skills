@@ -59,6 +59,20 @@ Evidence states the dataset (size, sites, period) and the environment it was mea
 measurement not taken is stated as such, with the reason, never left out. "Realistic data volume" means
 a volume where the changed query or loop behaves as on a large installation; test fixtures do not reach it.
 
+Each expected item belongs to one of three groups:
+
+- **Local** (unmarked): done during development.
+- **CI** (marked `CI:`): tests that need an environment the component's CI provides and the
+  development session does not. The repository's CI configuration (`.github/workflows/`) decides
+  which environments that is. Postponed during development with "runs on CI"; with a PR, its CI run
+  is the evidence.
+- **Release QA** (marked `QA:`): checks that neither the development session nor the component's CI
+  produces. Noted in the Risk section, not required by `RISK-03`.
+
+A marker applies to the item it starts, up to the next `;`. An item without a marker that the
+development session cannot produce is classified by the same test: CI when the CI configuration
+covers it, otherwise release QA.
+
 ## Areas
 
 ### Tracking path
@@ -76,7 +90,7 @@ refactors doing the same work).
 | --- | --- | --- |
 | low | Adds fixed in-memory work per hit (conditions, a lookup in data already loaded: tracker cache, request); work that grows with the request content (parsing or normalising its values), which `SEC-10` bounds | State it |
 | medium | Changes the implementation or library a per-hit step relies on (location lookup, device detection, parsing); I/O, other than a query or remote call, that only requests carrying the feature's own parameters pay; reads request state other than parameters, `$_SERVER` and cookies (body, current time read directly, session); a new exception that can escape request processing; a change to code generated for websites (templates, a plugin's tracker code) or to the opt-out code | Reasoning about the per-hit cost; tracker tests including a bulk request; for a changed implementation or library, a before/after measurement per hit; for request state and exceptions, whether QueuedTracking replays it the same way (citing `RequestSet`) or a QueuedTracking processor test; for generated and opt-out code, their JS tests and what changes in already published containers after regeneration |
-| high | Changes a query, write or lock that runs for every request: its condition (time or site bound), ordering, or the code path that issues it; I/O other than a query or remote call that every request pays (a feature a site or global setting enables counts as every request); triggers archive invalidation or clears caches from the tracking path (Archiving too); clears the tracker cache; adds or changes a `log_*` column; locking reads, or reading and then updating across hits of one visit; catching DB errors; changed transactions or retries; changes which requests are recorded, visit recognition, or the values written to `log_*` (which requests are rejected and what clients receive belong to Client contracts); changes the behaviour of core's tracker (`js/piwik.js`, built into `matomo.js`), the hooks and tracker methods it exposes to plugins, or the runtime of containers generated for websites | Before/after measurement (time per bulk request of N hits) and a tracker test covering bulk requests; for invalidation or cache clearing, the Archiving invalidation evidence for a realistic day of traffic; for writes, locks, transactions and caught errors, a concurrent test (same and neighbouring visits) on MySQL and MariaDB and a QueuedTracking run with an injected deadlock, stating what the queue does; for what is recorded, tracker tests with bulk and edge-case requests asserting what is stored; for `matomo.js`, the minified size difference and `tests/javascript` coverage; for plugin hooks, `tests/javascript` coverage of the hook API and the tracker tests of plugins bundled with core; for the container runtime, a container published before the change, regenerated and checked |
+| high | Changes a query, write or lock that runs for every request: its condition (time or site bound), ordering, or the code path that issues it; I/O other than a query or remote call that every request pays (a feature a site or global setting enables counts as every request); triggers archive invalidation or clears caches from the tracking path (Archiving too); clears the tracker cache; adds or changes a `log_*` column; locking reads, or reading and then updating across hits of one visit; catching DB errors; changed transactions or retries; changes which requests are recorded, visit recognition, or the values written to `log_*` (which requests are rejected and what clients receive belong to Client contracts); changes the behaviour of core's tracker (`js/piwik.js`, built into `matomo.js`), the hooks and tracker methods it exposes to plugins, or the runtime of containers generated for websites | Before/after measurement (time per bulk request of N hits) and a tracker test covering bulk requests; for invalidation or cache clearing, the Archiving invalidation evidence for a realistic day of traffic; for writes, locks, transactions and caught errors, a concurrent test (same and neighbouring visits), CI: the same test on the other database engines, and QA: a QueuedTracking run with an injected deadlock, stating what the queue does; for what is recorded, tracker tests with bulk and edge-case requests asserting what is stored; for `matomo.js`, the minified size difference and `tests/javascript` coverage; for plugin hooks, `tests/javascript` coverage of the hook API and the tracker tests of plugins bundled with core; for the container runtime, a container published before the change, regenerated and checked |
 
 ### Archiving
 
@@ -93,7 +107,7 @@ Not listed when neither part changes.
 | Level | When | Expected tests and evidence |
 | --- | --- | --- |
 | low | Plugin record code only, meeting no higher trigger: in-memory processing of rows (filters, sums, sorting, copies) using array, string or arithmetic work only, a refactor, or any other change | State it |
-| medium | Changes an aggregation query without touching its joins, subqueries or the columns it filters, groups or sorts on; adds a fixed number of queries per archive; adds archive records with a row limit; adds work that runs once per configured item (a user-defined report, funnel, model or similar entity), multiplying with items × sites × segments × periods; constructs site, period or segment objects or posts an event inside a loop over sites, periods or rows; any engine change that meets no high trigger | EXPLAIN of the changed queries on a realistic data volume, including one segmented variant; system or integration tests across period types (ranges too) and a segment; for per-item work, its cost per item and a measurement or estimate with a realistic number of items (stated), and whether a configured cap (execution time, row limit) bounds it; for work inside loops, time and calls per archive with a realistic number of sites and periods; for engine changes, the core archiving system tests (`tests/PHPUnit/System`) |
+| medium | Changes an aggregation query without touching its joins, subqueries or the columns it filters, groups or sorts on; adds a fixed number of queries per archive; adds archive records with a row limit; adds work that runs once per configured item (a user-defined report, funnel, model or similar entity), multiplying with items × sites × segments × periods; constructs site, period or segment objects or posts an event inside a loop over sites, periods or rows; any engine change that meets no high trigger | EXPLAIN of the changed queries on a realistic data volume, including one segmented variant; system or integration tests across period types (ranges too) and a segment; for per-item work, its cost per item and a measurement or estimate with a realistic number of items (stated), and whether a configured cap (execution time, row limit) bounds it; for work inside loops, time and calls per archive with a realistic number of sites and periods; CI: for engine changes, the core archiving system tests (`tests/PHPUnit/System`) |
 | high | Cost, wherever the code lives: a new or changed join or subquery on `log_*`, including correlated subqueries and temporary or derived tables; changed columns a `log_*` query filters, groups or sorts on (they decide index use); a removed date or site condition in a `log_*` query or join; a `log_*` query whose result is not grouped and limited in SQL (no grouping, or grouping by a column other than a fixed-set dimension, such as a URL, an id or a free-form value, without a ranking query or limit); a record added without a row limit, or a row limit removed or raised; work per visit or per row in SQL; in-memory work over rows × rows of the same data-dependent set. Engine behaviour: segment SQL generation; which archives are built, reused, invalidated, purged or retried, including new or broader invalidation triggers; cache clearing or invalidation inside a loop over sites, periods or archives; how periods aggregate from sub-periods; how archives are selected and read; concurrency or locking | Before/after `core:archive` measurement on a realistic data volume (time, peak memory, query count) with EXPLAIN for segmented variants; for segment SQL, also one raw-data query (visitor log) with the segment; for row limits and ungrouped results, the record's row count and peak memory at a realistic cardinality; for engine behaviour, tests through each changed path across period types (ranges too), a segment and several sites; for invalidation, retries and cache clearing, how many archives a typical trigger creates, keeps or rebuilds; for concurrency, a parallel-run test or explicit reasoning about the locks; when the changed path posts events that let plugins alter archiving (which sites, periods or archives are built, whether archiving may run, raw data or aggregation, which archiver runs, the order archives are built in), those events (`Piwik::postEvent` along the path), with the change tested under each kind of alteration they allow, through a test listener |
 
 ### Live-data reporting
@@ -174,7 +188,7 @@ with configuration (sites, users, goals, segments, options) or config files.
 | Level | When | Expected tests and evidence |
 | --- | --- | --- |
 | medium | `ALTER` or rewrite of archive tables or of other core or plugin tables that grow with traffic; invalidation limited to the current month | Runtime estimated from realistic table sizes (row count × measured rate); whether the web updater could time out; if it could, the update is marked with `isMajorUpdate()` |
-| high | `log_*` schema change or rewrite (`MIG-06`); invalidation reaching beyond the current month, for any number of plugins or sites, that the `MIG-05` pre-check confirms is needed | Runtime measured on a large dataset; locking behaviour (online or blocking DDL); for invalidation, the Archiving invalidation evidence for the update |
+| high | `log_*` schema change or rewrite (`MIG-06`); invalidation reaching beyond the current month, for any number of plugins or sites, that the `MIG-05` pre-check confirms is needed | QA: runtime measured on a large dataset; locking behaviour (online or blocking DDL); for invalidation, the Archiving invalidation evidence for the update |
 
 ### Extension surface
 
@@ -190,7 +204,7 @@ response the generic `API.*` events carry is classified under Client contracts o
 | Level | When | Expected tests and evidence |
 | --- | --- | --- |
 | medium | Behaviour plugins observe changes while signatures stay compatible: other return values or payload contents within the documented type, a hook fired in additional situations, a new public method on an `@api` class plugins extend (name clash), a changed value or meaning of an existing template variable or CoreHome export | Why existing callers, subclasses and listeners keep working under the documented contract |
-| high | Anything that can break plugin code when it loads or is called: removed, renamed or `final` members; changed signatures or types, including new parameters or native types on `@api` methods plugins may override; methods added to `@api` interfaces; a hook no longer fired where it was, or fired at a different point or in a different order (archiving order, multi-site archives, archive-blocking hooks); a contract change in a service plugins replace through DI | What plugins must change; the test suites of the plugins in `.gitmodules` run against the branch; tests through the path the change opens (for example a hook altering the site set) |
+| high | Anything that can break plugin code when it loads or is called: removed, renamed or `final` members; changed signatures or types, including new parameters or native types on `@api` methods plugins may override; methods added to `@api` interfaces; a hook no longer fired where it was, or fired at a different point or in a different order (archiving order, multi-site archives, archive-blocking hooks); a contract change in a service plugins replace through DI | What plugins must change; CI: the suites of the plugins the CI checks out; tests through the path the change opens (for example a hook altering the site set) |
 
 ### Client contracts
 
@@ -208,7 +222,7 @@ passes a value that is now rejected.
 | Level | When | Expected tests and evidence |
 | --- | --- | --- |
 | medium | Over HTTP, a method or parameter rejects a form that worked before (numeric strings, lists, `all`, legacy aliases); a direct PHP caller of an API class in the repository, outside tests, passes a value now rejected; HTTP API (`module=API`) errors change status code (for example 200 with an error body becomes 4xx; controller and widget pages are not listed); additive changes to shared output (keys or columns every report or every method returns); the format or unit of an existing value changes (dates, numbers, rounding), unless a stated bug fix with a regression test corrects it | The forms that worked before, citing how the proxy handles them; tests that the forms meant to keep working still do; each affected direct caller (path:line) with its fix (`Request::processRequest()` or a corrected argument); for status codes, which known clients judge by status; for new columns, consumers reading CSV by position (scheduled reports); for a changed format or unit, which known clients parse the value |
-| high | Tracker status codes or responses; authentication sources (`token_auth` via GET or POST, session, `force_api_session`); trusted host or proxy handling; rejecting a previously working form across all methods or all tracking requests; removing, renaming or re-typing keys in an existing response format | For tracker responses, what the log importer, the PHP and JS trackers' retries and tracker-proxy now do with each status, and what clients receive when QueuedTracking answers before processing; system tests across output formats and a bulk request; for host or proxy handling, an upgrade note and a test of the config that could lock admins out |
+| high | Tracker status codes or responses; authentication sources (`token_auth` via GET or POST, session, `force_api_session`); trusted host or proxy handling; rejecting a previously working form across all methods or all tracking requests; removing, renaming or re-typing keys in an existing response format | QA: for tracker responses, what the log importer, the PHP and JS trackers' retries and tracker-proxy now do with each status, and what clients receive when QueuedTracking answers before processing; system tests across output formats and a bulk request; for host or proxy handling, an upgrade note and a test of the config that could lock admins out |
 
 ### Direct core dependency use
 
@@ -240,7 +254,7 @@ ship. Not listed when no lock file, committed `node_modules/`, `libs/` or polyfi
 | --- | --- |
 | low | Shipped JS: the library's changelog checked for behaviour changes. PHP: a search of the repository for direct uses of changed classes and methods outside the wrappers |
 | medium | The above; the UI and Vue tests that exercise the library; for JS, the bundle size difference; for the sanitiser library, the sanitiser tests; for data packages, the changed entries or codes and their effect on stored values and reports; for majors in a major release, the plugin changes needed |
-| high | The above; the affected plugins' suites run against the branch; why it cannot wait for the next major release |
+| high | The above; CI: the suites of the plugins the CI checks out; why it cannot wait for the next major release |
 
 ## The Risk section
 
@@ -252,12 +266,14 @@ Overall: high
 - Archiving: high — new join on `log_link_visit_action` (plugins/Foo/RecordBuilders/Bar.php:52)
   - [x] EXPLAIN incl. a segmented variant — uses the index on site and time (500k visits, 1 site, 1 month, MySQL 8.0, ddev)
   - [x] `core:archive` before/after: 41 s → 44 s, 212 → 214 queries, peak memory unchanged (same dataset)
-  - [ ] Measurement on MariaDB — postponed: no MariaDB environment available
+  - [ ] CI: archiving system tests on the other database engines — runs on CI
+  - QA: `core:archive` on a large real dataset
 - Tracking path: low — one lookup in the tracker cache (plugins/Foo/Columns/Baz.php:31)
 - Extension surface: not listed: signal from plugins/Foo/config/config.php; only a private service id changed
 ```
 
-Done items (`[x]`) carry their result; postponed items (`[ ]`) carry the reason. A change with no
+Done items (`[x]`) carry their result; postponed items (`[ ]`) carry the reason (`runs on CI` for CI
+items); QA items are listed without a checkbox. A change with no
 listed area says `Overall: none listed`; dismissed areas still follow.
 
 A postponed item is not an accepted risk in the sense of `severity.md`: it never annotates, lowers or

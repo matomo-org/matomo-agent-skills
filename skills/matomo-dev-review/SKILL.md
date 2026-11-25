@@ -77,8 +77,9 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
   - a different level or a dismissal you would not make goes into the Risk block as
     `differs: <area> <theirs> → <yours>: <reason>`, not into a finding;
   - no Risk section although a signal fires is `RISK-01`;
-  - an expected test or piece of evidence, for the level the section states, that is neither done
-    nor postponed is `RISK-03`.
+  - an expected local or CI item, for the level the section states, that is neither done nor
+    postponed is `RISK-03` (release QA items are not required); with a PR, a CI item counts as
+    covered once its CI jobs pass (`gh pr checks`).
 
   Without either record, report no `RISK-*` finding, like `DEV-05`..`DEV-07`. Claims and gaps in the
   Risk section are reported only under `RISK-*`, never again under `DEV-07` or `DEV-08`. A postponed

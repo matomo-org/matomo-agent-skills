@@ -28,8 +28,9 @@ area to `high`. Until then the plan has an open question, so no plan record exis
 ### RISK-03 · Expected tests and evidence are done or listed
 `process` `major`
 
-For every listed area, each test and piece of evidence its level expects is done, with its result in
-the Risk section, or listed there as a postponed item with the reason.
+For every listed area, each local or CI item its level expects (`references/risk.md`, Evidence) is
+done, with its result in the Risk section, or listed there as a postponed item with the reason; a CI
+item is postponed with "runs on CI". Release QA items are noted, not required.
 
 ### RISK-04 · The Risk section is true
 `process` `major`
