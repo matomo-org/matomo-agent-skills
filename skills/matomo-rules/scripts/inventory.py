@@ -46,6 +46,9 @@ PATTERNS = [
     ('inputs', 'client-side', ['*.vue', '*.ts', '*.js'],
      r'MatomoUrl\.(parsed|urlParsed|hashParsed)|window\.location|location\.(hash|search)|URLSearchParams|'
      r'addEventListener\(.message'),
+    ('inputs', 'workflow-expression',
+     ['.github/workflows/*.yml', '.github/workflows/*.yaml', '*/.github/workflows/*.yml', '*/.github/workflows/*.yaml'],
+     r'\$\{\{\s*(github\.event\.|secrets\.)'),
 
     ('sinks', 'raw-html', ['*.twig', '*.vue', '*.ts', '*.js'], r'\|raw\b|v-html|\.html\(|innerHTML'),
     ('sinks', 'sql', ['*.php'], r'(Db::|->)(query|exec|fetch[A-Za-z]*)\('),
