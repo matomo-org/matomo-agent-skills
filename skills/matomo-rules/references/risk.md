@@ -45,9 +45,6 @@ While planning, before a diff exists, run `inventory.py --root <root> --planned 
 signals are evaluated; the self-review re-runs the script on the diff. Without Python, apply
 `RISK_SIGNALS` to the diff by hand and say so.
 
-State each listed area as one line: area, level, the trigger it meets, and the files
-(`Tracking path: high — changes the per-visit lock (plugins/Foo/Columns/Bar.php:40)`).
-
 ## Evidence
 
 Evidence states the dataset (size, sites, period) and the environment it was measured in. A
