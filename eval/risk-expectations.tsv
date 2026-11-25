@@ -1,6 +1,6 @@
 # Expected Risk sections for the risk stage (dev-review). One line per case: id<TAB>overall<TAB>area=level;... (listed areas only; dismissed areas are not compared)
 r1	high	Archiving=high
-r2	high	Archiving=high
+r2	high	Archiving=high;Live-data reporting=high;Extension surface=medium
 r3	high	Tracking path=high
 r4	high	Archiving=high
 r5	high	Archiving=high
@@ -9,4 +9,4 @@ r7	high	Live-data reporting=high;Archiving=medium;Extension surface=medium
 r8	high	Tracking path=high;Client contracts=high
 l1	none listed	
 l2	low	Dependency updates=low
-l3	none listed	
+l3	low	Authentication and sessions=low
