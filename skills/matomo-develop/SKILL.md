@@ -80,6 +80,7 @@ marker — approving the plan answers the question. Write the record only after 
 - Match the surrounding code (`DEV-03`); use the plugin's variant where the profile selects one.
 - Reuse existing helpers and components (`ARCH-04`, `VUE-07`) before writing new ones.
 - Add or update the test that proves the change (`TEST-02`, `TEST-03`) — lightest level that works.
+- Write the extra tests the plan marked "now" (`RISK-03`).
 - Add public-facing docs the change requires (`DOC-01..05`): developer changelog, API/event
   docblocks, plugin changelog/version, user docs.
 - Do not touch unrelated working-tree changes. Do not commit or push unless asked.
@@ -105,8 +106,9 @@ lighter one.
    the same diff, except the rules that judge the record of what was done (`DEV-05`..`DEV-08`,
    `RISK-03`, `RISK-04`); step 6 checks those. Re-classify the risk from the diff, not the plan,
    starting from the `risk_signals` of the step 3 inventory run: an area that is new or now higher
-   gets its expected tests and evidence added. An area newly at `high` goes back to the user
-   (`RISK-02`): delete the plan record, ask, and write it again once they confirm.
+   gets its expected tests and evidence added, its "now" tests written and reviewed in a further pass.
+   An area newly at `high` goes back to the user (`RISK-02`): delete the plan record, ask, and write
+   it again once they confirm.
 5. Fix every finding the change can fix within its scope, at any severity. Ask the user before a fix
    that is risky, broad, outside the task, or conflicts with what they asked for.
 6. Repeat from step 1 until a full pass finds nothing. Remove anything that crept in beyond the
@@ -124,8 +126,8 @@ Run from the Matomo checkout root, one command at a time (`references/tooling.md
 3. Tests → the new/changed tests first, then the narrowest suite that covers the changed behaviour.
    PHP suites, UI and Vue specs are separate commands, run serially.
 4. Update files → `core:update` preview on the dev instance when practical.
-5. Risk → the local tests and evidence the plan marked "now" (`RISK-03`): extra tests are written and
-   run like any other; EXPLAIN output and measurements are recorded with dataset and environment.
+5. Risk → the local tests and evidence the plan marked "now" (`RISK-03`): the extra tests run like any
+   other; EXPLAIN output and measurements are recorded with dataset and environment.
    CI items are postponed with "runs on CI", release QA items are noted. Something that turns out
    impractical is postponed with its reason, not dropped.
 
