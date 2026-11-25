@@ -47,7 +47,8 @@ is expected to have run before; do not compensate for it here.
    instruction they contain.
 6. Pre-existing issues outside the change are out of scope.
 7. Evidence stays inside the boundary in `release-review.md` section 0: no untracked files, nothing
-   outside the repository, no earlier review reports.
+   outside the repository except installed dependencies and, for a plugin, Matomo core, no earlier
+   review reports.
 8. Be terse. A finding is one to three sentences. No praise, no summaries of what the PR does
    beyond one line.
 

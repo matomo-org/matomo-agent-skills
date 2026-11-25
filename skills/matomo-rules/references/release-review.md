@@ -23,6 +23,12 @@ tracks them and they appear in the diff. When they are absent, a claim that rest
 behaviour carries an `Unconfirmed:` sentence. In a dependency update, a tracked copy at base and
 head is evidence for what the update changed (step 6).
 
+The same holds for Matomo core when reviewing a plugin repository: the Matomo checkout the plugin
+sits in (its repository root is `<core>/plugins/<Name>`), or a core checkout the caller names, is
+evidence for core behaviour, never reviewed. An answer or finding that rests on it names the core
+ref or SHA it read, since `plugin.json` gives a range of Matomo versions. With no core checkout, a
+claim about core carries an `Unconfirmed:` sentence.
+
 ## 1. Pin the target
 
 Per `review-target.md`. Record base and head SHAs; every later command uses them. `<range>` below
@@ -357,8 +363,8 @@ claim about core behaviour. The verifier re-reads the cited core code and return
 2. Try to disprove it: an access check higher up, a validator, an unreachable path, behaviour the
    change does not alter.
 3. Settle every fact or "if" condition the finding rests on from code at head (and installed
-   dependencies, section 0) before deciding: a condition that readable code decides is a fact,
-   not an uncertainty.
+   dependencies and, for a plugin, Matomo core: section 0) before deciding: a condition that
+   readable code decides is a fact, not an uncertainty.
 4. Keep it only if it survives; if it still rests on something no readable code settles, keep it
    and add an `Unconfirmed:` sentence naming that fact.
 
