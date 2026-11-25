@@ -133,7 +133,8 @@ head** — cite those lines. It also lists stored state the change touches witho
 definitions in every changed file, and every `LogTable` class of a touched plugin. The same range
 always yields the same rows, which is what makes the tables comparable between runs. If Python is
 unavailable, apply the `PATTERNS` in `scripts/inventory.py` to the diff by hand and say so under
-"Not reviewed".
+"Not reviewed". The output's `risk_signals` belong to `references/risk.md`; this procedure does not use
+them.
 
 - An **input row** is one value from outside the code: a request or tracking parameter, a public API
   or controller parameter, a header, cookie or uploaded file, a third-party response, a value read

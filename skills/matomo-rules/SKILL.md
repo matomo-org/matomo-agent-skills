@@ -28,7 +28,8 @@ skill defines *what* the rules are and *which apply where*.
 - `references/tooling.md` — ddev commands for checks, tests, builds, updates.
 - `references/api-doc-templates.md` — PHPDoc templates for public API parameters.
 - `scripts/resolve_profile.py` — changed paths → components → rule files, variants, exclusions.
-- `scripts/inventory.py` — the change's input, sink, stored-state and behaviour rows with head file lines.
+- `scripts/inventory.py` — the change's input, sink, stored-state and behaviour rows with head file lines,
+  and the risk signals that fire (`references/risk.md`).
 
 ## Rule sets
 

@@ -47,7 +47,9 @@ parameter", "reached by `PrivacyManager.deleteDataSubjects`"). A question you ca
 precedent is an ambiguity under `DEV-04`: settle it before the first edit.
 
 Every plan also classifies the change's risk with `matomo-rules/references/risk.md` (`RISK-01`): every
-area whose signal fires (listed, or dismissed with a reason) and any other area whose trigger it meets, its level
+area whose signal fires for the files you expect to touch
+(`python3 <this-skill-dir>/../matomo-rules/scripts/inventory.py --root <root> --planned <paths>`), listed
+or dismissed with a reason, and any other area whose trigger it meets, its level
 and reason, and the tests and evidence that level expects, each marked
 "now" or "postpone: <reason>". When any area is `high`, show the user the areas, the planned tests and
 evidence, and what you propose to postpone, and wait for confirmation (`RISK-02`): that is an open
@@ -101,8 +103,9 @@ lighter one.
    (no `--head`: it reads the working tree; `git add -N` new files first so the diff shows them).
 4. Then the `matomo-dev-review` pass 2 (engineering quality) and pass 3 (guardrails) questions on
    the same diff, except the rules that judge the record of what was done (`DEV-05`..`DEV-08`,
-   `RISK-03`, `RISK-04`); step 6 checks those. Re-classify the risk from the diff, not the plan: an area that is new or now
-   higher gets its expected tests and evidence added. An area newly at `high` goes back to the user
+   `RISK-03`, `RISK-04`); step 6 checks those. Re-classify the risk from the diff, not the plan,
+   starting from the `risk_signals` of the step 3 inventory run: an area that is new or now higher
+   gets its expected tests and evidence added. An area newly at `high` goes back to the user
    (`RISK-02`): delete the plan record, ask, and write it again once they confirm.
 5. Fix every finding the change can fix within its scope, at any severity. Ask the user before a fix
    that is risky, broad, outside the task, or conflicts with what they asked for.

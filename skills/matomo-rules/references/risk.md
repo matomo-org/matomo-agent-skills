@@ -10,7 +10,7 @@ regressions and documentation stay with their rules.
 
 ## Classifying
 
-Every area whose signal fires (table below) is addressed: listed at the highest level whose trigger
+Every area whose signal fires (Signals, below) is addressed: listed at the highest level whose trigger
 it meets, or dismissed as `not listed: <reason>` when no trigger is met. An area whose signal does not
 fire is listed only when the change meets one of its triggers anyway. Each listed area is one line
 `<area>: <level> — <trigger> (<path:line>)`, each dismissed one `<area>: not listed: <reason>`; when
@@ -31,24 +31,19 @@ the target branch). Work no release tag contains (`X.Y.Z`,
 classified by its net effect against the latest release. A submodule pointer change is not listed
 itself; the plugin change it pulls in is classified in the plugin's own repository.
 
-Signals:
+Signals are defined in `RISK_SIGNALS` in `scripts/inventory.py` and computed by it: the output's
+`risk_signals` gives each area's `fires` value and the hits (file:line, or inventory row) that fired
+it. Only changed code lines count; comments, blank lines, tests, built files, submodule pointers and
+files that are not code fire nothing, so the same range always fires the same areas.
 
-| Signal | Points to |
-| --- | --- |
-| Changed paths under `**/Tracker/**`, `**/Tracker.php`, `**/Columns/*.php` (not `Columns/Metrics/**`), `core/Plugin/Dimension/**`, `piwik.php`, `matomo.php`, `js/**`, `matomo.js`/`piwik.js`, `**/tracker.js`, `plugins/CoreAdminHome/javascripts/optOut.js`, and Tag Manager's `Template/**/*.js` and `javascripts/**` (under `plugins/TagManager/` in core, at the root of its own repository) | tracking path |
-| Changed paths under `core/Archive.php`, `core/Archive/**`, `core/ArchiveProcessor.php`, `core/ArchiveProcessor/**`, `core/DataAccess/**`, `core/CronArchive.php`, `core/CronArchive/**`, `core/Segment.php`, `core/Segment/**` | archiving (engine) |
-| Changed paths under `**/Archiver.php`, `**/Archiver/**`, `**/RecordBuilders/**` in a plugin | archiving (plugin record code) |
-| Inventory `archive-record` rows; invalidation calls | archiving |
-| Added or changed lines that query `log_*` tables outside the tracking and archiving paths | live-data reporting |
-| Changed paths under `core/DataTable/**`, `core/API/DataTableManipulator/**`, `core/API/DataTablePostProcessor.php`, `core/ReportRenderer.php`, `core/ReportRenderer/**`, `plugins/*/DataTable/**`, `plugins/*/Columns/Metrics/**`, `plugins/API/ProcessedReport.php`, `plugins/API/RowEvolution.php`, `plugins/*/Visualizations/**`, `plugins/CoreHome/javascripts/dataTable*.js`, `plugins/CoreHome/vue/src/DataTable/**` | report processing |
-| Changed `Auth`, `Access`, `Session*`, login, 2FA or token code; changed access checks | authentication and sessions |
-| Inventory input and sink rows carrying free-form values | user-provided data |
-| `PrivacyManager`, consent, opt-out, anonymisation, retention or GDPR code; tracker JS consent API | privacy controls |
-| New or changed files under `core/Updates/` or `plugins/*/Updates/` | upgrade cost |
-| Changed API parameter types or validation, status codes, renderers, response keys, `token_auth`/session handling, trusted host or proxy handling | client contracts |
-| Code of a plugin not shipped with core adding `use` of a namespace from core's `vendor/` | direct core dependency use |
-| Changed `composer.lock`, `package-lock.json`, committed `node_modules/`, `libs/**`, `plugins/CoreVue/polyfills/dist`, `tests/lib/screenshot-testing/package-lock.json` | dependency updates |
-| Changed `@api` code, DI definitions (`**/config/*.php` other than `*.ini.php`), posted events, Twig blocks or variables, CoreHome exports, `tests/PHPUnit/Framework/**` | extension surface |
+- `fires: true` — the area is addressed: listed or dismissed.
+- `fires: "check"` (user-provided data) — addressed when one of its rows carries a free-form value
+  (the area's definition below); otherwise nothing is written.
+- `fires: false` — nothing is written unless the change meets one of the area's triggers.
+
+While planning, before a diff exists, run `inventory.py --root <root> --planned <paths>`: only path
+signals are evaluated; the self-review re-runs the script on the diff. Without Python, apply
+`RISK_SIGNALS` to the diff by hand and say so.
 
 State each listed area as one line: area, level, the trigger it meets, and the files
 (`Tracking path: high — changes the per-visit lock (plugins/Foo/Columns/Bar.php:40)`).
@@ -97,7 +92,7 @@ refactors doing the same work).
 Archiving has two parts with different reach:
 
 - **Engine**: core code that decides which archives are built, how, when and from what (the engine
-  paths in the signal table). Its behaviour affects every report of every plugin.
+  paths of `RISK_SIGNALS`). Its behaviour affects every report of every plugin.
 - **Plugin record code**: a plugin's `Archiver` and `RecordBuilders`. Its behaviour affects only that
   plugin's reports, but its cost is paid by the whole `core:archive` run.
 

@@ -13,9 +13,9 @@ a release finding's severity. `matomo-develop` applies them while planning and v
 ### RISK-01 · Risk is classified while planning
 `process` `major`
 
-The plan addresses every `references/risk.md` area whose signal fires for the change: listed at the
-highest level whose trigger it meets, with the reason and the files, or dismissed as
-`not listed: <reason>`. Other areas whose trigger the change meets are listed too. The hand-back and PR
+The plan addresses every `references/risk.md` area whose signal fires for the change (`inventory.py`
+`risk_signals`): listed at the highest level whose trigger it meets, with the reason and the files, or
+dismissed as `not listed: <reason>`. Other areas whose trigger the change meets are listed too. The hand-back and PR
 description carry it as the Risk section.
 
 ### RISK-02 · High risk is confirmed before implementing

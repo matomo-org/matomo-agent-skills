@@ -68,8 +68,8 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
   Every row it claims `met` that pass 1 found `unmet` is a `DEV-08` finding next to the pass 1
   finding for the defect. Rows pass 1 found that the section omits are listed in the same finding.
 - `RISK-*` — classify the change's risk yourself with `matomo-rules/references/risk.md`, from the
-  diff and the pass 1 inventories; it fills the `Risk` block of the output whether or not the PR has
-  a Risk section. With a PR description or hand-back, compare its Risk section with the signals and
+  diff, the pass 1 inventories and their `risk_signals`; it fills the `Risk` block of the output
+  whether or not the PR has a Risk section. With a PR description or hand-back, compare its Risk section with the signals and
   your classification:
   - an area whose signal fires and that is neither listed nor dismissed, a test reported as done that
     the diff does not contain, or a measurement that could not have produced the stated result is
