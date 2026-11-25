@@ -312,6 +312,7 @@ def inventory(root, base, head):
 #   lines:    a changed code line (added or removed, not blank or a comment) matching the pattern, in files
 #             matching `in` and not `outside`; `existing`: only in code that existed before the change;
 #             `removed`: only removed lines
+#   contains: a changed code file (matching `in`, not `outside`) whose content matches the pattern
 #   rows:     inventory rows of these kinds on added lines
 #   api:      a changed code line in a PHP function or class whose docblock carries `@api`
 #   vendor:   a changed line using a namespace of core's composer packages, in a plugin's own repository
@@ -329,6 +330,10 @@ ENGINE_PATHS = ['core/Archive.php', 'core/Archive/**', 'core/ArchiveProcessor.ph
                 'core/Segment/**']
 RECORD_PATHS = ['plugins/*/Archiver.php', 'plugins/*/Archiver/**', 'plugins/*/RecordBuilders/**']
 UPDATE_PATHS = ['core/Updates/*.php', 'plugins/*/Updates/*.php']
+# Engine code that raw-data queries outside archiving go through too: segment SQL, the log query builder,
+# LogAggregator. Classified under both Archiving and Live-data reporting.
+SHARED_QUERY_PATHS = ['core/Segment.php', 'core/Segment/**', 'core/DataAccess/LogQueryBuilder.php',
+                      'core/DataAccess/LogQueryBuilder/**', 'core/DataAccess/LogAggregator.php']
 RISK_SIGNALS = [
     ('Tracking path', None, [
         {'name': 'tracking paths', 'paths': TRACKING_PATHS, 'not': ['**/Columns/Metrics/**']},
@@ -342,6 +347,9 @@ RISK_SIGNALS = [
             r'rememberToInvalidateArchivedReportsLater|scheduleReArchiving|reArchiveReport)\('},
     ]),
     ('Live-data reporting', None, [
+        {'name': 'query building shared with archiving', 'paths': SHARED_QUERY_PATHS},
+        {'name': 'class extending the shared query building', 'in': ['**/*.php'], 'outside': RECORD_PATHS,
+         'contains': r'extends\s+\\?(?:\w+\\)*(?:LogQueryBuilder|LogAggregator)\b'},
         {'name': 'log table query outside tracking, archiving and updates', 'in': ['**/*.php'],
          'outside': TRACKING_PATHS + ENGINE_PATHS + RECORD_PATHS + UPDATE_PATHS, 'lines': LOG_TABLE_QUERY},
     ]),
@@ -630,6 +638,15 @@ def risk_signals(root, base, head, rows, planned=None):
             found = []
             if 'paths' in sig:
                 found += [f'{p}:{ln}' if ln else p for p, ln in sorted(files.items()) if path_hit(p, sig)]
+            if planned is None and 'contains' in sig:
+                for p, ln in sorted(files.items()):
+                    full = prefix + p
+                    if matches(p, SIGNAL_TESTS) or not matches(full, sig['in']) \
+                            or matches(full, sig.get('outside', [])):
+                        continue
+                    text = '\n'.join(lines_of(p, '+') or lines_of(p, '-'))
+                    if re.search(sig['contains'], text):
+                        found.append(f'{p}:{ln}' if ln else p)
             if planned is None and 'rows' in sig:
                 found += [f"{r['id']} {r['path']}:{r['line']}" for table in ('inputs', 'sinks', 'stored')
                           for r in rows[table] if r['kind'] in sig['rows'] and r['via'] == 'added-line'

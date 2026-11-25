@@ -384,6 +384,25 @@ with tempfile.TemporaryDirectory() as d:
     check('changed binary file fires its path signal', {a['area']: {h['signal'] for h in a['hits']} for a in sig
                                                          if a['fires']}, expect=[('Archiving', 'plugin record')])
 
+# Shared query building fires Archiving and Live-data
+for p in ['core/Segment.php', 'core/Segment/SegmentExpression.php', 'core/DataAccess/LogQueryBuilder.php',
+          'core/DataAccess/LogQueryBuilder/JoinGenerator.php', 'core/DataAccess/LogAggregator.php']:
+    check(f'shared query building {p}', planned([p]),
+          expect=[('Archiving', 'engine paths'), ('Live-data reporting', 'shared with archiving')])
+check('engine-only path does not fire Live-data', planned(['core/DataAccess/ArchiveWriter.php']),
+      absent=['Live-data reporting'])
+dec = ('<?php\nclass D extends \\Piwik\\DataAccess\\LogQueryBuilder\n{\n    public function f()\n    {\n'
+       '        %s\n    }\n}\n')
+b, c = change_line('plugins/SegmentEditor/SegmentQueryDecorator.php', 'return 1;', 'return 2;', dec)
+check('class extending LogQueryBuilder', run(b, c)[0], expect=[('Live-data reporting', 'extending')])
+b, c = change_line('plugins/Foo/Archiver/LogAggregator.php', 'return 1;', 'return 2;',
+                   dec.replace('LogQueryBuilder', 'LogAggregator'))
+check('LogAggregator subclass in plugin record code is archiving only', run(b, c)[0],
+      expect=[('Archiving', 'plugin record')], absent=['Live-data reporting'])
+b, c = change_line('plugins/Actions/Segment.php', 'return 1;', 'return 2;',
+                   dec.replace('\\Piwik\\DataAccess\\LogQueryBuilder', '\\Piwik\\Plugin\\Segment'))
+check('segment metadata class does not fire Live-data', run(b, c)[0], absent=['Live-data reporting'])
+
 failed = [r for r in results if not r[0]]
 for ok, name, why, fired in results:
     if not ok:
