@@ -384,7 +384,9 @@ The main context applies the verdicts. A `drop` is applied only when corroborate
    do this" are not evidence; the last one is, only when that actor could already do the same thing
    legitimately, so nothing is gained. Code that prevents the defect only after a later change the
    range does not contain — a version bump at release, a follow-up commit, an operator step — is
-   not evidence either: the defect is judged at head.
+   not evidence either: the defect is judged at head. A drop as pre-existing cites the same code at
+   the base commit (`git show <base-sha>:<path>`) and shows that the change neither touches nor
+   extends it (`severity.md`); a defect in code the change touches is never pre-existing.
 2. The main context reads the cited code itself and confirms it prevents the defect on every path
    the candidate named. Evidence that covers some paths narrows the finding to the rest; it does not
    drop it.
