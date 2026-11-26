@@ -67,24 +67,12 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 - `DEV-08` — compare the PR's "Inventory" section, if any, with the inventories pass 1 derived.
   Every row it claims `met` that pass 1 found `unmet` is a `DEV-08` finding next to the pass 1
   finding for the defect. Rows pass 1 found that the section omits are listed in the same finding.
-- `RISK-*` — classify the change's risk yourself with `matomo-rules/references/risk.md`, from the
-  diff, the pass 1 inventories and their `risk_signals`; it fills the `Risk` block of the output
-  whether or not the PR has a Risk section. With a PR description or hand-back, compare its Risk section with the signals and
-  your classification:
-  - an area whose signal fires and that is neither listed nor dismissed, a test reported as done that
-    the diff does not contain, or a measurement that could not have produced the stated result is
-    `RISK-04`; a measurement you cannot check either way goes under "Not verified";
-  - a different level or a dismissal you would not make goes into the Risk block as
-    `differs: <area> <theirs> → <yours>: <reason>`, not into a finding;
-  - no Risk section although a signal fires is `RISK-01`;
-  - an expected local or CI item, for the level the section states, that is neither done nor
-    postponed is `RISK-03` (release QA items are not required); with a PR, a CI item counts as
-    covered once its CI jobs pass (`gh pr checks`).
-
-  Without either record, report no `RISK-*` finding, like `DEV-05`..`DEV-07`. Claims and gaps in the
-  Risk section are reported only under `RISK-*`, never again under `DEV-07` or `DEV-08`. A postponed
-  item is not an acceptance: it never annotates or lowers a finding. Risk never changes a pass 1
-  severity.
+- `RISK-*` — run the risk pass (`matomo-rules/references/risk-pass.md`) once pass 1's inventory
+  passes have returned, with the PR or hand-back as its record. Copy its `Overall`, area and
+  `differs` lines into the `Risk` block unchanged and its `unverified` lines into "Not verified";
+  score its candidates under Guardrails. Claims and gaps in the Risk section are reported only
+  under `RISK-*`, never again under `DEV-07` or `DEV-08`. A postponed item is not an acceptance: it
+  never annotates or lowers a finding. Risk never changes a pass 1 severity.
 
 ## Output
 
@@ -106,14 +94,14 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 
 ### Risk
 Overall: <high | medium | low | none listed> · PR Risk section: <matches | see findings | absent | no PR or hand-back>
-- <area>: <level> — <trigger, `path:line`> — expects: <item> (<done | postponed | missing>), ...
+- <area>: <level> — <trigger> (`path:line`) — expects: <[CI: | QA: ]item> (<status>); ...
 - <area>: not listed: <reason> (`path:line` of the signal)
-- differs: <area> <theirs> → <yours>: <reason>
+- differs: <area> <theirs | absent> → <yours>: <reason>
 
 ### Checked
 - Rule sets: <list> · disabled by profile: <IDs with reason, or none>
 - Inventories: <n> inputs (<m> unmet) · <n> sinks (<m> unmet) · <n> stored-state rows (<m> unmet) · <n> behaviour rows (<m> unmet) · <reviewable size> lines
-- Passes: security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows>
+- Passes: security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows> · risk <sub-agent | inline: reason>
 - Verification: <n> gating candidates, <k> dropped[: `<RULE-ID>` `<path>:<line>` — dropped by `<path>:<line>`; ...]
 - Rows: <n> unmet answers, all in findings above[, dropped: <row IDs>]
 - Open: <every `open` answer line to a floor-carrying question, or none>

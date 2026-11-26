@@ -46,14 +46,11 @@ you will use ("`Piwik::checkUserHasWriteAccess($idSite)`", "rejected with an exc
 parameter", "reached by `PrivacyManager.deleteDataSubjects`"). A question you cannot answer from
 precedent is an ambiguity under `DEV-04`: settle it before the first edit.
 
-Every plan also classifies the change's risk with `matomo-rules/references/risk.md` (`RISK-01`): every
-area whose signal fires for the files you expect to touch
-(`python3 <this-skill-dir>/../matomo-rules/scripts/inventory.py --root <root> --planned <paths>`), listed
-or dismissed with a reason, and any other area whose trigger it meets, its level
-and reason, and the tests and evidence that level expects, each marked
-"now" or "postpone: <reason>". When any area is `high`, show the user the areas, the planned tests and
-evidence, and what you propose to postpone, and wait for confirmation (`RISK-02`): that is an open
-question, so the plan record waits for it too.
+Every plan also classifies the change's risk (`RISK-01`): run the risk pass
+(`matomo-rules/references/risk-pass.md`) with the planned paths and the plan, and take its area lines
+into the plan, each expected item marked "now" or "postpone: <reason>". When any area is `high`, show
+the user the areas, the planned tests and evidence, and what you propose to postpone, and wait for
+confirmation (`RISK-02`): that is an open question, so the plan record waits for it too.
 
 ### Plan record
 
@@ -104,11 +101,12 @@ lighter one.
    (no `--head`: it reads the working tree; `git add -N` new files first so the diff shows them).
 4. Then the `matomo-dev-review` pass 2 (engineering quality) and pass 3 (guardrails) questions on
    the same diff, except the rules that judge the record of what was done (`DEV-05`..`DEV-08`,
-   `RISK-03`, `RISK-04`); step 6 checks those. Re-classify the risk from the diff, not the plan,
-   starting from the `risk_signals` of the step 3 inventory run: an area that is new or now higher
-   gets its expected tests and evidence added, its "now" tests written and reviewed in a further pass.
-   An area newly at `high` goes back to the user (`RISK-02`): delete the plan record, ask, and write
-   it again once they confirm.
+   `RISK-03`, `RISK-04`); step 6 checks those. When steps 3 and 4 otherwise find nothing, run the risk
+   pass on the diff with the step 3 inventory, unless only test files changed since the last one. An
+   area that is new or higher than in the plan or the previous pass is a finding of this pass: its
+   expected tests and evidence are added, its "now" tests written and reviewed in a further pass. An
+   area newly at `high` goes back to the user (`RISK-02`): delete the plan record, ask, and write it
+   again once they confirm.
 5. Fix every finding the change can fix within its scope, at any severity. Ask the user before a fix
    that is risky, broad, outside the task, or conflicts with what they asked for.
 6. Repeat from step 1 until a full pass finds nothing. Remove anything that crept in beyond the
@@ -136,8 +134,9 @@ do not claim they passed.
 
 ## 6. Hand back
 
-Before handing back, check `DEV-05`..`DEV-08`, `RISK-03` and `RISK-04` against what you are about to
-report, the way `matomo-dev-review` pass 3 would: fix the gap, or state it.
+Before handing back, check `DEV-05`..`DEV-08` against what you are about to report, the way
+`matomo-dev-review` pass 3 would, and `RISK-03` and `RISK-04` against the last risk pass's lines,
+without a further risk pass: fix the gap, or state it.
 
 Report briefly:
 
@@ -149,10 +148,10 @@ Report briefly:
   `I01 idSite (plugins/Foo/API.php:42) — authority met plugins/Foo/API.php:45 · out-of-set met core/Site.php:120 · bound n/a (int) · sinks: S02`.
   Offer it as an "Inventory" section for the PR description. Every answer in it must be true
   (`DEV-08`): reviews re-derive it.
-- Risk: the "Risk" section for the PR description in the form of `matomo-rules/references/risk.md`
-  — overall level, each listed area with its level and reason, done items with their results,
-  postponed items with the reason. It must be true (`RISK-04`). Gather evidence with the "Risk
-  evidence" commands in `matomo-rules/references/tooling.md`.
+- Risk: the "Risk" section for the PR description in the form of
+  `matomo-rules/references/risk-pass.md`: the last risk pass's area lines, with each item done (with
+  its result) or postponed (with its reason). It must be true (`RISK-04`). Gather evidence with the
+  "Risk evidence" commands in `matomo-rules/references/tooling.md`.
 - Profile specifics that shaped the change (e.g. "plugin supports PHP 7.2.5, so no enums";
   disabled rules that would otherwise have applied).
 - Follow-ups you noticed but deliberately did not do.

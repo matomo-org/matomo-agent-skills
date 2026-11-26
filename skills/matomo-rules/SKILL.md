@@ -21,8 +21,10 @@ skill defines *what* the rules are and *which apply where*.
 - `references/profiles.md` — how a component's effective profile is built and how a plugin
   configures it in its `AGENTS.md`.
 - `references/severity.md` — severities, the blocking floors, how to write a finding.
-- `references/risk.md` — change risk: areas, levels, the tests and evidence each level expects, the
-  Risk section format. Informal; never affects severity.
+- `references/risk.md` — change risk: areas, levels, the tests and evidence each level expects.
+  Informal; never affects severity.
+- `references/risk-pass.md` — the sub-agent that classifies risk with `risk.md`: input, output, the
+  Risk section format.
 - `references/review-target.md` — choosing and pinning base/head.
 - `references/release-review.md` — the shared release review procedure (CI review, dev review pass 1).
 - `references/tooling.md` — ddev commands for checks, tests, builds, updates.

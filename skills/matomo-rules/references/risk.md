@@ -253,23 +253,4 @@ ship. Not listed when no lock file, committed `node_modules/`, `libs/` or polyfi
 
 ## The Risk section
 
-`matomo-develop` hands back, and a PR description carries, a section in this form:
-
-```markdown
-### Risk
-Overall: high
-- Archiving: high — new join on `log_link_visit_action` (plugins/Foo/RecordBuilders/Bar.php:52)
-  - [x] EXPLAIN incl. a segmented variant — uses the index on site and time (500k visits, 1 site, 1 month, MySQL 8.0, ddev)
-  - [x] `core:archive` before/after: 41 s → 44 s, 212 → 214 queries, peak memory unchanged (same dataset)
-  - [ ] CI: archiving system tests on the other database engines — runs on CI
-  - QA: `core:archive` on a large real dataset
-- Tracking path: low — one lookup in the tracker cache (plugins/Foo/Columns/Baz.php:31)
-- Extension surface: not listed: signal from plugins/Foo/config/config.php; only a private service id changed
-```
-
-Done items (`[x]`) carry their result; postponed items (`[ ]`) carry the reason (`runs on CI` for CI
-items); QA items are listed without a checkbox. A change with no
-listed area says `Overall: none listed`; dismissed areas still follow.
-
-A postponed item is not an accepted risk in the sense of `severity.md`: it never annotates, lowers or
-excuses a finding.
+Its form is in `references/risk-pass.md`.
