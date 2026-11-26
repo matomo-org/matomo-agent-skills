@@ -34,3 +34,6 @@ r8	risk	risk	9b327bc31418cdd5f17e82d0e4c5d991390d43b0^	9b327bc31418cdd5f17e82d0e
 l1	risk	risk	7badf15dbe2857b5f91ff6dd2719fb15b91d0727^	7badf15dbe2857b5f91ff6dd2719fb15b91d0727	any	-	Rounding fix in @api Formatter::getPrettyTimeFromSeconds with a regression test.
 l2	risk	risk	8a11f0fd887ff3dcb520acd34d157c9ce95bcad1^	8a11f0fd887ff3dcb520acd34d157c9ce95bcad1	any	-	Composer update: Symfony contracts 3.7 to 3.8 (minor), other patch updates.
 l3	risk	risk	0d796aaad122b7add2216521d309bd0c5d4bbc6b^	0d796aaad122b7add2216521d309bd0c5d4bbc6b	any	-	UI pages requested with a period not allowed in the UI answer 400.
+n1	risk	risk	f39f90aadf30f3c11bf9469ac9859a74c3c9a7dd^	f39f90aadf30f3c11bf9469ac9859a74c3c9a7dd	any	-	Vue plugin loader timeout in seconds; no risk signal fires (no-signal control).
+p1	risk	risk	836d9e70b84a03940dca34e221eeaae8a4a3733b	694d042589946cd68c8ccf523eef913f99d50e68	any	-	PR #17466 (frozen): goals triggered after a number of page views.
+p2	risk	risk	3b19364aa4afa4404fbc1567ba10ccc44707d395	7a990fbbf7377adedaa1492564f0eaaea0d470b9	any	-	PR #22106 (frozen): drop the special collation of three DevicesDetection log_visit columns.

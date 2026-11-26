@@ -24,6 +24,8 @@ Options:
       --budget <usd>      max spend for the run (claude only)      [$default_budget]
       --keep-worktree     do not remove the review worktree afterwards
       --vendor-cache <dir> where composer installs per lock file are kept [$vendor_cache]
+      --pr-record <file>  the range is a pull request: its title and description, copied next to
+                          the review worktree (outside the results tree); the prompt points to it
       --no-vendor         review without vendor/
   -n, --dry-run           validate and print the agent command, spend nothing
   -h, --help              show this help
@@ -71,7 +73,7 @@ find_bin() {
 }
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-skill='' base='' head='' label='' model='' repo='' budget=''
+skill='' base='' head='' label='' model='' repo='' budget='' pr_record=''
 agent=claude
 skills=$(dirname "$script_dir")
 out_root=/data/matomo/review-runs
@@ -85,7 +87,7 @@ while (( $# )); do
     --keep-worktree) keep_worktree=1; shift ;;
     --no-vendor)     use_vendor=0; shift ;;
     -n|--dry-run)    dry_run=1; shift ;;
-    -s|--skill|-b|--base|-H|--head|-r|--repo|-a|--agent|-k|--skills|-o|--out|-l|--label|-m|--model|--budget|--vendor-cache)
+    -s|--skill|-b|--base|-H|--head|-r|--repo|-a|--agent|-k|--skills|-o|--out|-l|--label|-m|--model|--budget|--vendor-cache|--pr-record)
       [[ $# -ge 2 && -n $2 ]] || die "$1 needs a value"
       case $1 in
         -s|--skill)  skill=$2 ;;
@@ -99,6 +101,7 @@ while (( $# )); do
         -m|--model)  model=$2 ;;
         --budget)    budget=$2 ;;
         --vendor-cache) vendor_cache=$2 ;;
+        --pr-record) pr_record=$2 ;;
       esac
       shift 2 ;;
     *) usage >&2; die "unknown argument: $1" ;;
@@ -112,6 +115,7 @@ done
 [[ -n $repo ]]  || { usage >&2; die "--repo is required"; }
 [[ $skill == ci-review || $skill == dev-review ]] || die "--skill must be ci-review or dev-review, got '$skill'"
 [[ $agent == claude || $agent == codex ]] || die "--agent must be claude or codex, got '$agent'"
+[[ -z $pr_record || -f $pr_record ]] || die "--pr-record file not found: $pr_record"
 if [[ $agent == codex ]]; then
   [[ -z $budget ]] || die "--budget is not supported with --agent codex (codex exec has no spend cap)"
 else
@@ -165,6 +169,13 @@ fi
 wt=$scratch/matomo
 codex_home=$scratch/codex-home
 last_message=$scratch/last-message.md
+pr_copy=$scratch/pull-request.md
+if [[ -n $pr_record ]]; then
+  (( dry_run )) || cp "$pr_record" "$pr_copy"
+  intent="This range is a pull request without a number: its title and description are in $pr_copy (a frozen copy) and are the stated intent and the record. Its CI has not run. Do not use gh or the network."
+else
+  intent="There is no pull request; the commit messages in the range are the stated intent."
+fi
 
 # Both agents name the skill <plugin>:<skill> (codex reads .claude-plugin/plugin.json too),
 # so the prompt is identical for either.
@@ -173,10 +184,10 @@ case $skill in
   ci-review) prompt="Use the $skill_ref skill to review the change in this repository.
 Base SHA: $base_sha
 Head SHA: $head_sha
-The repository is checked out at the head commit in the current directory. There is no pull request; the commit messages in the range are the stated intent.
+The repository is checked out at the head commit in the current directory. $intent
 Write the report as your final message, exactly in the skill's output format, and nothing else." ;;
   dev-review) prompt="Use the $skill_ref skill to review the range $base_sha...$head_sha of this repository.
-The repository is checked out at the head commit in the current directory. There is no pull request; the commit messages in the range are the stated intent. Do not run tests or builds and do not offer to.
+The repository is checked out at the head commit in the current directory. $intent Do not run tests or builds and do not offer to.
 Write the review as your final message, exactly in the skill's output format, and nothing else." ;;
 esac
 
@@ -193,7 +204,8 @@ case $agent in
         'Bash(git merge-base:*)' 'Bash(git grep:*)' 'Bash(git status:*)' 'Bash(git branch:*)'
         'Bash(git rev-list:*)' 'Bash(git ls-files:*)' 'Bash(git -C:*)' 'Bash(rg:*)' 'Bash(grep:*)'
         "Bash(python3 $scripts/resolve_profile.py:*)" "Bash(python3 $scripts/inventory.py:*)")
-    [[ -z $model ]] || cmd+=(--model "$model") ;;
+    [[ -z $model ]] || cmd+=(--model "$model")
+    [[ -z $pr_record ]] || cmd+=(--add-dir "$scratch") ;;
   codex)
     # The read-only sandbox stands in for claude's allow-list: any command may read, none may write.
     cmd=("$agent_bin" exec --json
@@ -212,7 +224,7 @@ if (( dry_run )); then
 fi
 
 mkdir -p "$(dirname "$out")"
-mkdir "$out" || { rmdir "$scratch"; die "output directory already exists: $out"; }
+mkdir "$out" || { rm -rf "$scratch"; die "output directory already exists: $out"; }
 git -C "$repo" worktree add --quiet --detach "$wt" "$head_sha"
 cleanup() {
   rm -f "$codex_home/auth.json"
@@ -294,13 +306,13 @@ jq -n --arg agent "$agent" --arg skill "$skill" --arg plugin "$plugin" --arg ski
   --arg skills_commit "$skills_commit" --arg skills_dirty "$skills_dirty" \
   --arg repo "$repo" --arg base "$base_sha" --arg head "$head_sha" \
   --arg model "$model" --argjson exit "$status" --argjson elapsed_ms "$elapsed_ms" \
-  --arg started_at "$started_at" --arg vendor "$vendor" \
+  --arg started_at "$started_at" --arg vendor "$vendor" --arg pr_record "$pr_record" \
   --argjson codex_models "$codex_models" --argjson codex_effort "$codex_effort" \
   --slurpfile raw <(jq -c . "$out/raw.json" 2>/dev/null || echo null) \
   '{agent: $agent, skill: $skill, plugin: $plugin, skills: $skills, skills_commit: $skills_commit,
     skills_dirty: ($skills_dirty != ""), repo: $repo, base: $base, head: $head,
     model: (if $model == "" then null else $model end), exit: $exit, started_at: $started_at,
-    vendor: $vendor}
+    vendor: $vendor, pr_record: (if $pr_record == "" then null else $pr_record end)}
    + (if $raw == [null] then {is_error: null} else '"$summary"' end)' >"$out/meta.json"
 # The fields above cover the main thread only.  Replace usage (and codex's cost) with totals
 # over every model and sub-agent session, where the transcripts hold them; see review_usage.py.

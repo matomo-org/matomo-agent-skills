@@ -292,6 +292,7 @@ run_one() {
   local args=(-s "$skill" -b "$base" -H "$head" -r "$repo" -a "$agent" -m "$model"
     -k "$snapshot" -o "$cycle_dir" -l "$id")
   [[ $agent == codex ]] || args+=(--budget "$budget")
+  [[ $skill != dev-review || ! -f $skills_repo/eval/pr-records/$id.md ]] || args+=(--pr-record "$skills_repo/eval/pr-records/$id.md")
   "$script_dir/run-review.sh" "${args[@]}" >"$log" 2>&1 || status=$?
   out=$(sed -n 's/^Running .* -> //p' "$log" | head -1)
 

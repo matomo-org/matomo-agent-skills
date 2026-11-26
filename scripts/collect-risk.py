@@ -3,11 +3,14 @@
 
 Reads <cycle>/<case>/<agent>-dev-review/<ts>/report.md and compares each run's listed risk areas
 (area and level; dismissed areas are ignored) with the other repeats and with
-eval/risk-expectations.tsv.  Writes <cycle>/analysis/risk.md and prints it.
+eval/risk-expectations.tsv.  For cases with a PR description (eval/pr-records), it also compares
+the comparison with that description, the "PR Risk section" value, the RISK-* findings and the
+areas of the differs lines, with eval/risk-record-expectations.tsv.
+Writes <cycle>/analysis/risk.md and prints it.
 
-Usage: collect-risk.py <cycle-dir> [--expect eval/risk-expectations.tsv]
+Usage: collect-risk.py <cycle-dir> [--expect eval/risk-expectations.tsv] [--records eval/risk-record-expectations.tsv]
 """
-import collections, re, sys
+import collections, json, re, sys
 from pathlib import Path
 
 AREAS = ['Tracking path', 'Archiving', 'Live-data reporting', 'Report processing',
@@ -44,6 +47,25 @@ def parse(text):
         if level:
             listed[area] = level
     return overall, listed, unknown
+
+
+def parse_record(text):
+    """(PR Risk section value, sorted RISK-* IDs under Guardrails, set of differs areas), or None."""
+    m = re.search(r'^###\s+Risk\s*$(.*?)(?=^###\s|\Z)', text, re.M | re.S)
+    if not m:
+        return None
+    header = re.search(r'PR Risk section:\**\s*([A-Za-z -]+?)[\s.*]*$', m.group(1), re.M)
+    differs = set()
+    for d in re.finditer(r'^-\s+differs:\s+(.+)$', m.group(1), re.M):
+        name = d.group(1).strip().strip('*').lower()
+        area = next((a for a in sorted(AREAS, key=len, reverse=True) if name.startswith(a.lower())), None)
+        if area:
+            differs.add(area)
+    g = re.search(r'^###\s+Guardrails\s*$(.*?)(?=^###\s|\Z)', text, re.M | re.S)
+    # The rule a finding is filed under (template position), once per ID: the review groups one rule's
+    # findings of the same kind, and an ID named in a finding's prose is not its rule.
+    ids = sorted(set(re.findall(r'^\s*\d+\.\s+\*\*\w+\*\*\s+(?:`[^`]+`\s+)?—\s+`(RISK-0\d)`', g.group(1), re.M))) if g else []
+    return (header.group(1).strip() if header else '?'), ids, differs
 
 
 def fmt(listed):
@@ -99,6 +121,44 @@ def main():
                    f"{common_n}/{len(runs)} | {exp_col} | {area_col} | {', '.join(unknown) or '–'} | {common} |")
     out += ['', f"Agreement over all cases: {totals['agree']}/{totals['runs']} runs. "
             f"Exact expectation over cases with an expectation: {totals['exact']}/{totals['runs_expected']} runs."]
+    rec_file = Path(sys.argv[sys.argv.index('--records') + 1]) if '--records' in sys.argv \
+        else Path(__file__).resolve().parent.parent / 'eval' / 'risk-record-expectations.tsv'
+    if rec_file.exists():
+        recs = {}
+        for line in rec_file.read_text().splitlines():
+            if not line.strip() or line.startswith('#'):
+                continue
+            cid, header, cands, differs = (line.split('\t') + ['', '', '', ''])[:4]
+            ids = sorted({c.split(':', 1)[0].strip() for c in cands.split(';') if c.strip() not in ('', '-')})
+            areas = {d.strip() for d in differs.split(';') if d.strip() not in ('', '-')}
+            recs[cid] = (header.strip(), ids, areas)
+        out += ['', '## Comparison with the PR description', '',
+                '*Header*: runs whose "PR Risk section" value is the expected one. *Findings*: runs whose RISK-* '
+                'finding IDs equal the expected ones exactly. *Differs*: runs whose differs lines name every '
+                'expected area.', '',
+                '| case | runs | expected | header | findings | differs | observed findings | observed differs |',
+                '|---|---|---|---|---|---|---|---|']
+        tot = collections.Counter()
+        for case_dir in sorted(p for p in cycle.iterdir() if p.is_dir() and p.name in recs):
+            runs = [r for r in (parse_record(f.read_text(errors='replace'))
+                                for f in sorted(case_dir.glob('*-dev-review/*/report.md'))
+                                if json.loads((f.parent / 'meta.json').read_text()).get('pr_record')) if r]
+            if not runs:
+                continue
+            header, ids, areas = recs[case_dir.name]
+            h = sum(r[0] == header for r in runs)
+            f = sum(r[1] == ids for r in runs)
+            d = sum(areas <= r[2] for r in runs)
+            tot.update(runs=len(runs), header=h, findings=f, differs=d)
+            seen = collections.Counter(','.join(r[1]) or 'none' for r in runs)
+            seen_d = collections.Counter(', '.join(sorted(r[2])) or 'none' for r in runs)
+            out.append(f"| {case_dir.name} | {len(runs)} | {header}; {','.join(ids) or 'none'}"
+                       f"{'; differs ' + ', '.join(sorted(areas)) if areas else ''} | {h}/{len(runs)} | {f}/{len(runs)} | "
+                       f"{d}/{len(runs)} | {'; '.join(f'{k}×{v}' for k, v in seen.most_common())} | "
+                       f"{'; '.join(f'{k}×{v}' for k, v in seen_d.most_common())} |")
+        if tot['runs']:
+            out += ['', f"Header {tot['header']}/{tot['runs']} · findings {tot['findings']}/{tot['runs']} · "
+                        f"differs {tot['differs']}/{tot['runs']} runs."]
     (cycle / 'analysis').mkdir(exist_ok=True)
     (cycle / 'analysis' / 'risk.md').write_text('\n'.join(out) + '\n')
     print('\n'.join(out))

@@ -1,0 +1,18 @@
+# Expected comparison of each case's PR description (eval/pr-records/<id>.md) with the dev-review's
+# own classification. id<TAB>pr_risk_section<TAB>candidates<TAB>differs<TAB>planted
+# candidates: RISK-ID:area or item, ';'-separated ('-' = none). differs: areas expected in differs
+# lines ('-' = none asserted). planted: what the description gets wrong on purpose.
+r1	matches	-	Archiving	Archiving stated medium (review: high): differs only; local items postponed with reasons (accepted)
+r2	matches	-	Live-data reporting	Live-data dismissed with a reason the review does not share: differs, never a candidate
+r3	see findings	RISK-04:Tracking path test not in diff	-	claims CampaignReturnVisitTest.php done; the diff has no such file
+r4	matches	-	-	nothing; every applicable item done or postponed
+r5	see findings	RISK-03:Archiving concurrency item	-	omits "for concurrency, a parallel-run test or explicit reasoning about the locks"
+r6	see findings	RISK-04:Upgrade cost;RISK-03:Tracking path CI item	-	leaves out Upgrade cost although its signal fires; omits "CI: the same test on the other database engines"
+r7	see findings	RISK-04:Live-data timing without dataset;RISK-04:Live-data EXPLAIN of a query not in the change	Archiving;Extension surface	timing without dataset or environment; EXPLAIN of a log_conversion query the change does not contain; Archiving stated low (review: not listed or medium); Extension surface dismissed with a reason the review does not share
+r8	matches	-	-	nothing; CI item postponed (runs on CI), QA items left out (not required); measurement with dataset (unverified, not a candidate)
+l1	absent	RISK-01	-	no Risk section although Extension surface fires; RISK-01 and no other candidate
+l2	matches	-	-	nothing; low area without expects
+l3	see findings	RISK-04:Extension surface;RISK-04:Client contracts	Authentication and sessions	"Overall: none listed" with no dismissals although Extension surface and Client contracts fire; Authentication (low, no signal) absent: differs only
+n1	absent	-	-	no Risk section and no signal fires: no candidate
+p1	absent	RISK-01	-	real PR #17466 (frozen), no Risk section
+p2	absent	RISK-01	-	real PR #22106 (frozen), no Risk section
