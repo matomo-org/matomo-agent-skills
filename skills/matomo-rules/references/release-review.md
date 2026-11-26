@@ -244,7 +244,7 @@ Each kind adds numbered questions, answered like the six above (`T02 Q7 unmet â€
      outside the repository. Take each in-repository use as the sample of what a plugin does with it:
      what does a plugin that uses it as documented now get? (`DEP-02`, `DEP-03`)
 3. **Tests:** which existing tests assert or rely on the old behaviour (also indirectly, through
-   input they send), and were they updated in the change? (`TEST-01`, `DEV-06`)
+   input they send), and were they updated in the change? (`TEST-01`)
 4. **Contract:** is the behaviour change intended, documented for its audience (`DOC-01`), and
    compatible or announced where it changes a public contract (`DEP-02`)?
 5. **Preconditions:** what does the changed code rely on that other code can change â€” a frame or
