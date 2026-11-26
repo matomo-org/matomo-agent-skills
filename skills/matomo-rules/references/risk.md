@@ -205,8 +205,9 @@ response the generic `API.*` events carry is classified under Client contracts o
 What callers of the HTTP API and the tracker send and get back: the mobile SDKs and app, Matomo for
 WordPress, the log importer, the PHP and JS trackers, tracker-proxy, QueuedTracking, Looker Studio,
 and plugins. HTTP callers go through the API proxy, which converts parameters to the declared types;
-direct PHP calls to API classes are unsupported and get no proxy conversion; only callers in the
-repository are checked. A form *worked* when the documented contract (docblock, API reference) accepts it or the proxy
+direct PHP calls (`API::getInstance()`, how plugins use another plugin's API, `ARCH-05`) get no proxy
+conversion. Direct callers in the repository are checked by path; for those in other plugins, the
+documented contract decides. A form *worked* when the documented contract (docblock, API reference) accepts it or the proxy
 converts it to an accepted value. A response that was malformed and becomes valid is not a contract change. Rejecting a value outside the documented set, which used to be
 silently defaulted or failed further on, is hardening (`API-02`, `SEC-06`), not a risk. Not listed
 when no response shape, status code or authentication source changes, every input form that worked
