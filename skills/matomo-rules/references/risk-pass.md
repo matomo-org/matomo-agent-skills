@@ -23,8 +23,8 @@ rubric cites) and `release-review.md` section 0, and:
   rows and mechanisms;
 - the resolver's components and the target branch;
 - the record, by reference, so the pass classifies before it reads it: `record: PR <n>`;
-  `record: <file>`, holding the hand-back's Risk section, or the line `no Risk section`, written to
-  a file outside the checkout; or `record: none`.
+  `record: <file>`, a PR description or hand-back saved outside the checkout (or the line
+  `no Risk section`); or `record: none`.
 
 Nothing else. One sub-agent at every size, read-only. It returns synchronously; the main context
 waits for it.
