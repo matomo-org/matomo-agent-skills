@@ -251,7 +251,7 @@ if [[ ! -f $snapshot/.skills-commit ]]; then
   echo "$skills_commit" >"$snapshot.tmp/.skills-commit"
   rm -rf "$snapshot" && mv "$snapshot.tmp" "$snapshot"
 fi
-export script_dir repo cycle_dir claude_model codex_model budget snapshot codex_headroom codex_usage_since
+export script_dir skills_repo repo cycle_dir claude_model codex_model budget snapshot codex_headroom codex_usage_since
 export -f paused_until pause_file codex_identity codex_window
 
 # Pause an agent until the given epoch; concurrent jobs keep the latest reset.
