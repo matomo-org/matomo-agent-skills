@@ -315,6 +315,8 @@ def inventory(root, base, head):
 #   contains: a changed code file (matching `in`, not `outside`) whose content matches the pattern
 #   rows:     inventory rows of these kinds on added lines
 #   api:      a changed code line in a PHP function or class whose docblock carries `@api`
+#   listener: a changed code line registering a listener for an event matching the pattern, or inside a
+#             method the same file registers for one
 #   vendor:   a changed line using a namespace of core's composer packages, in a plugin's own repository
 # Only changed code lines count, so a change to comments or blank lines alone fires nothing. A file under
 # a tests directory matches only a `paths` glob starting with `tests/`. An area marked `check` is judged
@@ -337,6 +339,9 @@ SHARED_QUERY_PATHS = ['core/Segment.php', 'core/Segment/**', 'core/DataAccess/Lo
 RISK_SIGNALS = [
     ('Tracking path', None, [
         {'name': 'tracking paths', 'paths': TRACKING_PATHS, 'not': ['**/Columns/Metrics/**']},
+        {'name': 'Tracker event listener', 'listener': r'Tracker\.[\w.]+'},
+        {'name': 'tracking request set processing', 'in': ['**/*.php'], 'outside': TRACKING_PATHS,
+         'contains': r'\bRequestSet\b'},
     ]),
     ('Archiving', None, [
         {'name': 'engine paths', 'paths': ENGINE_PATHS},
@@ -598,6 +603,15 @@ def risk_signals(root, base, head, rows, planned=None):
             api_files[sign] = {line.split(':', 1)[1] if rev else line for line in grep.stdout.splitlines()}
         return api_files[sign]
 
+    def listeners(path, sign, registration):
+        """Methods the file registers for the events `registration` matches (`=> 'm'` or `'function' => 'm'`)."""
+        key = (path, sign, registration)
+        if key not in cache:
+            found = re.findall(registration + r"""\s*(?:['"](\w+)['"]|(?:\[|array\()[^\])]*?['"]function['"]\s*=>"""
+                               r"""\s*['"](\w+)['"])""", '\n'.join(lines_of(path, sign)))
+            cache[key] = {m for pair in found for m in pair if m}
+        return cache[key]
+
     def lines_of(path, sign):
         if (path, sign) not in cache:
             cache[(path, sign)] = read_at(root, head if sign == '+' else merge_base, path).splitlines()
@@ -620,6 +634,14 @@ def risk_signals(root, base, head, rows, planned=None):
             return path.endswith('.php') and path in tagged_files(sign) and api_tagged(path, lines_of(path, sign), line)
         if sig.get('vendor'):
             return bool(vendor_re) and path.endswith('.php') and bool(vendor_re.search(text))
+        if sig.get('listener'):
+            if not path.endswith('.php'):
+                return False
+            registration = r"""['"]""" + sig['listener'] + r"""['"]\s*=>"""
+            if re.search(registration, text):
+                return True
+            name, _, _ = enclosing_function(path, lines_of(path, sign), line)
+            return bool(name) and name in listeners(path, sign, registration)
         if (sig.get('removed') and sign != '-') or ('in' in sig and not matches(full, sig['in'])) \
                 or ('outside' in sig and matches(full, sig['outside'])):
             return False
@@ -651,7 +673,7 @@ def risk_signals(root, base, head, rows, planned=None):
                 found += [f"{r['id']} {r['path']}:{r['line']}" for table in ('inputs', 'sinks', 'stored')
                           for r in rows[table] if r['kind'] in sig['rows'] and r['via'] == 'added-line'
                           and not matches(r['path'], SIGNAL_TESTS)]
-            if planned is None and ('lines' in sig or sig.get('api') or sig.get('vendor')):
+            if planned is None and any(k in sig for k in ('lines', 'api', 'vendor', 'listener')):
                 found += [f'{p}:{ln}' + (' (removed)' if s == '-' else '') for p, s, ln, t in code
                           if line_hit(sig, p, s, ln, t)]
             found = list(dict.fromkeys(found))

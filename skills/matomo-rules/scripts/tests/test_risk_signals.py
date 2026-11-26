@@ -403,6 +403,35 @@ b, c = change_line('plugins/Actions/Segment.php', 'return 1;', 'return 2;',
                    dec.replace('\\Piwik\\DataAccess\\LogQueryBuilder', '\\Piwik\\Plugin\\Segment'))
 check('segment metadata class does not fire Live-data', run(b, c)[0], absent=['Live-data reporting'])
 
+# Tracking code outside tracking paths: Tracker.* listeners and request-set processing
+plugin_main = ("<?php\nclass Foo extends \\Piwik\\Plugin\n{\n    public function registerEvents()\n    {\n"
+               "        return [\n            'Tracker.newConversionInformation' => 'onConversion',\n"
+               "            'Tracker.isExcludedVisit' => ['function' => 'checkExcluded', 'after' => true],\n"
+               "            'API.getReportMetadata.end' => 'onMetadata',\n        ];\n    }\n\n"
+               "    public function onConversion($c)\n    {\n        %s\n    }\n\n"
+               "    public function checkExcluded($e)\n    {\n        %s\n    }\n\n"
+               "    public function onMetadata($r)\n    {\n        %s\n    }\n}\n")
+base = {'plugins/Foo/Foo.php': plugin_main % ('$a = 1;', '$b = 1;', '$c = 1;')}
+check('Tracker listener (string form)',
+      run(base, {'plugins/Foo/Foo.php': plugin_main % ('$a = 2;', '$b = 1;', '$c = 1;')})[0],
+      expect=[('Tracking path', 'Tracker event listener')])
+check('Tracker listener (array form)',
+      run(base, {'plugins/Foo/Foo.php': plugin_main % ('$a = 1;', '$b = 2;', '$c = 1;')})[0],
+      expect=[('Tracking path', 'Tracker event listener')])
+check('non-Tracker listener does not fire',
+      run(base, {'plugins/Foo/Foo.php': plugin_main % ('$a = 1;', '$b = 1;', '$c = 2;')})[0],
+      absent=['Tracking path'])
+check('new Tracker listener registration fires',
+      run(base, {'plugins/Foo/Foo.php': (plugin_main % ('$a = 1;', '$b = 1;', '$c = 1;')).replace(
+          "'API.getReportMetadata.end' => 'onMetadata',", "'Tracker.end' => 'onMetadata',")})[0],
+      expect=[('Tracking path', 'Tracker event listener')])
+b, c = change_line('plugins/Foo/Queue/Processor.php', '$x = 1;', '$x = 2;',
+                   '<?php\nuse Piwik\\Tracker\\RequestSet;\n' + PHP_CLASS[6:])
+check('request set processing', run(b, c)[0], expect=[('Tracking path', 'request set')])
+b, c = change_line('plugins/Foo/Reports.php', '$x = 1;', '$x = 2;',
+                   '<?php\nuse Piwik\\Tracker;\n' + PHP_CLASS[6:].replace('%s', '$t = new Tracker(); %s'))
+check('new Tracker() alone does not fire', run(b, c)[0], absent=['Tracking path'])
+
 failed = [r for r in results if not r[0]]
 for ok, name, why, fired in results:
     if not ok:
