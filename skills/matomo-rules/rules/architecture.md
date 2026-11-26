@@ -89,7 +89,7 @@ A plugin not shipped with core (`ARCH-11`) uses Matomo's wrapper where one cover
 `DeviceDetectorFactory`, `Piwik\Http`. Parts no wrapper covers are a risk, not a finding
 (`references/risk.md`).
 
-Check: `git diff <range> -- 'plugins/<Plugin>/*.php' ':!**/tests/**' | grep -nE '^\+\s*use (Monolog|Psr\\Log|DI|Symfony\\Component\\Console|Twig|DeviceDetector)\\'`
+Check: `git diff <range> -- '*.php' ':(exclude,glob)**/tests/**' | grep -nE '^\+\s*use (Monolog|Psr\\Log|DI|Symfony\\Component\\Console|Twig|DeviceDetector)\\'`
 
 ### ARCH-11 · Plugins not shipped with core use only `@api` core code
 `quality` `major`
