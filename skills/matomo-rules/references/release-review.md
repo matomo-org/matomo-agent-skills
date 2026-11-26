@@ -377,7 +377,9 @@ an overwritten stored value is data loss (floor 2) and `blocking`, not `SEC-06`'
 its rule's default severity unless `severity.md` names the reason to change it. One finding per defect, under the rule that
 describes its mechanism: if a Twig `|raw` violates `TWIG-01` and `SEC-07`, report it once under
 `TWIG-01`; a config value compared without conversion that disables a security setting is `PHP-08`,
-not a `SEC-*` finding. The consequence sets the severity through the floors.
+not a `SEC-*` finding. The consequence sets the severity through the floors. A finding under a rule
+that is not `locked`, whose end state violates a `locked` rule as that rule is written, names that
+rule after its own (`<rule> → <locked rule>`) and counts as a finding under a `locked` rule.
 
 **Every `unmet` answer is accounted for.** Each finding lists the rows and questions it covers
 after its rule (`` `SEC-02` [I04 Q1, T03 Q2] ``); a finding from the general read alone lists none.

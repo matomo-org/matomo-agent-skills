@@ -85,7 +85,8 @@ headings and line labels literally, without added markup.
 
 - `Blocking` holds every `blocking` finding, security ones included. `Security` holds the
   non-blocking findings under `locked` rules. `blocking=` counts the first section, `security=` the
-  second.
+  second. A finding that names a `locked` rule after its own (`release-review.md` step 9) carries both
+  IDs in its rule slot and appears in one section only.
 - `Passes` says how each inventory pass of `release-review.md` step 4 ran. `inline` needs its
   reason (the agent cannot delegate), and is valid only when every row's answer lines were written.
 - `Open` lists every `open` answer to a floor-carrying question (`release-review.md` step 6), copied
