@@ -47,10 +47,10 @@ parameter", "reached by `PrivacyManager.deleteDataSubjects`"). A question you ca
 precedent is an ambiguity under `DEV-04`: settle it before the first edit.
 
 Every plan also classifies the change's risk (`RISK-01`): run the risk pass
-(`matomo-rules/references/risk-pass.md`) with the planned paths and the plan, and take its area lines
-into the plan, each expected item marked "now" or "postpone: <reason>". When any area is `high`, show
-the user the areas, the planned tests and evidence, and what you propose to postpone, and wait for
-confirmation (`RISK-02`): that is an open question, so the plan record waits for it too.
+(`matomo-rules/references/risk-pass.md`) with the planned paths, the plan and `record: none`, and take
+its area lines into the plan, each expected item marked "now" or "postpone: <reason>". When any area
+is `high`, show the user the areas, the planned tests and evidence, and what you propose to postpone,
+and wait for confirmation (`RISK-02`): that is an open question, so the plan record waits for it too.
 
 ### Plan record
 
@@ -102,11 +102,11 @@ lighter one.
 4. Then the `matomo-dev-review` pass 2 (engineering quality) and pass 3 (guardrails) questions on
    the same diff, except the rules that judge the record of what was done (`DEV-05`..`DEV-08`,
    `RISK-03`, `RISK-04`); step 6 checks those. When steps 3 and 4 otherwise find nothing, run the risk
-   pass on the diff with the step 3 inventory, unless only test files changed since the last one. An
-   area that is new or higher than in the plan or the previous pass is a finding of this pass: its
-   expected tests and evidence are added, its "now" tests written and reviewed in a further pass. An
-   area newly at `high` goes back to the user (`RISK-02`): delete the plan record, ask, and write it
-   again once they confirm.
+   pass on the diff with the step 3 inventory and `record: none`, unless only test files changed since
+   the last one. An area that is new or higher than in the plan or the previous pass is a finding of
+   this pass: its expected tests and evidence are added, its "now" tests written and reviewed in a
+   further pass. An area newly at `high` goes back to the user (`RISK-02`): delete the plan record,
+   ask, and write it again once they confirm.
 5. Fix every finding the change can fix within its scope, at any severity. Ask the user before a fix
    that is risky, broad, outside the task, or conflicts with what they asked for.
 6. Repeat from step 1 until a full pass finds nothing. Remove anything that crept in beyond the
