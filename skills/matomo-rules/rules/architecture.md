@@ -110,5 +110,7 @@ A plugin not shipped with core (`ARCH-11`) that ships composer dependencies scop
 matomo-scoper (committed `scoper.inc.php`, classes under `Matomo\Dependencies\<Plugin>\`), so they
 cannot collide with core's, another plugin's or a host application's versions. Polyfills and other
 packages that only define guarded global functions are exempt; `require-dev` packages are not shipped.
+A package the plugin already ships unscoped is not a finding when the change only updates it; a
+package the change adds is.
 
-Check: `git diff <range> -- 'plugins/<Plugin>/composer.json' 'plugins/<Plugin>/composer.lock' | grep -nE '^\+\s*"(name|[a-z0-9-]+/[a-z0-9.-]+)"\s*:'`
+Check: `git diff <range> -- composer.lock | grep -nE '^[-+] {12}"name": '`
