@@ -94,9 +94,10 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 
 ### Risk
 Overall: <high | medium | low | none listed> · PR Risk section: <matches | see findings | absent | no PR or hand-back>
-- <area>: <level> — <trigger> (`path:line`) — expects: <[CI: | QA: ]item> (<status>); ...
+- <area>: <level> — <trigger> (`path:line`); <trigger> (`path:line`) — expects: <[CI: | QA: ]item> (<status>); ...
 - <area>: not listed: <reason> (`path:line` of the signal)
 - differs: <area> <theirs | absent> → <yours>: <reason>
+- differs: <area>: <trigger> not named: <reason>
 
 ### Checked
 - Rule sets: <list> · disabled by profile: <IDs with reason, or none>

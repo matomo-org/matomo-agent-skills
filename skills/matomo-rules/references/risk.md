@@ -10,13 +10,16 @@ regressions and documentation stay with their rules.
 
 ## Classifying
 
-Every area whose signal fires (Signals, below) is addressed: listed at the highest level whose trigger
-it meets, or dismissed as `not listed: <reason>` when no trigger is met. An area whose signal does not
-fire is listed only when the change meets one of its triggers anyway. Each listed area is one line
-`<area>: <level> — <trigger> (<path:line>)`, each dismissed one `<area>: not listed: <reason>`; when
-no signal fires and no trigger is met, the section holds only `Overall: none listed`. An area defines only the levels
-shown; an area without `low` lists nothing below `medium`. The overall risk is the highest level of
-any listed area.
+Every area whose signal fires (Signals, below) is addressed: listed with every trigger it meets, at
+the highest level among them, or dismissed as `not listed: <reason>` when no trigger is met. An area
+whose signal does not fire is listed only when the change meets one of its triggers anyway. Each
+listed area is one line `<area>: <level> — <trigger> (<path:line>); <trigger> (<path:line>)`, each
+dismissed one `<area>: not listed: <reason>`; when no signal fires and no trigger is met, the
+section holds only `Overall: none listed`. An area defines only the levels shown; an area without
+`low` lists nothing below `medium`. The overall risk is the highest level of any listed area.
+
+Each trigger expects the tests and evidence of its row, whatever the area's level. Dependency
+updates, whose levels come from its group table, expects the row of its evidence table for its level.
 
 A change a rule forbids is a finding to fix, not a risk to classify: a `DEP-*` rule outside a major
 release (`rules/deprecation.md`), a `PERF-*` rule (a query per item in a loop, a query or remote call
@@ -176,13 +179,20 @@ and no consent, identification, anonymisation, erasure, export or retention beha
 
 ### Upgrade cost
 
-Update files. Not listed when there is none, or when every step only touches tables that scale
-with configuration (sites, users, goals, segments, options) or config files.
+Update files, and a log dimension's `$columnType`, which core's updater applies with `ALTER TABLE`
+and no update file (`core/Columns/Updater.php`): a new dimension adds its column, a changed type
+modifies it. The updater joins all of a release's changes to one table into one statement.
+Invalidation an update schedules is classified here, not under Archiving. Not listed when there is
+neither, or when every step only touches tables that scale with configuration (sites, users,
+goals, segments, options) or config files.
 
 | Level | When | Expected tests and evidence |
 | --- | --- | --- |
-| medium | `ALTER` or rewrite of archive tables or of other core or plugin tables that grow with traffic; invalidation limited to the current month | Runtime estimated from realistic table sizes (row count × measured rate); whether the web updater could time out; if it could, the update is marked with `isMajorUpdate()` |
-| high | `log_*` schema change or rewrite (`MIG-06`); invalidation reaching beyond the current month, for any number of plugins or sites, that the `MIG-05` pre-check confirms is needed | QA: runtime measured on a large dataset; locking behaviour (online or blocking DDL); for invalidation, the Archiving invalidation evidence for the update |
+| low | Adds columns at the end of a `log_*` table and changes nothing else in it (no `AFTER`, no index): MySQL 8.0 and MariaDB 10.6 add them instantly, without copying the table | State it, with the statement |
+| medium | `ALTER` or rewrite of archive tables or of other core or plugin tables that grow with traffic | Runtime estimated from realistic table sizes (row count × measured rate); whether the web updater could time out; if it could, the update is marked with `isMajorUpdate()` |
+| medium | Invalidation limited to the current month | The Archiving invalidation evidence for the update |
+| high | Changes an existing `log_*` column (type, length, charset, collation or nullability; `MIG-06`); drops a `log_*` column; adds an index to a `log_*` table; adds a `log_*` column at another position than the end; rewrites `log_*` rows | QA: runtime measured on a large dataset; locking behaviour (online or blocking DDL) |
+| high | Invalidation reaching beyond the current month, for any number of plugins or sites, that the `MIG-05` pre-check confirms is needed | The Archiving invalidation evidence for the update |
 
 ### Extension surface
 

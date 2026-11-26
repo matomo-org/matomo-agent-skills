@@ -42,16 +42,18 @@ Return exactly these lines, nothing else:
 
 ```
 Overall: <high | medium | low | none listed> · PR Risk section: <matches | see findings | absent | no PR or hand-back>
-- <area>: <level> — <trigger> (`path:line`) — expects: <[CI: | QA: ]item> (<status>); ...
+- <area>: <level> — <trigger> (`path:line`); <trigger> (`path:line`) — expects: <[CI: | QA: ]item> (<status>); ...
 - <area>: not listed: <reason> (`path:line` of the signal)
 - differs: <area> <theirs | absent> → <yours>: <reason>
+- differs: <area>: <trigger> not named: <reason>
 - unverified: <claim>: <why it cannot be checked either way>
 Candidates:
 - `<RISK-ID>` — <area or item> — <what the record claims or omits> — <evidence>
 ```
 
-- Items are the level's "Expected tests and evidence" cell in `references/risk.md`, quoted and split
-  at `;`, keeping the parts whose condition the change meets; `low` has no `expects` part.
+- Items are the "Expected tests and evidence" cells of the rows whose triggers the line names
+  (`references/risk.md`, Classifying), quoted and split at `;`, keeping the parts whose condition
+  the change meets; "State it" adds no item.
   `<status>` is `done` or `postponed` as the record says, `missing` when it says neither; without a
   record it is left out. `missing` alone is not a finding.
 - `differs`, `unverified` and `Candidates` need a record; lines with nothing to say are left out
@@ -62,9 +64,10 @@ Candidates:
   - no Risk section although a signal fires: `RISK-01`, and no other candidate;
   - a fired area the record neither lists nor dismisses; a test reported done that the diff does not
     contain; a measurement that could not have produced the stated result: `RISK-04`;
-  - a local or CI item the record's own level expects that is neither done nor postponed:
+  - a local or CI item that a trigger the record names expects, neither done nor postponed:
     `RISK-03`. With a PR, a CI item counts as covered once its CI jobs pass (`gh pr checks <n>`).
-- A different level or a dismissal the pass does not share is a `differs` line, never a candidate.
+- A different level, a trigger the record does not name, or a dismissal the pass does not share is a
+  `differs` line, never a candidate.
   No severities: the main context scores.
 
 ## Without delegation

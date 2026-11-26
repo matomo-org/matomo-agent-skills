@@ -432,6 +432,21 @@ b, c = change_line('plugins/Foo/Reports.php', '$x = 1;', '$x = 2;',
                    '<?php\nuse Piwik\\Tracker;\n' + PHP_CLASS[6:].replace('%s', '$t = new Tracker(); %s'))
 check('new Tracker() alone does not fire', run(b, c)[0], absent=['Tracking path'])
 
+# Upgrade cost: a log dimension's column definition; update-file invalidation is not Archiving's
+dim = '<?php\nclass D extends VisitDimension\n{\n    %s\n}\n'
+b, c = change_line('plugins/Foo/Columns/Bar.php', "protected $columnType = 'VARCHAR(100) NULL';",
+                   "protected $columnType = 'VARCHAR(255) NULL';", dim)
+check('changed columnType', run(b, c)[0], expect=[('Upgrade cost', 'log dimension column')])
+check('new dimension with columnType',
+      run({}, {'plugins/Foo/Columns/New.php': dim % "protected $columnType = 'INT NULL';"})[0],
+      expect=[('Upgrade cost', 'log dimension column')])
+b, c = change_line('plugins/Foo/Columns/Bar.php', "protected $columnName = 'a';", "protected $columnName = 'b';", dim)
+check('columnName alone does not fire Upgrade cost', run(b, c)[0], absent=['Upgrade cost'])
+b, c = change_line('core/Updates/6.0.0.php', '$x = 1;', '$i->markArchivesAsInvalidated([1], [], "day");')
+fired = run(b, c)[0]
+check('invalidation in an update file is Upgrade cost, not Archiving', fired,
+      expect=[('Upgrade cost', 'update files')], absent=[('Archiving', 'invalidation')])
+
 failed = [r for r in results if not r[0]]
 for ok, name, why, fired in results:
     if not ok:

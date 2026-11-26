@@ -14,9 +14,9 @@ a release finding's severity. `matomo-develop` applies them while planning and v
 `process` `major`
 
 The plan addresses every `references/risk.md` area whose signal fires for the change (`inventory.py`
-`risk_signals`): listed at the highest level whose trigger it meets, with the reason and the files, or
-dismissed as `not listed: <reason>`. Other areas whose trigger the change meets are listed too. The hand-back and PR
-description carry it as the Risk section.
+`risk_signals`): listed with every trigger it meets, at the highest level among them, with the files,
+or dismissed as `not listed: <reason>`. Other areas whose trigger the change meets are listed too. The
+hand-back and PR description carry it as the Risk section.
 
 ### RISK-02 · High risk is confirmed before implementing
 `process` `minor`
@@ -28,9 +28,9 @@ area to `high`. Until then the plan has an open question, so no plan record exis
 ### RISK-03 · Expected tests and evidence are done or listed
 `process` `major`
 
-For every listed area, each local or CI item its level expects (`references/risk.md`, Evidence) is
-done, with its result in the Risk section, or listed there as a postponed item with the reason; a CI
-item is postponed with "runs on CI". Release QA items are noted, not required.
+For every listed area, each local or CI item its triggers expect (`references/risk.md`) is done, with
+its result in the Risk section, or listed there as a postponed item with the reason; a CI item is
+postponed with "runs on CI". Release QA items are noted, not required.
 
 ### RISK-04 · The Risk section is true
 `process` `major`

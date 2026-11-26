@@ -347,7 +347,7 @@ RISK_SIGNALS = [
         {'name': 'engine paths', 'paths': ENGINE_PATHS},
         {'name': 'plugin record code', 'paths': RECORD_PATHS},
         {'name': 'archive records', 'rows': ['archive-record']},
-        {'name': 'invalidation calls', 'in': ['**/*.php'], 'lines':
+        {'name': 'invalidation calls outside update files', 'in': ['**/*.php'], 'outside': UPDATE_PATHS, 'lines':
             r'(->|::)(invalidateArchivedReports\w*|markArchivesAsInvalidated|markArchivesOverlappingRangeAsInvalidated|'
             r'rememberToInvalidateArchivedReportsLater|scheduleReArchiving|reArchiveReport)\('},
     ]),
@@ -394,6 +394,7 @@ RISK_SIGNALS = [
     ]),
     ('Upgrade cost', None, [
         {'name': 'update files', 'paths': UPDATE_PATHS},
+        {'name': 'log dimension column definitions', 'in': ['**/*.php'], 'lines': r'\$columnType\s*='},
     ]),
     ('Extension surface', None, [
         {'name': 'changed @api code', 'api': True},
