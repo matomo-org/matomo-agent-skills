@@ -20,8 +20,8 @@ has a rule to cite when no more specific rule fits.
    executes attacker-controlled input — including an access-control or trust-boundary gap and a
    client-controlled value treated as trusted or as scope-limited (`SEC-02`, `SEC-06`).
    Hardening against code that already runs in-process with the same or greater access (another
-   plugin, an event observer or filter callback, site code that can read the value itself) does
-   not meet this floor and is `minor` at most.
+   plugin, an event observer or filter callback, a script of the tracked site that can already read
+   the value itself) does not meet this floor and is `minor` at most.
 2. **Data loss** (`COR-02`). Stored data, rows, fields or arguments dropped, overwritten or deleted
    beyond what the operation was asked to remove — including state destroyed for a third party by
    an operation someone else requested. Never assume a loss is acceptable: intended, documented or
@@ -103,6 +103,8 @@ severity, and stating them in advance does not lower it.
 - Lower a finding only with evidence (the path is unreachable, the input is controlled, the
   behaviour is pre-existing and unchanged). "Probably fine" is not evidence, and neither is reach
   (see below).
+- Hardening against code that already runs in-process with the same or greater access is `minor`
+  at most, whatever its rule's default (floor 1).
 - Pre-existing problems the change does not touch are not findings. A change that *extends* a
   pre-existing problem (new caller of an unsafe helper) is.
 
