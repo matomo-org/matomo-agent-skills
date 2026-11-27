@@ -18,10 +18,11 @@ see the same evidence.
 
 One exception: installed dependencies (`vendor/`, a plugin's `node_modules/`), when present, are
 evidence for how a library behaves, because the tracked lock files pin them. Read them to confirm a
-claim such as "the INI reader returns an int"; they are never reviewed, even when a component
-tracks them and they appear in the diff. When they are absent, a claim that rests on dependency
-behaviour carries an `Unconfirmed:` sentence. In a dependency update, a tracked copy at base and
-head is evidence for what the update changed (step 6).
+claim such as "the INI reader returns an int". When they are absent, a claim that rests on
+dependency behaviour carries an `Unconfirmed:` sentence. A changed file a component tracks under
+`vendor/` or `node_modules/` is reviewed like any other changed file, unless it belongs to a
+package whose locked version (`composer.lock`, `package-lock.json`) changes in the same range:
+that copy, at base and head, is evidence for what the update changed (step 6), never reviewed.
 
 The same holds for Matomo core when reviewing a plugin repository: the Matomo checkout the plugin
 sits in (its repository root is `<core>/plugins/<Name>`), or a core checkout the caller names, is
@@ -68,8 +69,8 @@ from the diff and say that you did.
 git diff --numstat <range> -- . ':!**/tests/**' ':!**/vue/dist/**' ':!*.min.js' ':!**/expected/**' ':!**/lang/*.json' ':!**/vendor/**' ':!**/node_modules/**' | awk '{n+=$1+$2} END {print n+0}'
 ```
 
-This is the **reviewable size**: changed lines outside tests, build output, expected test output and
-translations. Together with the number of components it decides how the work in steps 6–8 is
+This is the **reviewable size**: changed lines outside tests, build output, expected test output,
+translations and dependency directories. Together with the number of components it decides how the work in steps 6–8 is
 dispatched:
 
 | Reviewable size | Security pass | Stored-state pass | Behaviour pass | General read (step 7, questions 2–5) | Verification (step 8) |
@@ -325,7 +326,7 @@ candidates. Nothing else. The sub-agent returns synchronously; the main context 
 
 ## 7. Read the diff through five questions
 
-Read the full diff except tracked dependency code (or, when dispatched, your slice of it), and the surrounding code at head wherever
+Read the full diff except the tracked copy of a package whose locked version changes in the range (section 0) (or, when dispatched, your slice of it), and the surrounding code at head wherever
 a hunk's safety depends on it (callers, access checks up the stack, validators, schema). Take the
 inventory results as given; do not redo them.
 
