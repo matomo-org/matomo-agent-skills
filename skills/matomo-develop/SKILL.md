@@ -149,9 +149,10 @@ Report briefly:
   Offer it as an "Inventory" section for the PR description. Every answer in it must be true
   (`DEV-08`): reviews re-derive it.
 - Risk: the "Risk" section for the PR description in the form of
-  `matomo-rules/references/risk-pass.md`: the last risk pass's area lines, with each item done (with
-  its result) or postponed (with its reason). It must be true (`RISK-04`). Gather evidence with the
-  "Risk evidence" commands in `matomo-rules/references/tooling.md`.
+  `matomo-rules/references/risk-pass.md`, always, with `Overall: none listed` when no area is listed:
+  the last risk pass's area lines, with each item done (with its result) or postponed (with its
+  reason). It must be true (`RISK-04`). Gather evidence with the "Risk evidence" commands in
+  `matomo-rules/references/tooling.md`.
 - Profile specifics that shaped the change (e.g. "plugin supports PHP 7.2.5, so no enums";
   disabled rules that would otherwise have applied).
 - Follow-ups you noticed but deliberately did not do.
