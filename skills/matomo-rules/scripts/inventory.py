@@ -28,10 +28,11 @@ import re
 import subprocess
 import sys
 
-EXCLUDE = ['*/tests/*', 'tests/*', '*/vue/dist/*', '*.min.js', '*.spec.ts', '*/libs/*', 'libs/*', 'vendor/*',
-           'node_modules/*']
+EXCLUDE = ['*/tests/*', 'tests/*', '*/vue/dist/*', 'vue/dist/*', '*.min.js', '*.spec.ts', '*/libs/*', 'libs/*',
+           'vendor/*', 'node_modules/*']
 # Callers keep tests (behaviour question 3 asks which tests rely on the old behaviour), not built or vendored code.
-CALLER_EXCLUDE = ['*/vue/dist/*', '*.min.js', '*/libs/*', 'libs/*', 'vendor/*', 'node_modules/*']
+CALLER_EXCLUDE = ['*/vue/dist/*', 'vue/dist/*', '*.min.js', '*/libs/*', 'libs/*', 'vendor/*', 'node_modules/*']
+TESTS = ['*/tests/*', 'tests/*', '*.spec.ts']
 COMMENT = re.compile(r'^\s*(\*|//|#(?!\[)|/\*)')
 
 # (table, kind, file globs, pattern). Kinds name the row type the review answers questions for.
@@ -207,6 +208,8 @@ def api_plugin(root, head, path):
 
 
 def row(kind, path, line, name, callers):
+    # Production callers first, so the cap drops tests before it drops them.
+    callers = sorted(callers, key=lambda c: any(fnmatch.fnmatch(c.rsplit(':', 1)[0], g) for g in TESTS))
     return {'id': None, 'kind': kind, 'path': path, 'line': line, 'text': name, 'via': 'changed-hunk',
             'callers': callers[:CALLER_LIMIT], 'caller_count': len(callers)}
 
