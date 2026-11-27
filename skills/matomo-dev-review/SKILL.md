@@ -109,8 +109,9 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 - Findings are specific: file and line (every `path:line`, also inside the text, is the full
   repository-relative path and a line of the file at head), the rule, the concrete consequence, the smallest fix. Group
   repeated instances of one issue into one finding listing the locations.
-- Every finding cites a rule ID. General behaviour defects cite `COR-*` under Release; a departure
-  from the surrounding code cites `DEV-03` and names the precedent. `no-rule` is only for a Quality
+- Every finding cites a rule ID or `no-rule`. General behaviour defects cite `COR-*` under Release; a
+  departure from the surrounding code always cites `DEV-03` (`minor`), never `no-rule`, and names
+  the precedent. `no-rule` is only for a Quality
   finding no rule covers, at `major` or `minor` by impact. Before using it, check the rules of
   the finding's topic (a test finding against `tests.md`, a performance one against
   `performance.md`) and cite one that fits; if none does, file `no-rule`.
