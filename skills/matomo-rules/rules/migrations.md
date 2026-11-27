@@ -89,17 +89,22 @@ follow `DOC-05` instead.
 Code and schema reach an installation in two steps: the files are deployed, then the update runs.
 The change works in the window between them, in both directions:
 
-- **New code before its update has run.** Tracking requests, scheduled tasks and the UI keep
-  running on the new files until `core:update` finishes. Code that uses a table, column, index,
-  option or config key an update adds tolerates its absence instead of failing or dropping data.
-- **Previous release after the update has run.** Multi-server and rolling deploys, and a rollback,
-  leave the previous release running against the new schema. Updates are additive: they add
-  tables, columns, indexes and options, and do not drop, rename, retype or make restrictive
-  (`NOT NULL`, unique key) anything the previous release reads or writes.
+- **New code before its update has run.** While an update is pending (`MIG-01`) the UI redirects
+  to the updater and API requests fail with a 503, so this window covers only code that runs
+  ungated: tracking requests, console commands, and what every request runs before the updater
+  (plugin loading, authentication, session, option and config reads). That code tolerates the
+  absence of a table, column, index, option or config key an update adds instead of failing or
+  dropping data.
+- **Previous release after the update has run.** A multi-server or rolling deploy leaves the
+  previous release running against the new schema. Outside a major release, updates are additive:
+  they add tables, columns, indexes and options, and do not drop, rename, retype or make
+  restrictive (`NOT NULL`, unique key) anything the previous release reads or writes. A major
+  release may (`MIG-05`, `MIG-06`, `DEP-01`).
 
-Stage a destructive change across releases: add the new structure, backfill it, switch the code to
-it, and remove the old structure in a later release that no longer has to run beside the code that
-used it. When a change cannot work in both windows, the PR states the deploy order it needs and
-why. That statement is for whoever deploys it and does not lower the finding
-(`references/severity.md`): a violation that loses tracking data or breaks the previous release
-meets a `blocking` floor, and accepting it is the merger's decision.
+Outside a major release, stage a destructive change across releases: add the new structure,
+backfill it, switch the code to it, and remove the old structure in a later release that no longer
+has to run beside the code that used it. When a change cannot work in both windows, the PR states
+the deploy order it needs and why. That statement is for whoever deploys it and does not lower the
+finding (`references/severity.md`): a violation that loses tracking data, or that breaks the
+previous release outside a major release, meets a `blocking` floor, and accepting it is the
+merger's decision.

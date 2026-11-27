@@ -217,12 +217,15 @@ diff of its tracked copy, otherwise from the installed version and its changelog
 Each kind adds numbered questions, answered like the six above (`T02 Q7 unmet — ...`):
 
 - **Table or column:** 7. Do fresh install and upgrade produce the same schema? (`MIG-02`)
-  8. Does the code work before its update has run, and the previous release after it? (`MIG-10`)
+  8. Does code that runs while its update is pending (tracker, console, request bootstrap) work
+  without it, and, outside a major release, the previous release after it? (`MIG-10`)
 - **`log_*` dimension:** 7. What does it add per tracking request — queries, lookups, remote calls,
   locks? (`PERF-01`) 8. Is the schema change shipped as a major update? (`MIG-06`) 9. Does the
-  tracker work before the update has added the column, and the previous release after it? (`MIG-10`)
+  tracker work before the update has added the column, and, outside a major release, the previous
+  release after it? (`MIG-10`)
 - **Setting or option:** 7. Which access level can change it? (`SEC-02`) 8. Is the value validated
   on write? (`SEC-06`) 9. What value do existing installations get? (`MIG-02`)
+  10. Does code that reads it while its update is pending tolerate its absence? (`MIG-10`)
 - **Archive record:** 7. Is it invalidated when its source data changes
   (`ArchiveInvalidator::markArchivesAsInvalidated()`)? (`PERF-05`) 8. Is it correct for segments
   and every period type, ranges included? (`COR-01`) 9. Is it purged with outdated and invalidated
