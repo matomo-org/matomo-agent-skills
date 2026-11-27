@@ -27,8 +27,9 @@ that copy, at base and head, is evidence for what the update changed (step 6), n
 The same holds for Matomo core when reviewing a plugin repository: the Matomo checkout the plugin
 sits in (its repository root is `<core>/plugins/<Name>`), or a core checkout the caller names, is
 evidence for core behaviour, never reviewed. An answer or finding that rests on it names the core
-ref or SHA it read, since `plugin.json` gives a range of Matomo versions. With no core checkout, a
-claim about core carries an `Unconfirmed:` sentence.
+ref or SHA it read, since `plugin.json` gives a range of Matomo versions. With no core checkout, or
+one whose `core/Version.php` version is outside the plugin's `require.matomo` range, a claim about
+core carries an `Unconfirmed:` sentence.
 
 ## 1. Pin the target
 
