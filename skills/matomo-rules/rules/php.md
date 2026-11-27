@@ -48,11 +48,10 @@ Check: `git diff --name-only <range> | grep -E 'phpstan-baseline\.neon$'`
 ### PHP-05 · Native types first
 `quality` `minor`
 
-New and changed signatures use native parameter, return and property types as far as `php_min`
-allows. PHPDoc types only where native types cannot express the contract (see `DOC-06`). Exceptions: an override
-or a redeclared property keeps exactly the parent's native types, and narrower types go into PHPDoc;
-outside a major release, do not add a return or property type to an `@api` member plugins may override
-or redeclare (`DEP-02`).
+New and changed signatures use native parameter, return and property types as far as `php_min` allows.
+PHPDoc types only where native types cannot express the contract (see `DOC-06`). Exceptions: an
+override or a redeclared property keeps exactly the parent's native types, and narrower types go into
+PHPDoc; on an `@api` member plugins may override or redeclare, `DEP-02` decides.
 
 ### PHP-06 · Modern request access in new code
 `quality` `minor`
