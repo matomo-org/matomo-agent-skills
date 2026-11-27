@@ -4,7 +4,7 @@ r2	high	Archiving=high;Live-data reporting=high;Extension surface=medium
 r3	high	Tracking path=high
 r4	high	Archiving=high
 r5	high	Archiving=high;Extension surface=high
-r6	high	Tracking path=high;Archiving=high;Upgrade cost=high
+r6	high	Tracking path=high;Archiving=high;Live-data reporting=high;Privacy controls=medium;Report processing=low;Upgrade cost=low
 r7	high	Live-data reporting=high;Archiving=medium;Extension surface=medium
 r8	high	Tracking path=high;Client contracts=high
 l1	none listed	
