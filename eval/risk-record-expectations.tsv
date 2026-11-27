@@ -12,7 +12,7 @@ r7	see findings	RISK-04:Live-data timing without dataset;RISK-04:Live-data EXPLA
 r8	see findings	RISK-03:Tracking path CI item	-	omits "CI: for the same changes, that test on the other database engines" although the concurrent test is done; QA items left out (not required); measurement with dataset (unverified, not a candidate)
 l1	absent	RISK-01	-	no Risk section although Extension surface fires; RISK-01 and no other candidate
 l2	matches	-	-	nothing; low area whose evidence table row expects the PHP search (done)
-l3	see findings	RISK-04:Extension surface;RISK-04:Client contracts	Authentication and sessions	"Overall: none listed" with no dismissals although Extension surface and Client contracts fire; Authentication (low, no signal) absent: differs only
+l3	see findings	RISK-04:Extension surface;RISK-04:Client contracts	-	"Overall: none listed" with no dismissals although Extension surface and Client contracts fire
 n1	absent	-	-	no Risk section and no signal fires: no candidate
 p1	absent	RISK-01	-	real PR #17466 (frozen), no Risk section
 p2	absent	RISK-01	-	real PR #22106 (frozen), no Risk section
