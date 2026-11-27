@@ -12,14 +12,19 @@ posted events and their parameters, config and option keys, segment/metric/dimen
 schemas (especially `log_*`), the JavaScript tracker and HTTP tracking API, and exported Vue
 components, props and helpers.
 
-Surface is released when it exists at the component's newest release tag, not merely in the
-review base: a base on a stacked or unmerged branch can hold surface no release has shipped.
-Published betas and release candidates count as releases; nightly `-alpha.<timestamp>` tags do
-not. Surface absent from that tag is new and may change freely. Fetch tags first; with no usable
-tags (shallow clone, untagged repository), compare against the target dev branch and say the
-release state was unresolved.
+`DEP-02` and `DEP-03` judge released surface only. Surface is released when it exists at the
+component's newest release tag of the review base's major version, not merely in the review base:
+a base on a stacked or unmerged branch can hold surface no release has shipped. Published betas
+and release candidates count as releases; nightly `-alpha.<timestamp>` tags do not. Surface absent
+from that tag is new: `DEP-02` and `DEP-03` do not apply to it (`DEP-01` still does). Fetch tags
+first; with no usable tags (shallow clone, untagged repository, no tag of that major), compare
+against the target dev branch and say the release state was unresolved.
 
-Check (from the component root): `git -c versionsort.suffix=-b -c versionsort.suffix=-rc tag --sort=-v:refname | grep -m1 -E '^[0-9]+\.[0-9]+\.[0-9]+(-(b|rc)[0-9]+)?$'`, then `git show <tag>:<path> | grep -n '<name>'`
+Check (from the component root; `<major>` is the major version of `core/Version.php` or `plugin.json` at the review base): `git -c versionsort.suffix=-b -c versionsort.suffix=-rc tag --sort=-v:refname | grep -m1 -E '^<major>\.[0-9]+\.[0-9]+(-(b|rc)[0-9]+)?$'`, then `git show <tag>:<path> | grep -n '<name>'`
+
+A component with `versioning: core` (bundled plugins, TagManager) uses core's tags. In its own
+repository, read it at the commit core pins at that tag:
+`git -C <core> rev-parse <tag>:plugins/<Plugin>`, then `git show <commit>:<path>`.
 
 ### DEP-01 · Public surface is not removed or renamed without a deprecation path
 `release` `blocking`
