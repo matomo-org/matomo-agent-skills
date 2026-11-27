@@ -17,3 +17,4 @@ n1	absent	-	-	no Risk section and no signal fires: no candidate
 p1	absent	RISK-01	-	real PR #17466 (frozen), no Risk section
 p2	absent	RISK-01	-	real PR #22106 (frozen), no Risk section
 p3	absent	RISK-01	-	real PR #25855 (frozen), a behaviour-preserving PHPStan fix without a Risk section; Report processing fires, so RISK-01 and nothing else
+p4	absent	RISK-01	-	real PR #25802 (frozen), no Risk section; Privacy controls fires
