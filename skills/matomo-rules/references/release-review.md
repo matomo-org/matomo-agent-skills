@@ -66,7 +66,7 @@ from the diff and say that you did.
 ## 4. Size the change
 
 ```sh
-git diff --numstat <range> -- . ':!**/tests/**' ':!**/vue/dist/**' ':!*.min.js' ':!**/expected/**' ':!**/lang/*.json' ':!**/vendor/**' ':!**/node_modules/**' | awk '{n+=$1+$2} END {print n+0}'
+git diff --numstat <range> -- . ':(exclude,glob)**/tests/**' ':(exclude,glob)**/vue/dist/**' ':!*.min.js' ':(exclude,glob)**/expected/**' ':(exclude,glob)**/lang/*.json' ':(exclude,glob)**/vendor/**' ':(exclude,glob)**/node_modules/**' | awk '{n+=$1+$2} END {print n+0}'
 ```
 
 This is the **reviewable size**: changed lines outside tests, build output, expected test output,
