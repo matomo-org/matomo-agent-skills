@@ -19,6 +19,10 @@ Per `matomo-rules/references/review-target.md`: explicit range or PR first, else
 against its resolved dev branch. Review the working tree instead only when the user asks for it
 (then use `git diff HEAD` plus untracked files, and `resolve_profile.py --worktree`).
 
+If the profile resolver reports `out_of_scope` (exit `3`), the repository is neither Matomo core nor
+a plugin: do not review it. Write only the heading with `Not applicable` and the Target line with
+the resolver's reason.
+
 ## Pass 1 — Release (the CI procedure, all findings)
 
 Run `matomo-rules/references/release-review.md` in full with `release`-tier rules, including its
@@ -68,7 +72,7 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 ## Output
 
 ```markdown
-## Matomo dev review: <Ready | Ready after minor fixes | Changes required>
+## Matomo dev review: <Ready | Ready after minor fixes | Changes required | Not applicable>
 
 **Target:** `<base-sha7>...<head-sha7>` (<n> commits) · <components with php/matomo envelope and variants>
 **Intent:** <one line, and whether it was stated or inferred>
@@ -92,7 +96,8 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 - Not verified: <what could not be assessed and why, or none>
 ```
 
-- Verdict: `Changes required` if any blocking finding, or any major finding in any section that
+- Verdict: `Not applicable` if the resolver reported `out_of_scope` (see Target); otherwise
+  `Changes required` if any blocking finding, or any major finding in any section that
   is not annotated as accepted (`accepted in <source>`); `Ready after minor fixes` if only minors
   and accepted majors remain, or when there is any `Open` answer; `Ready` otherwise. An acceptance never changes a finding's severity
   and never applies to a blocking one: it stays listed so the person merging decides knowingly.
