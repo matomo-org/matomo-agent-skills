@@ -103,7 +103,8 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
   and never applies to a blocking one: it stays listed so the person merging decides knowingly.
 - A finding whose `Unconfirmed:` fact or "if" condition is the defect itself (the defect exists
   only if that fact holds) is capped at `major`, and its fact goes on the `Open` line. The cap is
-  this skill's only: `matomo-ci-review` keeps such a finding `blocking`.
+  this skill's only: `matomo-ci-review` keeps such a finding `blocking`, so a capped finding is
+  never annotated as accepted.
 - Omit empty sections; say `No findings.` under Release when it is empty.
 - Findings are specific: file and line (every `path:line`, also inside the text, is the full
   repository-relative path and a line of the file at head), the rule, the concrete consequence, the smallest fix. Group
