@@ -188,10 +188,11 @@ goals, segments, options) or config files.
 
 | Level | When | Expected tests and evidence |
 | --- | --- | --- |
-| low | Adds columns at the end of a `log_*` table and changes nothing else in it (no `AFTER`, no index): MySQL 8.0 and MariaDB 10.6 add them instantly, without copying the table | State it, with the statement |
+| low | Creates a table, with the keys and indexes the same update adds to it | State it, with the statement |
+| low | Adds columns at the end of an existing `log_*` table and changes nothing else in it (no `AFTER`, no index): MySQL 8.0 and MariaDB 10.6 add them instantly, without copying the table | State it, with the statement |
 | medium | `ALTER` or rewrite of archive tables or of other core or plugin tables that grow with traffic | Runtime estimated from realistic table sizes (row count × measured rate); whether the web updater could time out; if it could, the update is marked with `isMajorUpdate()` |
 | medium | Invalidation limited to the current month | The Archiving invalidation evidence for the update |
-| high | Changes an existing `log_*` column (type, length, charset, collation or nullability; `MIG-06`); drops a `log_*` column; adds an index to a `log_*` table; adds a `log_*` column at another position than the end; rewrites `log_*` rows | QA: runtime measured on a large dataset; locking behaviour (online or blocking DDL) |
+| high | Changes an existing `log_*` column (type, length, charset, collation or nullability; `MIG-06`); drops a `log_*` column; adds an index to an existing `log_*` table; adds a `log_*` column at another position than the end; rewrites `log_*` rows | QA: runtime measured on a large dataset; locking behaviour (online or blocking DDL) |
 | high | Invalidation reaching beyond the current month, for any number of plugins or sites, that the `MIG-05` pre-check confirms is needed | The Archiving invalidation evidence for the update |
 
 ### Extension surface
