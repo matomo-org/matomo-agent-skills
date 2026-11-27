@@ -38,8 +38,9 @@ proves it. If that is impractical, the PR says why.
 ### TEST-04 · Tests are deterministic
 `quality` `major`
 
-No dependency on test order, the current date/time (use fixed dates or mocks), auto-increment ids or
-unstable row order. UI tests wait for explicit conditions, never fixed sleeps.
+No dependency on test order, the current date/time (use fixed dates or mocks), auto-increment ids,
+unstable row order or a live remote service (mock it; a test comparing the mock with the service skips
+when it is unreachable). UI tests wait for explicit conditions, never fixed sleeps.
 
 ### TEST-05 · Tests assert behaviour, not implementation
 `quality` `minor`
@@ -53,9 +54,3 @@ or snapshot large structures when a focused assertion proves the point.
 Reuse fixtures in `tests/PHPUnit/Fixtures/` and the plugin's `tests/Fixtures/` before adding one. New
 fixtures are self-contained, clean up after themselves, and create visits through the tracking API or fixture helpers rather
 than direct inserts where practical.
-
-### TEST-07 · Tests do not depend on external services
-`quality` `major`
-
-Tests mock remote services. A test comparing a mock with the live service may exist, but it skips
-when the service is unreachable and fails only when the responses differ.
