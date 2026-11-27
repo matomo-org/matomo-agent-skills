@@ -67,12 +67,12 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 - `DEV-08` — compare the PR's "Inventory" section, if any, with the inventories pass 1 derived.
   Every row it claims `met` that pass 1 found `unmet` is a `DEV-08` finding next to the pass 1
   finding for the defect. Rows pass 1 found that the section omits are listed in the same finding.
-- `RISK-*` — run the risk pass (`matomo-rules/references/risk-pass.md`) once pass 1's inventory
-  passes have returned, with the PR or hand-back as its record. Copy its `Overall`, area and
-  `differs` lines into the `Risk` block unchanged and its `unverified` lines into "Not verified";
-  score its candidates under Guardrails. Claims and gaps in the Risk section are reported only
-  under `RISK-*`, never again under `DEV-07` or `DEV-08`. A postponed item is not an acceptance: it
-  never annotates or lowers a finding. Risk never changes a pass 1 severity.
+- `RISK-*` — run the risk pass (`matomo-rules/references/risk-pass.md`) once pass 1's inventory passes
+  have returned, with the PR or hand-back as its record. Copy its `Overall`, area and `differs` lines
+  into the `Risk` block unchanged and its `unverified` lines into "Not verified"; report its
+  candidates under Guardrails at their rule's severity. Claims and gaps in the Risk section are
+  reported only under `RISK-*`, never again under `DEV-07` or `DEV-08`. A postponed item is not an
+  acceptance: it never annotates or lowers a finding. Risk never changes a pass 1 severity.
 
 ## Output
 
