@@ -230,18 +230,46 @@ def plugin_metadata(plugin_root):
     return data.get("name"), data.get("require") or {}, version
 
 
-def plugin_versioning(plugin_root, class_name, version):
-    """`own` when the plugin carries its own version, else `core`: it is released with core.
+def core_plugins(core_root):
+    """Plugins core ships as its own: `[Plugins]` in `config/global.ini.php` and the plugins bundled
+    but disabled by default in `core/Application/Kernel/PluginList.php`."""
+    names = set()
+    ini = os.path.join(core_root, "config", "global.ini.php")
+    if os.path.isfile(ini):
+        section = re.search(r"^\[Plugins\]$(.*?)(?=^\[|\Z)", read(ini), re.M | re.S)
+        names.update(re.findall(r"^Plugins\[\]\s*=\s*(\w+)", section.group(1) if section else "",
+                                re.M))
+    plugin_list = os.path.join(core_root, "core", "Application", "Kernel", "PluginList.php")
+    if os.path.isfile(plugin_list):
+        listed = re.search(r"\$corePluginsDisabledByDefault\s*=\s*(?:array\(|\[)(.*?)[)\]]\s*;",
+                           read(plugin_list), re.S)
+        names.update(re.findall(r"['\"](\w+)['\"]", listed.group(1) if listed else ""))
+    return names
 
-    The version is `plugin.json` `version`, or `getInformation()['version']` in a legacy plugin
-    class. A plugin in its own repository without one (TagManager) follows core versioning.
+
+def plugin_versioning(plugin_root, class_name, version, core_root=None):
+    """`own` when the plugin carries its own version, `core` when it has none and core lists it as
+    its own (TagManager): it is released with core. None when neither can be shown, such as an
+    uninitialised submodule, a third-party plugin without a version, or no core checkout.
+
+    The version is `plugin.json` `version`, or the `'version'` key `getInformation()` returns in a
+    legacy plugin class.
     """
     if version:
         return "own"
     class_file = os.path.join(plugin_root, f"{class_name}.php")
-    if os.path.isfile(class_file) and re.search(r"""['"]version['"]\s*=>""", read(class_file)):
-        return "own"
-    return "core"
+    if os.path.isfile(class_file):
+        body = re.search(r"function\s+getInformation\s*\(.*?(?=\bfunction\s|\Z)", read(class_file),
+                         re.S)
+        if body and re.search(r"""['"]version['"]\s*=>""", body.group(0)):
+            return "own"
+    if not os.path.isfile(os.path.join(plugin_root, "plugin.json")):
+        return None
+    if core_root is None:  # a plugin repository checked out as `<core>/plugins/<Name>`
+        core_root = os.path.dirname(os.path.dirname(os.path.abspath(plugin_root)))
+    if is_core_checkout(core_root) and class_name in core_plugins(core_root):
+        return "core"
+    return None
 
 
 def agents_profile(component_root):
@@ -436,7 +464,7 @@ def build_components(root, paths):
                 if kind == "plugin-bundled":
                     versioning = "core"
                 elif kind == "plugin-separate":
-                    versioning = plugin_versioning(abs_root, name, version)
+                    versioning = plugin_versioning(abs_root, name, version, root)
                 component(name, name=meta_name or name, kind=kind, root=f"plugins/{name}",
                           abs_root=abs_root, versioning=versioning, php_min=php_min,
                           matomo_min=matomo_min)

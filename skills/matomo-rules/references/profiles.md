@@ -41,8 +41,11 @@ without reviewing it against core rules.
 
 `versioning` says whose version a release bumps: `own` when the plugin carries its own version
 (`plugin.json` `version`, or `getInformation()['version']` in a legacy plugin class), `core` for
-core, bundled plugins and a plugin in its own repository without one (TagManager), and `null` for
-`plugin-deleted`. `DOC-05` and the `MIG-*` version marker follow it, not `kind`.
+core, bundled plugins and a plugin in its own repository without one that core lists as its own
+(TagManager), and `null` for `plugin-deleted` and when neither can be shown (uninitialised
+submodule, third-party plugin without a version, no core checkout around a plugin repository): say
+then that the versioning was unresolved. `DOC-05` and the `MIG-*` version marker follow it, not
+`kind`.
 
 The resolver needs only Python 3 and works both in a full Matomo checkout and in a standalone plugin
 repository (root contains `plugin.json` and no `core/Version.php`).
