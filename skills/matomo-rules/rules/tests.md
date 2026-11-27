@@ -10,9 +10,9 @@ Tests live in `tests/PHPUnit/{Unit,Integration,System}`, `tests/UI` (core) and
 `plugins/<Plugin>/tests/{Unit,Integration,System,UI,Fixtures}`; Vue component specs sit next to the
 source as `*.spec.ts`. Commands are in `references/tooling.md`.
 
-These rules apply only where the component has a test harness for that kind of file (PHP, JS/Vue,
-templates, updates). Build, CI and release scripts without one get no `TEST-*` finding; an
-unstated gap there is `DEV-07`.
+These rules apply to PHP, JS/Vue, templates and updates of every component: core's PHPUnit, UI and
+Jest harness runs any plugin's tests, also for a plugin that has no `tests/` directory yet. Only
+build, CI and release scripts get no `TEST-*` finding; an unstated gap there is `DEV-07`.
 
 ### TEST-01 · Changed expected output is an intended behaviour change
 `release` `major`
