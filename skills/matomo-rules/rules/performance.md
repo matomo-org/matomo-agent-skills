@@ -55,20 +55,14 @@ Cache repeated work with `Piwik\Cache` (`getTransientCache()` per request, `getL
 requests, `getEagerCache()` for data needed on most requests) instead of unbounded static arrays, and
 invalidate what you cache when the underlying data changes.
 
-### PERF-07 · Remote calls are sparing and time-limited
+### PERF-07 · Remote calls are sparing, time-limited and fail softly
 `release` `major`
 
 Remote calls are made only when needed and cached where possible, failures included. Each has an
 explicit timeout: short where the response works without the result, longer only for an operation the
-user started and waits for. None is made while a lock is held. On the tracking path `PERF-01` forbids
-them.
+user started and waits for. None is made while a lock is held. When the service fails, is slow or
+returns malformed data, optional content and background work fall back: no failed task, no non-zero
+`core:archive` exit code (catching `\Exception` around a `Piwik\Http` call and logging it satisfies
+`PHP-03`). On the tracking path `PERF-01` forbids them.
 
 Check: `git diff <range> -- '*.php' | grep -nE '^\+.*Http::(sendHttpRequest|sendHttpRequestBy|fetchRemoteFile|downloadChunk)|^\+.*curl_init'`
-
-### PERF-08 · Failing remote services do not break the caller
-`release` `major`
-
-When a remote service fails, is slow or returns malformed data, optional content and background work
-fall back: no failed task, no non-zero `core:archive` exit code. An operation the user started shows a
-translated message. Catching `\Exception` around a `Piwik\Http` call for this, with the failure
-logged, satisfies `PHP-03`.
