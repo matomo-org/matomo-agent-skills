@@ -37,3 +37,4 @@ l3	risk	risk	0d796aaad122b7add2216521d309bd0c5d4bbc6b^	0d796aaad122b7add2216521d
 n1	risk	risk	f39f90aadf30f3c11bf9469ac9859a74c3c9a7dd^	f39f90aadf30f3c11bf9469ac9859a74c3c9a7dd	any	-	Vue plugin loader timeout in seconds; no risk signal fires (no-signal control).
 p1	risk	risk	836d9e70b84a03940dca34e221eeaae8a4a3733b	694d042589946cd68c8ccf523eef913f99d50e68	any	-	PR #17466 (frozen): goals triggered after a number of page views.
 p2	risk	risk	3b19364aa4afa4404fbc1567ba10ccc44707d395	7a990fbbf7377adedaa1492564f0eaaea0d470b9	any	-	PR #22106 (frozen): drop the special collation of three DevicesDetection log_visit columns.
+p3	risk	risk	ba16474bc57b67f3257007be5c739024ca1e9ade	fabf734de6934ee92101961826965d7ebe2e41bb	any	-	PR #25855 (frozen): PHPStan fix in LabelFilter, same results (no-op control); Report processing signal fires.
