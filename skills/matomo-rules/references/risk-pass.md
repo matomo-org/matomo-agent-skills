@@ -57,8 +57,8 @@ Candidates:
   `<status>` is `done` or `postponed` as the record says, `missing` when it says neither; without a
   record it is left out. `missing` alone is not a finding.
 - `differs`, `unverified` and `Candidates` need a record; lines with nothing to say are left out
-  (`Candidates: none`). `PR Risk section` is `no PR or hand-back` without a record, `absent` for a
-  record without the section, `see findings` with any candidate, else `matches`.
+  (`Candidates: none`). `PR Risk section` is the first that applies: `no PR or hand-back` without a
+  record, `absent` for a record without the section, `see findings` with any candidate, `matches`.
 - Candidates, one per area or item (a signal fires when `fires` is true, or `"check"` with a
   free-form row):
   - no Risk section although a signal fires: `RISK-01`, and no other candidate;
