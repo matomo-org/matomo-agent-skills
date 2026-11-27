@@ -49,7 +49,7 @@ PATTERNS = [
      r'addEventListener\(.message'),
     ('inputs', 'workflow-expression',
      ['.github/workflows/*.yml', '.github/workflows/*.yaml', '*/.github/workflows/*.yml', '*/.github/workflows/*.yaml'],
-     r'\$\{\{\s*(github\.event\.|secrets\.)'),
+     r'\$\{\{[^}]*\b(github\.(event|head_ref|ref_name)\b|inputs\.|secrets\.)'),
 
     ('sinks', 'raw-html', ['*.twig', '*.vue', '*.ts', '*.js'], r'\|raw\b|v-html|\.html\(|innerHTML'),
     ('sinks', 'sql', ['*.php'], r'(Db::|->)(query|exec|fetch[A-Za-z]*)\('),

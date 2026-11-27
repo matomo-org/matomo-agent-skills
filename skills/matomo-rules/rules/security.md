@@ -1,7 +1,7 @@
 ---
 set: security
 title: Security and privacy
-applies: ["**/*.php", "**/*.twig", "**/*.vue", "**/*.js", "**/*.ts", "config/**"]
+applies: ["**/*.php", "**/*.twig", "**/*.vue", "**/*.js", "**/*.ts", "config/**", ".github/workflows/**"]
 ---
 
 # Security and privacy

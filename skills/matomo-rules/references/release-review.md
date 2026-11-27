@@ -147,8 +147,9 @@ unavailable, apply the `PATTERNS` in `scripts/inventory.py` to the diff by hand 
 - An **input row** is one value from outside the code: a request or tracking parameter, a public API
   or controller parameter, a header, cookie or uploaded file, a third-party response, a value read
   client-side in Vue or JS (URL, hash, `postMessage`), a console argument or option, a config
-  value, or a GitHub workflow expression for event data or a secret (`${{ github.event.* }}`,
-  `${{ secrets.* }}`). A `run:` step that interpolates one is a shell sink (`SEC-08`).
+  value, or a GitHub workflow expression for event data, a ref name, a workflow input or a secret
+  (`github.event.*`, `github.head_ref`, `github.ref_name`, `inputs.*`, `secrets.*` anywhere inside
+  `${{ }}`). A `run:` step that interpolates one is a shell sink (`SEC-08`).
 - A **sink row** is one place the change sends a value that is not a literal: raw HTML, a SQL
   fragment, a redirect, a file path, a shell command, `unserialize`, a server-side fetch, a log or
   exception message. Stored content reaches the review through its sink, so second-order input is a
