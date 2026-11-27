@@ -80,3 +80,15 @@ This rule owns such a defect even when its consequence is a security or privacy 
 (`references/severity.md`) sets its severity.
 
 Check: `git diff <range> -- '*.php' ':!**/tests/**' ':!tests/**' | grep -nE '^\+.*(Config::getInstance\(\)->|->(General|Tracker|Debug|database|mail)\[|(General|Tracker)Config::getConfigValue\(|Option::get\(|(->|::)fetch(One|Row|All|Assoc)?\(|getenv\(|\$_ENV)'`
+
+### PHP-09 · User-caused errors answer with 4xx
+`release` `major`
+
+A new or changed `throw` that a request can trigger through its input, target or permissions, in an
+API method, controller action, tracking code or code they call, leaves the request as an exception
+implementing `Piwik\Http\HttpCodeException` (core's or the component's own) whose code matches the
+cause: 400 for invalid input, 404 for a missing entity, 403 for missing permission or a disabled
+feature or setting. A sibling's plain exception is no precedent (`DEV-03`); untouched throws are not
+findings. Not covered: failures no request can cause, console commands and updates.
+
+Check: `git diff <range> -- '*.php' ':!**/tests/**' ':!tests/**' ':!**/Commands/**' ':!**/Updates/**' | grep -nE '^\+.*new \\?(Exception|InvalidArgumentException|RuntimeException)\('`

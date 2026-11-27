@@ -21,8 +21,8 @@ proxy converts it) or `Request::fromRequest()->getBoolParameter()`.
 
 A plugin-defined parameter with an accepted set (mode, type, metric or column name, sort order) is
 validated against that set in the API method before it is forwarded, and an invalid value raises a
-clear parameter error. A downstream exception naming an internal class is not validation. A value
-silently defaulted instead of rejected is reported under `SEC-06`.
+clear parameter error (`PHP-09` names its class). A downstream exception naming an internal class is
+not validation. A value silently defaulted instead of rejected is reported under `SEC-06`.
 
 Exempt: Matomo's standard parameters `idSite`, `period`, `date` and `segment` forwarded unchanged to
 `Archive::build()`, `Site`, `Period\Factory` or `Segment`, as core's own API methods do. Core's

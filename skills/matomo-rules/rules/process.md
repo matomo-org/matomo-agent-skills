@@ -31,8 +31,8 @@ other hunk changes is a drive-by: report each such hunk under this rule with its
 `process` `minor`
 
 New code looks like its neighbours: same patterns, naming, helpers and structure as the file and
-plugin it lives in. When the local precedent conflicts with a `quality` rule, follow the rule for new
-code but do not rewrite the old code.
+plugin it lives in. When the local precedent conflicts with a `quality` or `release` rule, follow the
+rule for new code but do not rewrite the old code.
 
 ### DEV-04 · The requirement is testable and ambiguity is resolved
 `process` `major`
