@@ -162,7 +162,7 @@ is `high` whatever the input.
 | medium | Free-form input stored and later shown to other users; reaching formats with their own encoding (exports, email reports, XML or JSON renderers, tooltips, graphs); regex, pattern, segment or filter expressions | Tests that send a hostile value (markup, script, formula prefix, quotes, multibyte, very long) through to each output it reaches, asserting it is encoded or rejected |
 | high | Free-form input from anonymous or tracking requests reaching UI, exports or admin views; changes to raw-HTML sinks or the sanitising layer (`vueSanitize`, escaping helpers, renderers, `@unsanitized`); parsers for uploaded or imported files; free-form input reaching a server-side fetch, file path, shell command or `unserialize` | The same tests end to end, from the lowest-privilege origin to every view (a UI test asserting through the DOM that the payload is inert, each export or email renderer); size and complexity limits tested for parsers and regexes; state which outputs were covered |
 
-Test payloads stay generic (`SEC-12`).
+A fix for a private report writes its own hostile values (`SEC-12`).
 
 ### Privacy controls
 

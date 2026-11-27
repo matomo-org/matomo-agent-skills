@@ -115,6 +115,13 @@ each row it deletes belongs to one subject. Nothing re-identifies visitors unexp
 ### SEC-12 · Private vulnerability reports stay private
 `release` `blocking` `locked`
 
-When fixing a privately reported vulnerability, do not commit reporter names, report IDs, private
-links, the reported payload or report-derived exploit detail into code, comments, tests, fixtures,
-expected-output snapshots, screenshots, changelogs, public docs or commit messages. Prove the fix with minimal synthetic input.
+A fix for a privately reported vulnerability keeps reporter names, report IDs, private links, the
+report's exact payload and any description of the attack out of every committed file (snapshots and
+screenshots included), commit message and the pull request text. Its tests use hostile values written
+for them. A description of the attack is prose, comments and test names included, that tells how to
+exploit the code before the change: the steps, or the path from an entry point to an effect ("a
+crafted parameter runs as script when an admin opens the report"). Naming the kind of weakness and the
+enforced behaviour ("rejects `javascript:` URLs", "escapes the label in the tooltip") is not one, nor
+is test code. A review without the report does not guess where a value came from: in any change it
+reports only a description of the attack, and a name, ID, link or value that the change's own text
+ties to a vulnerability report. A test value by itself is never a finding.

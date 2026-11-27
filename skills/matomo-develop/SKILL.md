@@ -157,7 +157,8 @@ Report briefly:
   disabled rules that would otherwise have applied).
 - Follow-ups you noticed but deliberately did not do.
 - Suggested PR description points: purpose, behaviour change, changelog, test notes. A security fix or
-  hardening is named as such, by the kind of weakness it closes; the description, commit message and
-  tests never carry an exploiting payload or a description of the attack or chain (`SEC-12`).
+  hardening is named as such, by the kind of weakness it closes; nothing in the change, commit message
+  or description carries a report's payload, its identifiers or a description of the attack (`SEC-12`).
+  With a report in the session, compare them with it before handing back.
 
 For a review of the result before pushing, use `matomo-dev-review`.
