@@ -52,6 +52,12 @@ you will use ("`Piwik::checkUserHasWriteAccess($idSite)`", "rejected with an exc
 parameter", "reached by `PrivacyManager.deleteDataSubjects`"). A question you cannot answer from
 precedent is an ambiguity under `DEV-04`: settle it before the first edit.
 
+Every plan also classifies the change's risk (`RISK-01`): run the risk pass
+(`matomo-rules/references/risk-pass.md`) with the planned paths, the plan and `record: none`, and take
+its area lines into the plan, each expected item marked "now" or "postpone: <reason>". When any area
+is `high`, show the user the areas, the planned tests and evidence, and what you propose to postpone,
+and wait for confirmation (`RISK-02`): that is an open question, so the plan record waits for it too.
+
 ### Plan record
 
 When the plan is complete and no user question is open, end it with the line
@@ -68,11 +74,16 @@ the marker cannot be presented (`hooks/README.md`). The record is per session wh
 exposes one (`CLAUDE_CODE_SESSION_ID`), so parallel sessions on one branch keep separate plans. It
 lives outside the checkout, so it never reaches a diff.
 
+In plan mode, the plan you present with `ExitPlanMode` is the `RISK-02` question: put the high-risk
+areas, the planned tests and evidence and what you propose to postpone at its top, and end it with the
+marker — approving the plan answers the question. Write the record only after the approval.
+
 ## 3. Implement
 
 - Match the surrounding code (`DEV-03`); use the plugin's variant where the profile selects one.
 - Reuse existing helpers and components (`ARCH-04`, `VUE-07`) before writing new ones.
 - Add or update the test that proves the change (`TEST-02`, `TEST-03`) — lightest level that works.
+- Write the extra tests the plan marked "now" (`RISK-03`).
 - Add public-facing docs the change requires (`DOC-01..05`): developer changelog, API/event
   docblocks, plugin changelog/version, user docs.
 - Do not touch unrelated working-tree changes. Do not commit or push unless asked.
@@ -87,7 +98,7 @@ lighter one.
    Include untracked files you created.
 2. Re-run the resolver with `--worktree` so newly touched files pick up their rule sets.
 3. Run `matomo-rules/references/release-review.md` steps 4–9 on the working tree, with all tiers:
-   the mechanical checks, all three inventories with every question answered per row from the code
+   the mechanical checks, all four inventories with every question answered per row from the code
    (not from the plan), the five questions, verification and scoring. A row the plan did not list,
    or an answer that differs from the plan, is fixed or re-planned, not carried forward. `<range>` is `HEAD` (working tree against the last commit)
    or `<base>` when the change spans commits. Section 0 does not exclude the untracked files the
@@ -95,7 +106,13 @@ lighter one.
    `python3 <this-skill-dir>/../matomo-rules/scripts/inventory.py --root <root> --base <range-base>`
    (no `--head`: it reads the working tree; `git add -N` new files first so the diff shows them).
 4. Then the `matomo-dev-review` pass 2 (engineering quality) and pass 3 (guardrails) questions on
-   the same diff.
+   the same diff, except the rules that judge the record of what was done (`DEV-05`..`DEV-08`,
+   `RISK-03`, `RISK-04`); step 6 checks those. When steps 3 and 4 otherwise find nothing, run the risk
+   pass on the diff with the step 3 inventory and `record: none`, unless only test files changed since
+   the last one. An area that is new or higher than in the plan or the previous pass is a finding of
+   this pass: its expected tests and evidence are added, its "now" tests written and reviewed in a
+   further pass. An area newly at `high` goes back to the user (`RISK-02`): delete the plan record,
+   ask, and write it again once they confirm.
 5. Fix every finding the change can fix within its scope, at any severity. Ask the user before a fix
    that is risky, broad, outside the task, or conflicts with what they asked for.
 6. Repeat from step 1 until a full pass finds nothing. Remove anything that crept in beyond the
@@ -108,16 +125,24 @@ Run from the Matomo checkout root, one command at a time (`references/tooling.md
 
 1. PHP touched → `phpcbf`, `phpcs`, PHPStan on the touched paths, using the plugin's `phpcs.xml` /
    `phpstan.neon` when present. Fix findings in touched code; no new baseline entries (`PHP-04`).
-2. Vue touched → `vue:build <Plugin>` for each touched plugin (lints too); commit the dist with the
-   source (`VUE-02`). Polyfills touched → `vue:build-polyfill`.
+2. Vue touched → `vue:build <Plugin>` for each touched plugin (lints too); keep the rebuilt dist with the
+   source change (`VUE-02`). Polyfills touched → `vue:build-polyfill`.
 3. Tests → the new/changed tests first, then the narrowest suite that covers the changed behaviour.
    PHP suites, UI and Vue specs are separate commands, run serially.
 4. Update files → `core:update` preview on the dev instance when practical.
+5. Risk → the local tests and evidence the plan marked "now" (`RISK-03`): the extra tests run like any
+   other; EXPLAIN output and measurements are recorded with dataset and environment.
+   CI items are postponed with "runs on CI", release QA items are noted. Something that turns out
+   impractical is postponed with its reason, not dropped.
 
 If the environment is unavailable (no DDEV, services down), say which checks could not run and why;
 do not claim they passed.
 
 ## 6. Hand back
+
+Before handing back, check `DEV-05`..`DEV-08` against what you are about to report, the way
+`matomo-dev-review` pass 3 would, and `RISK-03` and `RISK-04` against the last risk pass's lines,
+without a further risk pass: fix the gap, or state it.
 
 Report briefly:
 
@@ -126,12 +151,20 @@ Report briefly:
 - Self-review result: `clean`, or each remaining finding with its rule ID and why it was not
   fixed.
 - Inventory: each row with its answers and file:line evidence, one line per row, e.g.
-  `input idSite (API.php:42) — authority met API.php:45 · out-of-set met Site.php:120 · bound n/a (int) · sinks: SQL row 2`.
+  `I01 idSite (plugins/Foo/API.php:42) — authority met plugins/Foo/API.php:45 · out-of-set met core/Site.php:120 · bound n/a (int) · sinks: S02`.
   Offer it as an "Inventory" section for the PR description. Every answer in it must be true
   (`DEV-08`): reviews re-derive it.
+- Risk: the "Risk" section for the PR description in the form of
+  `matomo-rules/references/risk-pass.md`, always, with `Overall: none listed` when no area is listed:
+  the last risk pass's area lines, with each item done (with its result) or postponed (with its
+  reason). It must be true (`RISK-04`). Gather evidence with the "Risk evidence" commands in
+  `matomo-rules/references/tooling.md`.
 - Profile specifics that shaped the change (e.g. "plugin supports PHP 7.2.5, so no enums";
   disabled rules that would otherwise have applied).
 - Follow-ups you noticed but deliberately did not do.
-- Suggested PR description points: purpose, behaviour change, changelog, test notes.
+- Suggested PR description points: purpose, behaviour change, changelog, test notes. A security fix or
+  hardening is named as such, by the kind of weakness it closes; nothing in the change, commit message
+  or description carries a report's payload, its identifiers or a description of the attack (`SEC-12`).
+  With a report in the session, compare them with it before handing back.
 
 For a review of the result before pushing, use `matomo-dev-review`.

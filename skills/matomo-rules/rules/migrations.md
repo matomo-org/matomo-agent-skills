@@ -108,3 +108,12 @@ the deploy order it needs and why. That statement is for whoever deploys it and 
 finding (`references/severity.md`): a violation that loses tracking data, or that breaks the
 previous release outside a major release, meets a `blocking` floor, and accepting it is the
 merger's decision.
+
+### MIG-11 · `log_*` columns are sized to what they hold
+`release` `major`
+
+A column added to or changed in a `log_*` table uses the smallest type that fits the values it really
+holds: the smallest integer type for the range, `VARCHAR` with a length derived from the real maximum,
+`TEXT` or `BLOB` only when values can exceed that, `NULL` instead of a filler default where the value
+is often absent. Every byte is multiplied by billions of rows on large instances, and the row size
+counts against MySQL's limit.

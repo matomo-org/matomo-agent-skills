@@ -32,9 +32,9 @@ so the same omission garbles the value instead of executing it.
 ### TWIG-03 · Use Matomo's Twig helpers
 `release` `minor`
 
-Use `rawSafeDecoded` for values stored HTML-encoded, `safelink` for data-derived links,
+Use `rawSafeDecoded` for values stored HTML-encoded,
 `externallink(url)` for controlled external documentation links and `trackmatomolink` for
-matomo.org links, instead of hand-built anchors.
+matomo.org links, instead of hand-built anchors. `safelink` for data-derived URLs is `TWIG-02`.
 
 ### TWIG-04 · Forms and links that change state carry the nonce
 `release` `major` `locked`

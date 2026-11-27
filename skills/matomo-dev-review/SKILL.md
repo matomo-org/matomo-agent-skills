@@ -32,8 +32,8 @@ to *annotate* findings ("accepted in <source>"), never to lower or drop them.
 
 ## Pass 2 — Engineering quality
 
-Apply the `quality`-tier rules of the resolved profile to the changed lines, and read the change
-for:
+Apply the `quality`-tier rules of the resolved profile to the changed lines, running their `Check:`
+lines as `release-review.md` step 5 does, and read the change for:
 
 - **Idiom and precedent** — does it look like the code around it and use the existing helpers,
   components and patterns (`DEV-03`, `ARCH-04`, `VUE-07`)? Name the precedent it should follow.
@@ -43,6 +43,9 @@ for:
 - **Test adequacy** — is the changed behaviour covered at the right level (`TEST-03`), are the
   tests deterministic and meaningful (`TEST-04`, `TEST-05`)? A missing test for a behaviour change
   is a finding here, not in pass 1.
+  Before reporting a missing or wrong test, search the existing tests for the case (by the method,
+  endpoint or behaviour) and confirm the real types of the values involved; a gap a test already
+  covers is not a finding.
 - **Code docs** — docblock form and types, internal docblocks and comments (`DOC-06`..`DOC-09`).
 
 Quality findings are `major` or `minor` unless they meet a severity floor, in which case they belong
@@ -54,7 +57,9 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 
 - `DEV-01`/`DEV-02` — map each hunk to the stated purpose. Unrelated hunks, refactors, renames,
   reformatting, submodule bumps and stray files are findings; list them so they can be split out.
-- `DEV-04` — is the intent stated and testable? Unresolved user-visible ambiguity is a finding.
+- `DEV-04` — is the intent stated and testable? Unresolved user-visible ambiguity is a finding; how a
+  security fix is described is guidance for writing it (`matomo-develop` step 6), not a finding,
+  except what `SEC-12` forbids.
 - `DEV-05`/`DEV-06`/`TEST-02` — tests added for a fix or behaviour change; PR/commit notes on what
   was run. If a PR exists, `gh pr checks <n>` shows the CI state; report failing required checks.
   If the user wants direct verification and a DDEV environment is available, offer to run the
@@ -68,6 +73,12 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 - `DEV-08` — compare the PR's "Inventory" section, if any, with the inventories pass 1 derived.
   Every row it claims `met` that pass 1 found `unmet` is a `DEV-08` finding next to the pass 1
   finding for the defect. Rows pass 1 found that the section omits are listed in the same finding.
+- `RISK-*` — run the risk pass (`matomo-rules/references/risk-pass.md`) once pass 1's inventory passes
+  have returned, with the PR or hand-back as its record. Copy its `Overall`, area and `differs` lines
+  into the `Risk` block unchanged and its `unverified` lines into "Not verified"; report its
+  candidates under Guardrails at their rule's severity. Claims and gaps in the Risk section are
+  reported only under `RISK-*`, never again under `DEV-07` or `DEV-08`. A postponed item is not an
+  acceptance: it never annotates or lowers a finding. Risk never changes a pass 1 severity.
 
 ## Output
 
@@ -85,11 +96,19 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 
 ### Guardrails
 3. **major** — `DEV-02` — <hunks that do not belong, or missing evidence>
+4. **major** — `RISK-04` — <signal area neither listed nor dismissed, or a claim the diff contradicts>
+
+### Risk
+Overall: <high | medium | low | none listed> · PR Risk section: <matches | see findings | absent | no PR or hand-back>
+- <area>: <level> — <trigger> (`path:line`); <trigger> (`path:line`) — expects: <[CI: | QA: ]item> (<status>); ...
+- <area>: not listed: <reason> (`path:line` of the signal)
+- differs: <area> <theirs | absent> → <yours>: <reason>
+- differs: <area>: <trigger> not named: <reason>
 
 ### Checked
 - Rule sets: <list> · disabled by profile: <IDs with reason, or none>
 - Inventories: <n> inputs (<m> unmet) · <n> sinks (<m> unmet) · <n> stored-state rows (<m> unmet) · <n> behaviour rows (<m> unmet) · <reviewable size> lines
-- Passes: security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows>
+- Passes: security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows> · risk <sub-agent | inline: reason>
 - Verification: <n> gating candidates, <k> dropped[: `<RULE-ID>` `<path>:<line>` — dropped by `<path>:<line>`; ...]
 - Rows: <n> unmet answers, all in findings above[, dropped: <row IDs>]
 - Open: <every `open` answer line to a floor-carrying question, and the `Unconfirmed:` fact of each finding capped at major, or none>
@@ -105,10 +124,14 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
   only if that fact holds) is capped at `major`, and its fact goes on the `Open` line. The cap is
   this skill's only: `matomo-ci-review` keeps such a finding `blocking`, so a capped finding is
   never annotated as accepted.
-- Omit empty sections; say `No findings.` under Release when it is empty.
+- Copy the template's headings and line labels literally (`- Passes:`, not `- **Passes:**`).
+- Omit empty sections, except `Risk`, which is always present (`Overall: none listed` when your
+  classification lists no area); say `No findings.` under Release when it is empty. `RISK-*`
+  findings go under Guardrails.
 - Findings are specific: file and line (every `path:line`, also inside the text, is the full
-  repository-relative path and a line of the file at head), the rule, the concrete consequence, the smallest fix. Group
-  repeated instances of one issue into one finding listing the locations.
+  repository-relative path and a line of the file at head), the rule, the concrete consequence, the
+  smallest fix. Group repeated instances of one issue into one finding listing the locations: the
+  same rule and the same kind of problem is one issue, whether it occurs in one file or several.
 - Every finding cites a rule ID or `no-rule`. General behaviour defects cite `COR-*` under Release; a
   departure from the surrounding code always cites `DEV-03` (`minor`), never `no-rule`, and names
   the precedent. `no-rule` is only for a Quality

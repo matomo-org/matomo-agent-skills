@@ -16,7 +16,7 @@ Run the resolver instead of doing this by hand:
 
 ```sh
 python3 <skill-dir>/scripts/resolve_profile.py --root <matomo-or-plugin-root> --base <base-sha> --head <head-sha>
-python3 <skill-dir>/scripts/resolve_profile.py --root <root> --worktree       # uncommitted + committed vs HEAD
+python3 <skill-dir>/scripts/resolve_profile.py --root <root> --worktree       # uncommitted and untracked changes vs HEAD
 python3 <skill-dir>/scripts/resolve_profile.py --root <root> path/to/file ...  # explicit paths
 python3 <skill-dir>/scripts/resolve_profile.py ... --tiers release              # only sets with release rules
 ```

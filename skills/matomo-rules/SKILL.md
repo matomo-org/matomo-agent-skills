@@ -21,12 +21,17 @@ skill defines *what* the rules are and *which apply where*.
 - `references/profiles.md` — how a component's effective profile is built and how a plugin
   configures it in its `AGENTS.md`.
 - `references/severity.md` — severities, the blocking floors, how to write a finding.
+- `references/risk.md` — change risk: areas, levels, the tests and evidence each level expects.
+  Informal; never affects severity.
+- `references/risk-pass.md` — the sub-agent that classifies risk with `risk.md`: input, output, the
+  Risk section format.
 - `references/review-target.md` — choosing and pinning base/head.
 - `references/release-review.md` — the shared release review procedure (CI review, dev review pass 1).
 - `references/tooling.md` — ddev commands for checks, tests, builds, updates.
 - `references/api-doc-templates.md` — PHPDoc templates for public API parameters.
 - `scripts/resolve_profile.py` — changed paths → components → rule files, variants, exclusions.
-- `scripts/inventory.py` — the change's input, sink and stored-state rows with head file lines.
+- `scripts/inventory.py` — the change's input, sink, stored-state and behaviour rows with head file lines,
+  and the risk signals that fire (`references/risk.md`).
 
 ## Rule sets
 
@@ -49,6 +54,7 @@ skill defines *what* the rules are and *which apply where*.
 | `docs` | DOC | developer changelog, API/event docblocks, user docs, plugin releases, comments |
 | `repo` | REPO | conflict markers, leftovers, lockstep, submodules, generated artefacts |
 | `process` | DEV | minimal change, no drive-bys, precedent, checks and tests actually run, self-review claims true |
+| `risk` | RISK | change risk classified while planning, high risk confirmed, extra tests and evidence done or listed, Risk section true |
 
 Variants shipped: `vue: composition-api`.
 
@@ -64,6 +70,7 @@ Variants shipped: `vue: composition-api`.
      `performance`.
    - `Piwik::translate`, `translate(`, user-visible strings outside the globbed paths → `i18n`.
    - Tracking request handling or `Tracker` classes outside the globbed paths → `performance`.
+   - `Http::sendHttpRequest`, `Http::fetchRemoteFile` or `curl_` calls anywhere → `performance`.
    - Removed or renamed `public`/`protected` symbols, events, config keys → `deprecation`.
 4. If the resolver cannot run (no Python), apply core rules to every path by the `applies` globs in
    each rule file, take `php_min`/`matomo_min` from `plugin.json` `require` (or core
@@ -73,7 +80,7 @@ Variants shipped: `vue: composition-api`.
 ## Precedence
 
 Plugin `AGENTS.md` block → Matomo root `AGENTS.md` block → `plugin.json` metadata → core rules.
-`locked` rules (all of `security`, sink rules in `twig` and `vue`) always apply. When a plugin
+`locked` rules (every rule tagged `locked`: all of `security`, and the sink and nonce rules in `twig` and `vue`) always apply. When a plugin
 profile is invalid, report it and fall back to core rules for that plugin.
 
 ## Adding or changing rules

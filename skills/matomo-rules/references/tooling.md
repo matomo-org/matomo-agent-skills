@@ -76,7 +76,7 @@ Pitfalls, each a real failure mode:
 - `vue:build` is only available with development mode enabled (`development:enable`).
 - Always name the plugins; never run `vue:build` without them.
 - Lint errors fail the build: fix them and rerun the same command.
-- Commit the rebuilt `vue/dist/` together with the source (`VUE-02`).
+- Keep the rebuilt `vue/dist/` with the source change (`VUE-02`).
 
 ## Updates / migrations
 
@@ -88,6 +88,26 @@ Pitfalls, each a real failure mode:
 | Run pending updates | `ddev matomo:console core:update --yes` |
 
 If an update seems skipped, check the version marker first (`MIG-01`).
+
+## Risk evidence
+
+Evidence for `references/risk.md`. State the dataset (visits or rows, sites, period) and the
+environment with every result. Test fixtures prove behaviour, not cost: measure on a realistic data volume.
+
+| Task | Command |
+| --- | --- |
+| Generate volume fast (direct DB inserts) | `ddev matomo:console visitorgenerator:generate-visits-db --idsite=<id> --days=<n> --limit-visits=<n>` (VisitorGenerator plugin activated) |
+| Generate volume through the tracker | `ddev matomo:console visitorgenerator:generate-visits --idsite=<id> --days=<n>` |
+| EXPLAIN a query | `ddev mysql` then `EXPLAIN <query>;` (or `EXPLAIN ANALYZE`) with the real bound values |
+| Time archiving | `ddev matomo:console core:archive --force-idsites=<id> --force-periods=<day,week,month,year,range> --force-date-range=<YYYY-MM-DD,YYYY-MM-DD>`, before and after the change, after invalidating the same archives |
+| Count and time archiving queries | set `[Debug] archiving_profile = 1` and `archive_profiling_log = <absolute path>`, or `[Debug] log_sql_queries = 1` with a `file` log writer at DEBUG level |
+| Profile one request's SQL | `[Debug] enable_sql_profiler = 1` with `[log] log_writers[] = "screen"` |
+| JS tracker tests | `ddev matomo:console tests:run-js --matomo-url=<ddev https url>` (`--plugin=<Plugin>` for a plugin's tracker tests) |
+
+- Run a measurement at least twice and report the warm result; say when the first run was cold.
+- Remove the debug config again before committing anything.
+- A measurement that cannot be taken locally (data volume, MariaDB, concurrency) is postponed with
+  the reason, not approximated on fixture data.
 
 ## Misc
 

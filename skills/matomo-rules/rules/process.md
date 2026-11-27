@@ -14,20 +14,25 @@ that they were followed. `matomo-ci-review` does not apply this set.
 
 Implement the least change that meets the requirement. Every changed hunk is traceable to the task,
 a fix it requires, or a scope expansion the user approved. No speculative abstraction, options or
-configurability nobody asked for.
+configurability nobody asked for. Refactors, renames and reformatting beyond the task are `DEV-02`.
+A wrong behaviour change in a hunk traceable to the task is one finding under its correctness rule
+(`COR-*`, `PHP-08`, …), not also `DEV-01`.
 
 ### DEV-02 · No drive-by refactors
 `process` `major`
 
 Do not refactor, rename, reformat or "clean up" code the task does not need. Note such
 opportunities instead of doing them. Leave unrelated working-tree changes alone.
+When the task is itself a clean-up, its scope is the code its stated purpose names and the methods
+its other hunks change for it. A hunk that only renames, refactors or reformats code in a method no
+other hunk changes is a drive-by: report each such hunk under this rule with its location.
 
 ### DEV-03 · Match the surrounding code
 `process` `minor`
 
 New code looks like its neighbours: same patterns, naming, helpers and structure as the file and
-plugin it lives in. When the local precedent conflicts with a `quality` rule, follow the rule for new
-code but do not rewrite the old code.
+plugin it lives in. When the local precedent conflicts with a `quality` or `release` rule, follow the
+rule for new code but do not rewrite the old code.
 
 ### DEV-04 · The requirement is testable and ambiguity is resolved
 `process` `major`
@@ -60,4 +65,4 @@ the PR description.
 An inventory answer, check result or test result stated in the hand-back or PR description matches
 what the review re-derives. A claim of `met` for a question the review finds `unmet`, or a check
 reported as run that could not have produced the stated result, is a finding in addition to the
-defect itself.
+defect itself. Claims in the Risk section are `RISK-04`'s.

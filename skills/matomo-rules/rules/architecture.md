@@ -79,3 +79,38 @@ tracking context. Reports map cleanly to the data they expose and keep metadata 
 A controller action that returns JSON carries `#[\Piwik\Http\JsonResponse]`, returns the encoded
 string, and does not send the `Content-Type` header, echo or exit itself; an overriding action
 re-declares the attribute. The PHPStan rules in `tests/PHPUnit/PHPStan/rules.neon` enforce this.
+
+### ARCH-10 · Plugins use Matomo's wrappers for core libraries
+`quality` `major`
+
+A plugin not shipped with core (`ARCH-11`) uses Matomo's wrapper where one covers the library:
+`Piwik\Log\LoggerInterface` (Monolog, `psr/log`), `StaticContainer` (PHP-DI), `ConsoleCommand`
+(Symfony Console, including the input and output types it exposes), `Piwik\View` (Twig),
+`DeviceDetectorFactory`, `Piwik\Http`. Parts no wrapper covers are a risk, not a finding
+(`references/risk.md`).
+
+Check: `git diff <range> -- '*.php' ':(exclude,glob)**/tests/**' | grep -nE '^\+\s*use (Monolog|Psr\\Log|DI|Symfony\\Component\\Console|Twig|DeviceDetector)\\'`
+
+### ARCH-11 · Plugins not shipped with core use only `@api` core code
+`quality` `major`
+
+A plugin not shipped with core (`Plugin\Manager::isPluginBundledWithCore()` is false) uses only core
+code tagged `@api` and the other plugin-facing surfaces (`deprecation.md`). Core code here is
+`Piwik\` outside `Piwik\Plugins\`; another plugin's classes, bundled or not, are `ARCH-05`'s. Using
+untagged core code is a finding: tag it in core (`DOC-10`), or use another `@api` path or rebuild it
+in the plugin. Bundled plugins change together with core and may use any core code; tests may use
+core's test framework.
+
+Check: (only for a plugin not shipped with core) `git diff <range> -- '*.php' ':(exclude,glob)**/tests/**' | grep -nE '^\+(\s*use Piwik\\|.*[^A-Za-z0-9_\\]\\Piwik\\)' | grep -v 'Piwik\\Plugins\\'`
+
+### ARCH-12 · Plugins scope their composer dependencies
+`quality` `major`
+
+A plugin not shipped with core (`ARCH-11`) that ships composer dependencies scopes them with
+matomo-scoper (committed `scoper.inc.php`, classes under `Matomo\Dependencies\<Plugin>\`), so they
+cannot collide with core's, another plugin's or a host application's versions. Polyfills and other
+packages that only define guarded global functions are exempt; `require-dev` packages are not shipped.
+A package the plugin already ships unscoped is not a finding when the change only updates it; a
+package the change adds is.
+
+Check: `git diff <range> -- composer.lock | grep -nE '^[-+] {12}"name": '`

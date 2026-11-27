@@ -1,7 +1,7 @@
 ---
 set: security
 title: Security and privacy
-applies: ["**/*.php", "**/*.twig", "**/*.vue", "**/*.js", "**/*.ts", "config/**", ".github/workflows/**"]
+applies: ["**"]
 ---
 
 # Security and privacy
@@ -31,7 +31,8 @@ second parameter that selects which state gets written.
 Controller actions that change state validate the token (`$this->checkTokenInUrl()` or
 `Nonce::checkNonce()`), and the UI request that triggers them sends it through Matomo's supported
 client flow (`AjaxHelper`, form nonce field). State changes are never reachable by a plain GET link
-without a token.
+without a token. The rule is met when the token is checked before any state changes; how a token is
+discarded or renewed after a failed check is house style, not this rule.
 
 Check: `rg "checkTokenInUrl|Nonce::(getNonce|checkNonce)" plugins/<Plugin>/Controller.php`
 
@@ -61,7 +62,10 @@ Check: `git diff <range> -- '*.php' ':!**/tests/**' | grep -nE '^\+.*\$_(GET|POS
 A typed getter does not make a value safe for HTML, SQL fragments, redirects, file paths, shell
 arguments, URLs fetched server-side, or `unserialize`. Validate and encode for the destination sink.
 Treat input with extra care when `autoSanitizeInputParams` is off or a method is `@unsanitized`.
-Values outside the accepted set are rejected with an error, never silently folded into a default.
+Values outside the accepted set are rejected with an error, never silently folded into a default; any
+error that stops the value from being used (an exception, an error response) counts as rejection (its
+class is `PHP-09`). This applies to request, tracking, API and console input; config and option values
+are `PHP-08`'s and may fall back to their documented default.
 
 ### SEC-07 · Untrusted content never reaches a raw HTML sink
 `release` `blocking` `locked`
@@ -111,6 +115,13 @@ each row it deletes belongs to one subject. Nothing re-identifies visitors unexp
 ### SEC-12 · Private vulnerability reports stay private
 `release` `blocking` `locked`
 
-When fixing a privately reported vulnerability, do not commit reporter names, report IDs, private
-links, the reported payload or report-derived exploit detail into code, comments, tests, fixtures,
-expected-output snapshots, screenshots, changelogs, public docs or commit messages. Prove the fix with minimal synthetic input.
+A fix for a privately reported vulnerability keeps reporter names, report IDs, private links, the
+report's exact payload and any description of the attack out of every committed file (snapshots and
+screenshots included), commit message and the pull request text. Its tests use hostile values written
+for them. A description of the attack is prose, comments and test names included, that tells how to
+exploit the code before the change: the steps, or the path from an entry point to an effect ("a
+crafted parameter runs as script when an admin opens the report"). Naming the kind of weakness and the
+enforced behaviour ("rejects `javascript:` URLs", "escapes the label in the tooltip") is not one, nor
+is test code. A review without the report does not guess where a value came from: in any change it
+reports only a description of the attack, and a name, ID, link or value that the change's own text
+ties to a vulnerability report. A test value by itself is never a finding.

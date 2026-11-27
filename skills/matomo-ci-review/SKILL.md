@@ -22,17 +22,18 @@ is expected to have run before; do not compensate for it here.
 - The repository may be a Matomo checkout or a standalone plugin repository; the resolver handles
   both. Any other repository is out of scope: report `result=error` saying the repository is not
   Matomo core or a plugin.
-- When the caller supplies a resolved profile (the resolver's JSON output), use it instead of
-  running the resolver. Its `errors` are profile findings; its `rule_files` paths are readable.
+- When the caller supplies a resolved profile (the resolver's JSON output) whose `tiers` is
+  `["release"]`, use it instead of running the resolver; otherwise run the resolver. Its `errors` are
+  profile findings; its `rule_files` paths are readable.
 - When the caller supplies the inventory (`inventory.py` JSON output), use its rows as the step 6
   rows instead of running the script.
 
 ## Rules of engagement
 
-1. Read-only. Allowed: `git`, `rg`/`grep`, reading files, the profile resolver and the inventory
+1. Read-only. Allowed: `git`, `rg`/`grep`, `awk` (the step 4 size count), reading files, the profile resolver and the inventory
    script (unless their output was supplied), `gh pr view` / `gh pr diff`. Never run tests, builds, linters, `composer`,
    `npm` or the application.
-2. Apply `release` rules only (resolve with `--tiers release`); the `process` set is never loaded.
+2. Apply `release` rules only (resolve with `--tiers release`); the `process` and `risk` sets are never loaded.
 3. Report exactly two kinds of finding, with severity per `matomo-rules/references/severity.md`:
    - every `blocking` finding — one that meets a floor (security or privacy, data loss, directly
      broken UI/UX/API, broken installation or upgrade, severely degraded performance);
@@ -56,7 +57,8 @@ is expected to have run before; do not compensate for it here.
 ## Output
 
 Write exactly this structure (in the file the caller names, else as the final message). The first
-line is an HTML comment the workflow parses; keep it on one line.
+line is an HTML comment the workflow parses; keep it on one line, before anything else. Copy the
+headings and line labels literally, without added markup.
 
 ```markdown
 <!-- matomo-ci-review result=<pass|fail|incomplete|error> blocking=<n> security=<n> open=<n> base=<sha7> head=<sha7> -->
@@ -85,7 +87,8 @@ line is an HTML comment the workflow parses; keep it on one line.
 
 - `Blocking` holds every `blocking` finding, security ones included. `Security` holds the
   non-blocking findings under `locked` rules. `blocking=` counts the first section, `security=` the
-  second.
+  second. A finding that names a `locked` rule after its own (`release-review.md` step 9) carries both
+  IDs in its rule slot and appears in one section only.
 - `Passes` says how each inventory pass of `release-review.md` step 4 ran. `inline` needs its
   reason (the agent cannot delegate), and is valid only when every row's answer lines were written.
 - `Open` lists every `open` answer to a floor-carrying question (`release-review.md` step 6), copied

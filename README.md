@@ -68,7 +68,7 @@ When something went wrong, include:
 | `matomo-develop` | Writing or changing code: smallest change that works, idiomatic, secure, self-reviewed, checked and tested | release + quality + process rules | yes (ddev checks, builds, tests) |
 | `matomo-ci-review` | Unattended PR gate: would this break customers once released? Fails only on security or privacy defects, data loss, directly broken UI/UX/API, broken installs or upgrades, severely degraded performance; `incomplete` when it could not finish such a check | release rules; reports blocking and all security findings | read-only, never tests |
 | `matomo-dev-review` | Reviewing a branch/PR before merge: everything CI checks, plus engineering quality and whether the development guardrails were applied | release + quality + process rules | read-only (offers to run checks) |
-| `matomo-rules` | The shared rule library and plugin profiles the other three use; ask it directly which rules apply where | — | profile resolver only |
+| `matomo-rules` | The shared rule library and plugin profiles the other three use; ask it directly which rules apply where | — | profile resolver and inventory script |
 
 The three entry skills never define rules of their own. They read the same rules from
 `matomo-rules` and differ only in which **tiers** they apply:
@@ -76,7 +76,9 @@ The three entry skills never define rules of their own. They read the same rules
 - `release` — what reaches customers: security, privacy, correctness, data integrity, stability,
   performance, compatibility, public documentation.
 - `quality` — engineering quality: idiom, structure, conventions, test adequacy.
-- `process` — how the change was made: minimal scope, no drive-bys, checks and tests actually run.
+- `process` — how the change was made: minimal scope, no drive-bys, checks and tests actually run,
+  and the change's risk classified with the tests and evidence it calls for
+  (`skills/matomo-rules/references/risk.md`; informal, never gates a release).
 
 So the dev review is a strict superset of the CI review, and develop applies all of it while
 writing code.
@@ -148,7 +150,7 @@ skills/
   matomo-rules/
     rules/               core rule sets (one file per set, stable rule IDs)
     variants/            opt-in style variants for plugins
-    references/          profiles, severity, review target, release review procedure, tooling
+    references/          profiles, severity, change risk, review target, release review procedure, tooling
     scripts/             resolve_profile.py, inventory.py
 hooks/hooks.json         Claude Code plugin hook registration
 ```

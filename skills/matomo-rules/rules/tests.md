@@ -42,8 +42,9 @@ proves it. If that is impractical, the PR says why.
 ### TEST-04 · Tests are deterministic
 `quality` `major`
 
-No dependency on test order, the current date/time (use fixed dates or mocks), auto-increment ids or
-unstable row order. UI tests wait for explicit conditions, never fixed sleeps.
+No dependency on test order, the current date/time (use fixed dates or mocks), auto-increment ids,
+unstable row order or a live remote service (mock it; a test comparing the mock with the service skips
+when it is unreachable). UI tests wait for explicit conditions, never fixed sleeps.
 
 ### TEST-05 · Tests assert behaviour, not implementation
 `quality` `minor`

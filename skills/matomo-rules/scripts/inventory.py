@@ -14,16 +14,20 @@ includes or renders the template, or imports or mounts the component. A method o
 lists what calls it by its HTTP API name (`'<Plugin>.<method>'`), such as a Vue store's request.
 The same range always yields the same rows; the review answers the questions per row and may add
 rows the patterns miss, but never drops one without saying why.
+`risk_signals` lists every area of references/risk.md with whether its signal fires (`RISK_SIGNALS`).
 
     python3 inventory.py --root <repo> --base <base-sha> --head <head-sha>
     python3 inventory.py --root <repo> --base <base-sha>          # working tree (matomo-develop)
+    python3 inventory.py --root <repo> --planned <path>...        # risk signals of planned paths only
 
 Exit codes: 0 ok, 2 usage/environment error. Python 3 standard library only.
 """
 
 import argparse
 import fnmatch
+import functools
 import json
+import os
 import re
 import subprocess
 import sys
@@ -38,7 +42,7 @@ COMMENT = re.compile(r'^\s*(\*|//|#(?!\[)|/\*)')
 # (table, kind, file globs, pattern). Kinds name the row type the review answers questions for.
 PATTERNS = [
     ('inputs', 'request-parameter', ['*.php'],
-     r'(getParam|get(String|Integer|Float|Bool|Array|Json)Parameter|Common::getRequestVar)\('),
+     r'(getParam|getParameters?|get(String|Integer|Float|Bool|Array|Json)Parameter|Common::getRequestVar)\('),
     ('inputs', 'superglobal', ['*.php'], r'\$_(GET|POST|REQUEST|COOKIE|SERVER|FILES)\['),
     ('inputs', 'third-party-response', ['*.php'], r'sendHttpRequest(By)?\('),
     ('inputs', 'console-argument', ['*.php'], r'(getOption|getArgument)\('),
@@ -55,7 +59,7 @@ PATTERNS = [
     ('sinks', 'sql', ['*.php'], r'(Db::|->)(query|exec|fetch[A-Za-z]*)\('),
     ('sinks', 'redirect', ['*.php'], r'redirectToUrl|redirectToModule'),
     ('sinks', 'unserialize', ['*.php'], r'\bunserialize\('),
-    ('sinks', 'shell', ['*.php'], r'\b(shell_exec|exec|passthru|proc_open|system)\('),
+    ('sinks', 'shell', ['*.php'], r'(?<![>:$])\b(shell_exec|exec|passthru|proc_open|system)\('),
     ('sinks', 'file', ['*.php'], r'\b(file_put_contents|file_get_contents|fopen|unlink)\(|'
                                  r'\b(include|require)(_once)?\s*\(?\s*\$'),
     ('sinks', 'server-side-fetch', ['*.php'], r'sendHttpRequest'),
@@ -101,11 +105,13 @@ def added_lines(root, base, head):
 
 HUNK_OLD_NEW = re.compile(r'^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@')
 FUNCTION = re.compile(r'^\s*(?:(?:abstract|final|public|protected|private|static)\s+)*function\s+&?(\w+)\s*\(')
-# JS/TS/Vue: `function f(`, a method `f(...) {` or `f(...): T {`, `const f = (...) =>` / `= async (`.
+# JS/TS/Vue: `function f(`, a method `f(...) {` or `f(...): T {` (a call taking a callback is not one),
+# `const f = (...) =>` / `= async (`, and `f: function (` / `X.prototype.f = function (`.
 JS_FUNCTION = re.compile(r'^\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*(\w+)\s*[(<]'
-                         r'|^\s*(?:async\s+)?(?!(?:if|for|while|switch|catch|return|function|else)\b)(\w+)\s*\(.*\)'
-                         r'\s*(?::\s*[^{=;]+)?\{\s*$'
-                         r'|^\s*(?:export\s+)?(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*(?::[^=]+)?=>')
+                         r'|^\s*(?:async\s+)?(?!(?:if|for|while|switch|catch|return|function|else)\b)(\w+)\s*'
+                         r'\((?:(?!\bfunction\b|=>).)*\)\s*(?::\s*[^{=;]+)?\{\s*$'
+                         r'|^\s*(?:export\s+)?(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*(?::[^=]+)?=>'
+                         r'|^\s*(?:[\w$]+\.)*(\w+)\s*[:=]\s*(?:async\s+)?function\b')
 JS_FILES = ('.ts', '.js', '.vue')
 CALLER_LIMIT = 20
 
@@ -130,7 +136,7 @@ def function_name(path, text):
     m = (JS_FUNCTION if path.endswith(JS_FILES) else FUNCTION).match(text)
     if not m:
         return None, False
-    return next(g for g in m.groups() if g), path.endswith(JS_FILES) and bool(m.group(2))
+    return next(g for g in m.groups() if g), path.endswith(JS_FILES) and bool(m.group(2) or m.group(4))
 
 
 def body_end(lines, start):
@@ -327,19 +333,406 @@ def inventory(root, base, head):
     return rows
 
 
+# Risk signals (references/risk.md, Signals). Each area has one or more signals; one hit fires the area.
+#   paths:    a changed file (repository path; in a plugin's own repository prefixed with plugins/<Name>/)
+#   not:      files excluded from `paths`
+#   lines:    a changed code line (added or removed, not blank or a comment) matching the pattern, in files
+#             matching `in` and not `outside`; `existing`: only in code that existed before the change;
+#             `removed`: only removed lines
+#   contains: a changed code file (matching `in`, not `outside`) whose content matches the pattern
+#   rows:     inventory rows of these kinds on added lines
+#   api:      a changed code line in a PHP function or class whose docblock carries `@api`
+#   listener: a changed code line registering a listener for an event matching the pattern, or inside a
+#             method the same file registers for one
+#   vendor:   a changed line using a namespace of core's composer packages, in a plugin's own repository
+# Only changed code lines count, so a change to comments or blank lines alone fires nothing. A file under
+# a tests directory matches only a `paths` glob starting with `tests/`. An area marked `check` is judged
+# by the agent from the hits. tests/test_risk_signals.py covers every match: extend it with any change here.
+LOG_TABLE_QUERY = (r'\blog_(visit|link_visit_action|conversion|conversion_item|action)\b|\bLogAggregator\b|'
+                   r'getLogAggregator\(|\bRawLogDao\b|\bLogQueryBuilder\b|->getSelectQuery\(')
+TRACKING_PATHS = ['**/Tracker/**', '**/Tracker.php', '**/Columns/*.php', 'core/Plugin/Dimension/**', 'piwik.php',
+                  'matomo.php', 'js/**', 'matomo.js', 'piwik.js', '**/tracker.js',
+                  'plugins/CoreAdminHome/javascripts/optOut.js', 'plugins/TagManager/Template/**/*.js',
+                  'plugins/TagManager/javascripts/**']
+ENGINE_PATHS = ['core/Archive.php', 'core/Archive/**', 'core/ArchiveProcessor.php', 'core/ArchiveProcessor/**',
+                'core/DataAccess/**', 'core/CronArchive.php', 'core/CronArchive/**', 'core/Segment.php',
+                'core/Segment/**']
+RECORD_PATHS = ['plugins/*/Archiver.php', 'plugins/*/Archiver/**', 'plugins/*/RecordBuilders/**']
+UPDATE_PATHS = ['core/Updates/*.php', 'plugins/*/Updates/*.php']
+# Engine code that raw-data queries outside archiving go through too: segment SQL, the log query builder,
+# LogAggregator. Classified under both Archiving and Live-data reporting.
+SHARED_QUERY_PATHS = ['core/Segment.php', 'core/Segment/**', 'core/DataAccess/LogQueryBuilder.php',
+                      'core/DataAccess/LogQueryBuilder/**', 'core/DataAccess/LogAggregator.php']
+RISK_SIGNALS = [
+    ('Tracking path', None, [
+        {'name': 'tracking paths', 'paths': TRACKING_PATHS, 'not': ['**/Columns/Metrics/**']},
+        {'name': 'Tracker event listener', 'listener': r'Tracker\.[\w.]+'},
+        {'name': 'tracking request set processing', 'in': ['**/*.php'], 'outside': TRACKING_PATHS,
+         'contains': r'\bRequestSet\b'},
+    ]),
+    ('Archiving', None, [
+        {'name': 'engine paths', 'paths': ENGINE_PATHS},
+        {'name': 'plugin record code', 'paths': RECORD_PATHS},
+        {'name': 'archive records', 'rows': ['archive-record']},
+        {'name': 'invalidation calls outside update files', 'in': ['**/*.php'], 'outside': UPDATE_PATHS, 'lines':
+            r'(->|::)(invalidateArchivedReports\w*|markArchivesAsInvalidated|markArchivesOverlappingRangeAsInvalidated|'
+            r'rememberToInvalidateArchivedReportsLater|scheduleReArchiving|reArchiveReport)\('},
+    ]),
+    ('Live-data reporting', None, [
+        {'name': 'query building shared with archiving', 'paths': SHARED_QUERY_PATHS},
+        {'name': 'class extending the shared query building', 'in': ['**/*.php'], 'outside': RECORD_PATHS,
+         'contains': r'extends\s+\\?(?:\w+\\)*(?:LogQueryBuilder|LogAggregator)\b'},
+        {'name': 'log table query outside tracking, archiving and updates', 'in': ['**/*.php'],
+         'outside': TRACKING_PATHS + ENGINE_PATHS + RECORD_PATHS + UPDATE_PATHS, 'lines': LOG_TABLE_QUERY},
+    ]),
+    ('Report processing', None, [
+        {'name': 'report processing paths', 'paths': [
+            'core/DataTable/**', 'core/API/DataTableManipulator/**', 'core/API/DataTablePostProcessor.php',
+            'core/ReportRenderer.php', 'core/ReportRenderer/**', 'plugins/*/DataTable/**',
+            'plugins/*/Columns/Metrics/**', 'plugins/API/ProcessedReport.php', 'plugins/API/RowEvolution.php',
+            'plugins/*/Visualizations/**', 'plugins/CoreHome/javascripts/dataTable*.js',
+            'plugins/CoreHome/vue/src/DataTable/**']},
+    ]),
+    ('Authentication and sessions', None, [
+        {'name': 'authentication code', 'paths': [
+            'core/Auth.php', 'core/Auth/**', 'core/Access.php', 'core/Access/**', 'core/Session.php',
+            'core/Session/**', 'plugins/Login*/**', 'plugins/TwoFactorAuth/**', '**/Auth.php',
+            '**/SessionInitializer.php', '**/PasswordVerifier.php']},
+        {'name': 'changed access check in existing code', 'in': ['**/*.php'], 'existing': True, 'lines':
+            r'Piwik::(checkUser\w+|isUser\w+|hasUserSuperUserAccess\w*|hasTheUserSuperUserAccess)\(|'
+            r'->(checkUser\w+|isUserHas\w+|hasSuperUserAccess|hasSomeAdminAccess|getRoleForSite|reloadAccess)\('},
+        {'name': 'super user elevation, token, password or session authentication', 'in': ['**/*.php'], 'lines':
+            r'doAsSuperUser|setSuperUserAccess|\btoken_auth\b|AppSpecificToken|\bSessionAuth\b|'
+            r'\bPassword(Verifier|Resetter|StrengthChecker)\b|PasswordChange|confirmCurrentUserPassword|'
+            r'password_(hash|verify|needs_rehash)\(|Auth\\Password\b'},
+    ]),
+    ('User-provided data', 'check', [
+        {'name': 'input and sink rows (whether they carry free-form values is judged)',
+         'rows': ['request-parameter', 'superglobal', 'third-party-response', 'endpoint', 'client-side', 'raw-html',
+                  'unserialize', 'shell', 'file', 'server-side-fetch']},
+    ]),
+    ('Privacy controls', None, [
+        {'name': 'privacy plugin', 'paths': ['plugins/PrivacyManager/**']},
+        {'name': 'consent, opt-out, identification, anonymisation or retention code',
+         'in': ['**/*.php', '**/*.js', '**/*.ts', '**/*.vue'],
+         'lines': r'[Cc]onsent|[Oo]pt_?[Oo]ut|DoNotTrack|\bDNT\b|[Aa]nonymi[sz]|[Cc]onfig_?[Ii]d\b|DataSubjects|'
+                  r'[Rr]etention|deleteLogsOlderThan|delete_logs|LogDataPurger|userIdSalt|[Cc]ookieless|'
+                  r'disableCookies'},
+    ]),
+    ('Upgrade cost', None, [
+        {'name': 'update files', 'paths': UPDATE_PATHS},
+        {'name': 'log dimension column definitions', 'in': ['**/*.php'], 'lines': r'\$columnType\s*='},
+    ]),
+    ('Extension surface', None, [
+        {'name': 'changed @api code', 'api': True},
+        {'name': 'DI definitions, CoreHome exports, test framework', 'paths': [
+            '**/config/**/*.php', 'plugins/CoreHome/vue/src/index.ts', 'tests/PHPUnit/Framework/**'],
+         'not': ['**/*.ini.php']},
+        {'name': 'changed posted events or Twig blocks in existing code', 'in': ['**/*.php', '**/*.twig'],
+         'existing': True, 'lines': r'postEvent\(|\{%-?\s*(block|endblock)\b'},
+    ]),
+    ('Client contracts', None, [
+        {'name': 'API request, response and renderer code', 'paths': [
+            'core/API/Proxy.php', 'core/API/Request.php', 'core/API/ResponseBuilder.php', 'core/API/ApiRenderer.php',
+            'core/DataTable/Renderer/**', 'plugins/API/Renderer/**', 'core/Tracker/Response.php']},
+        {'name': 'changed API method signature', 'in': ['**/API.php'], 'removed': True,
+         'lines': r'^\s*public function '},
+        {'name': 'changed status code in existing code', 'in': ['**/*.php'], 'existing': True, 'status': True,
+         'lines': r'setHttpStatus|http_response_code|sendResponseCode|setHttpResponseCode|HttpCodeException|'
+                  r'getHttpCode\('},
+        {'name': 'authentication sources, trusted host or proxy handling', 'in': ['**/*.php'],
+         'lines': r'force_api_session|\btoken_auth\b|trusted_hosts|isValidHost|proxy_client_headers|'
+                  r'proxy_host_headers|proxy_ips|getIpFromHeader|getNonProxyIpFromHeader'},
+    ]),
+    ('Direct core dependency use', None, [
+        {'name': "core's composer namespaces used by a plugin in its own repository (the area applies only to "
+                 'a plugin not shipped with core)', 'vendor': True},
+    ]),
+    ('Dependency updates', None, [
+        {'name': 'lock files, libs and shipped bundles', 'paths': [
+            'composer.lock', 'package-lock.json', 'node_modules/**', 'libs/**', 'plugins/CoreVue/polyfills/dist/**',
+            'tests/lib/screenshot-testing/package-lock.json']},
+    ]),
+]
+SIGNAL_TESTS = ['tests/**', '**/tests/**', '**/*.spec.ts', '**/*.spec.js', '**/config/test.php']
+# Not code that can carry these risks, generated, or not the component's own: no signal looks at them.
+NON_CODE = ['**/.github/**', '**/*.md', '**/lang/**', '**/screenshots/**', '**/images/**', '**/*.png', '**/*.svg',
+            '**/*.gif', '**/*.jpg', '**/*.less', '**/*.css', 'plugins/*/vue/dist/**', 'plugins/*/vendor/**',
+            '**/plugin.json', '**/*.neon', '**/phpcs.xml']
+# Built from sources the diff also changes: they fire path signals, not line signals.
+BUILT = ['**/*.min.js', 'matomo.js', 'piwik.js', 'plugins/CoreVue/polyfills/dist/**']
+HIT_LIMIT = 10
+CLASS_DECL = re.compile(r'^\s*(?:(?:abstract|final|readonly)\s+)*(class|interface|trait|enum)\s+\w+')
+
+
+@functools.lru_cache(maxsize=None)
+def glob_re(glob):
+    """`**/` spans directories; `*` and `?` stay within one path segment."""
+    out, i = '', 0
+    while i < len(glob):
+        if glob.startswith('**/', i):
+            out, i = out + '(?:.*/)?', i + 3
+        elif glob.startswith('**', i):
+            out, i = out + '.*', i + 2
+        elif glob[i] in '*?':
+            out, i = out + ('[^/]*' if glob[i] == '*' else '[^/]'), i + 1
+        else:
+            out, i = out + re.escape(glob[i]), i + 1
+    return re.compile(out + r'\Z')
+
+
+@functools.lru_cache(maxsize=65536)
+def _matches(path, globs):
+    return any(glob_re(g).match(path) for g in globs)
+
+
+def matches(path, globs):
+    return _matches(path, tuple(globs))
+
+
+def changed_code_lines(root, base, head):
+    """Yield (path, sign, line, text): added lines (+, line at head) and removed ones (-, line at base),
+    skipping blank and comment lines and submodule pointers; a changed binary file yields one entry without
+    text."""
+    target = [f'{base}...{head}'] if head else [base]
+    out = subprocess.run(['git', '-C', root, 'diff', '-U0', '--no-color', '--no-ext-diff', '--no-renames', *target],
+                         capture_output=True, text=True)
+    old_path = new_path = None
+    old = new = 0
+    header = False
+    for raw in out.stdout.splitlines():
+        if raw.startswith('diff --git '):
+            header, old_path, new_path = True, None, None
+        elif header and raw.startswith('Binary files '):
+            m = re.match(r'Binary files (?:a/(.+?)|/dev/null) and (?:b/(.+?)|/dev/null) differ$', raw)
+            if m:
+                yield m.group(2) or m.group(1), '+', 0, ''
+        elif header and raw.startswith('--- '):
+            old_path = raw[6:] if raw.startswith('--- a/') else None
+        elif header and raw.startswith('+++ '):
+            new_path = raw[6:] if raw.startswith('+++ b/') else None
+        elif raw.startswith('@@'):
+            header = False
+            m = HUNK_OLD_NEW.match(raw)
+            old, new = (int(m.group(1)), int(m.group(3))) if m else (0, 0)
+        elif header:
+            continue
+        elif raw.startswith('+') and new_path:
+            if raw[1:].strip() and not COMMENT.match(raw[1:]) and not raw.startswith('+Subproject commit '):
+                yield new_path, '+', new, raw[1:]
+            new += 1
+        elif raw.startswith('-') and old_path:
+            if raw[1:].strip() and not COMMENT.match(raw[1:]) and not raw.startswith('-Subproject commit '):
+                yield old_path, '-', old, raw[1:]
+            old += 1
+
+
+def plugin_repository(root):
+    """The plugin's name when `root` is a plugin's own repository (plugin.json, no core/), else None."""
+    if os.path.isdir(os.path.join(root, 'core')) or not os.path.isfile(os.path.join(root, 'plugin.json')):
+        return None
+    try:
+        with open(os.path.join(root, 'plugin.json'), encoding='utf-8') as fh:
+            name = json.load(fh).get('name')
+    except (OSError, ValueError):
+        name = None
+    return name or os.path.basename(os.path.abspath(root))
+
+
+def core_vendor_namespaces(root):
+    """Namespaces of core's composer packages, from the core checkout the plugin sits in; None if absent."""
+    core = os.path.abspath(os.path.join(root, '..', '..'))
+    lock = os.path.join(core, 'composer.lock')
+    if not (os.path.isfile(lock) and os.path.isdir(os.path.join(core, 'core'))):
+        return None
+    try:
+        with open(lock, encoding='utf-8') as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    names = set()
+    for pkg in data.get('packages', []):
+        for kind in ('psr-4', 'psr-0'):
+            names.update(ns.strip('\\') for ns in pkg.get('autoload', {}).get(kind, {}))
+    return sorted(names - {'', 'Piwik', 'Matomo'})
+
+
+def status_exceptions(root, head, plugin):
+    """Exception classes that set an HTTP status code (`implements HttpCodeException`), in core and the plugin."""
+    names = set()
+    roots = [(root, head)] + ([(os.path.abspath(os.path.join(root, '..', '..')), None)] if plugin else [])
+    for r, rev in roots:
+        grep = subprocess.run(['git', '-C', r, 'grep', '-h', '-E',
+                               r'class [A-Za-z0-9_]+ .*implements[^{]*HttpCodeException', *([rev] if rev else []),
+                               '--', '*.php'], capture_output=True, text=True)
+        names.update(m.group(1) for m in re.finditer(r'class (\w+) ', grep.stdout))
+    return sorted(names)
+
+
+def docblock_has_api(lines, decl):
+    """True when the docblock right above line `decl` (1-based; attributes in between) carries `@api`."""
+    n = decl - 1
+    while n >= 1 and (not lines[n - 1].strip() or lines[n - 1].strip().startswith('#[')):
+        n -= 1
+    if n < 1 or not lines[n - 1].strip().endswith('*/'):
+        return False
+    while n >= 1:
+        if re.search(r'@api\b', lines[n - 1]):
+            return True
+        if lines[n - 1].strip().startswith('/**'):
+            return False
+        n -= 1
+    return False
+
+
+def api_tagged(path, lines, line):
+    """The changed line sits in an `@api` function, or in a class, interface or trait tagged `@api`."""
+    _, at, _ = enclosing_function(path, lines, line)
+    if at and docblock_has_api(lines, at):
+        return True
+    for n in range(min(line, len(lines)), 0, -1):
+        if CLASS_DECL.match(lines[n - 1]):
+            return docblock_has_api(lines, n)
+    return False
+
+
+def risk_signals(root, base, head, rows, planned=None):
+    """Per risk area: whether its signal fires (true, false or "check") and what fired it.
+
+    With `planned` (paths a plan expects to touch, before any diff exists) only path signals are evaluated.
+    """
+    plugin = plugin_repository(root)
+    prefix = f'plugins/{plugin}/' if plugin else ''
+    merge_base = base
+    if head:
+        mb = subprocess.run(['git', '-C', root, 'merge-base', base, head], capture_output=True, text=True)
+        merge_base = mb.stdout.strip() or base
+    code = [(p, '+', 0, '') for p in planned] if planned is not None else list(changed_code_lines(root, base, head))
+    files = {}
+    code = [c for c in code if not matches(prefix + c[0], NON_CODE)]
+    for path, sign, line, _ in code:
+        if sign == '+' and not files.get(path):
+            files[path] = line
+        files.setdefault(path, 0)
+    vendor = core_vendor_namespaces(root) if plugin else None
+    vendor_re = re.compile(r'(?:^\s*use\s+|[^\w\\])\\?(?:' + '|'.join(re.escape(ns) for ns in vendor) + r')\\') \
+        if vendor else None
+    status = status_exceptions(root, head, plugin)
+    status_re = re.compile(r'\bnew \\?(?:\w+\\)*(?:' + '|'.join(status) + r')\(') if status else None
+    cache = {}
+    api_files = {}
+
+    def tagged_files(sign):
+        """Files carrying `@api` at head (+) or at the merge base (-): one grep instead of a read per file."""
+        if sign not in api_files:
+            rev = head if sign == '+' else merge_base
+            grep = subprocess.run(['git', '-C', root, 'grep', '-l', '-F', '@api', *([rev] if rev else []), '--',
+                                   '*.php'], capture_output=True, text=True)
+            api_files[sign] = {line.split(':', 1)[1] if rev else line for line in grep.stdout.splitlines()}
+        return api_files[sign]
+
+    def listeners(path, sign, registration):
+        """Methods the file registers for the events `registration` matches (`=> 'm'` or `'function' => 'm'`)."""
+        key = (path, sign, registration)
+        if key not in cache:
+            found = re.findall(registration + r"""\s*(?:['"](\w+)['"]|(?:\[|array\()[^\])]*?['"]function['"]\s*=>"""
+                               r"""\s*['"](\w+)['"])""", '\n'.join(lines_of(path, sign)))
+            cache[key] = {m for pair in found for m in pair if m}
+        return cache[key]
+
+    def lines_of(path, sign):
+        if (path, sign) not in cache:
+            cache[(path, sign)] = read_at(root, head if sign == '+' else merge_base, path).splitlines()
+        return cache[(path, sign)]
+
+    def path_hit(path, sig):
+        full = prefix + path
+        if sig.get('not') and matches(full, sig['not']):
+            return False
+        globs = sig['paths']
+        if matches(path, SIGNAL_TESTS):
+            globs = [g for g in globs if g.startswith('tests/')]
+        return matches(full, globs)
+
+    def line_hit(sig, path, sign, line, text):
+        full = prefix + path
+        if not text or matches(path, SIGNAL_TESTS) or matches(full, BUILT):
+            return False
+        if sig.get('api'):
+            return path.endswith('.php') and path in tagged_files(sign) and api_tagged(path, lines_of(path, sign), line)
+        if sig.get('vendor'):
+            return bool(vendor_re) and path.endswith('.php') and bool(vendor_re.search(text))
+        if sig.get('listener'):
+            if not path.endswith('.php'):
+                return False
+            registration = r"""['"]""" + sig['listener'] + r"""['"]\s*=>"""
+            if re.search(registration, text):
+                return True
+            name, _, _ = enclosing_function(path, lines_of(path, sign), line)
+            return bool(name) and name in listeners(path, sign, registration)
+        if (sig.get('removed') and sign != '-') or ('in' in sig and not matches(full, sig['in'])) \
+                or ('outside' in sig and matches(full, sig['outside'])):
+            return False
+        if not (re.search(sig['lines'], text) or (sig.get('status') and status_re and status_re.search(text))):
+            return False
+        if sig.get('existing') and sign == '+':
+            before = lines_of(path, '-')
+            name, _, _ = enclosing_function(path, lines_of(path, '+'), line)
+            return bool(before) and (name is None or any(function_name(path, t)[0] == name for t in before))
+        return True
+
+    out = []
+    for area, mode, signals in RISK_SIGNALS:
+        hits = []
+        for sig in signals:
+            found = []
+            if 'paths' in sig:
+                found += [f'{p}:{ln}' if ln else p for p, ln in sorted(files.items()) if path_hit(p, sig)]
+            if planned is None and 'contains' in sig:
+                for p, ln in sorted(files.items()):
+                    full = prefix + p
+                    if matches(p, SIGNAL_TESTS) or not matches(full, sig['in']) \
+                            or matches(full, sig.get('outside', [])):
+                        continue
+                    text = '\n'.join(lines_of(p, '+') or lines_of(p, '-'))
+                    if re.search(sig['contains'], text):
+                        found.append(f'{p}:{ln}' if ln else p)
+            if planned is None and 'rows' in sig:
+                found += [f"{r['id']} {r['path']}:{r['line']}" for table in ('inputs', 'sinks', 'stored')
+                          for r in rows[table] if r['kind'] in sig['rows'] and r['via'] == 'added-line'
+                          and not matches(r['path'], SIGNAL_TESTS)]
+            if planned is None and any(k in sig for k in ('lines', 'api', 'vendor', 'listener')):
+                found += [f'{p}:{ln}' + (' (removed)' if s == '-' else '') for p, s, ln, t in code
+                          if line_hit(sig, p, s, ln, t)]
+            found = list(dict.fromkeys(found))
+            if found:
+                hits.append({'signal': sig['name'], 'at': found[:HIT_LIMIT], 'count': len(found)})
+        out.append({'area': area, 'fires': (mode or True) if hits else False, 'hits': hits})
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--root', required=True)
-    ap.add_argument('--base', required=True)
+    ap.add_argument('--base')
     ap.add_argument('--head', default=None, help='omit to use the working tree against --base')
+    ap.add_argument('--planned', nargs='+', metavar='PATH',
+                    help='only the risk signals of the paths a plan expects to touch (no diff needed)')
     args = ap.parse_args()
+    if not args.base and not args.planned:
+        ap.error('--base is required unless --planned is given')
+    if args.planned:
+        json.dump({'risk_signals': risk_signals(args.root, None, None, None, args.planned)}, sys.stdout, indent=2)
+        print()
+        return 0
     try:
         rows = inventory(args.root, args.base, args.head)
     except SystemExit as e:
         print(e, file=sys.stderr)
         return 2
     json.dump({'base': args.base, 'head': args.head, **rows,
-               'counts': {k: len(v) for k, v in rows.items()}}, sys.stdout, indent=2)
+               'counts': {k: len(v) for k, v in rows.items()},
+               'risk_signals': risk_signals(args.root, args.base, args.head, rows)}, sys.stdout, indent=2)
     print()
     return 0
 
