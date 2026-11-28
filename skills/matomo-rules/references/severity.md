@@ -110,8 +110,6 @@ severity, and stating them in advance does not lower it.
 - Lower a finding only with evidence (the path is unreachable, the input is controlled, the
   behaviour is pre-existing and unchanged). "Probably fine" is not evidence, and neither is reach
   (see below).
-- Hardening against code that already runs in-process with the same or greater access is `minor`
-  at most, whatever its rule's default (floor 1).
 - In `matomo-dev-review` only, a finding whose defect exists only if its `Unconfirmed:` fact holds
   is capped at `major`; `matomo-ci-review` keeps it `blocking`.
 - Pre-existing problems the change does not touch are not findings. A change that *extends* a

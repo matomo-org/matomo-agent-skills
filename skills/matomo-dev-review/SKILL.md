@@ -130,8 +130,8 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
   findings go under Guardrails.
 - Findings are specific: file and line (every `path:line`, also inside the text, is the full
   repository-relative path and a line of the file at head), the rule, the concrete consequence, the
-  smallest fix. Group repeated instances of one issue into one finding listing the locations: the
-  same rule and the same kind of problem is one issue, whether it occurs in one file or several.
+  smallest fix. Group repeated instances of one issue — the same rule and the same kind of problem, in
+  one file or several — into one finding listing the locations (`release-review.md` step 9).
 - Every finding cites a rule ID or `no-rule`. General behaviour defects cite `COR-*` under Release; a
   departure from the surrounding code that no more specific rule covers cites `DEV-03` (`minor`)
   under Quality, never `no-rule`, and names the precedent. `no-rule` is only for a Quality

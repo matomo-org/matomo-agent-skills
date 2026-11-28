@@ -7,9 +7,8 @@ applies: ["Updates/**", "core/Updates/**", "plugin.json", "core/Version.php", "c
 # Updates and schema migrations
 
 Core updates live in `core/Updates/<version>.php`, plugin updates in
-`plugins/<Plugin>/Updates/<version>.php`. The version marker is `core/Version.php` for core and
-for plugins that follow core versioning (resolver `versioning: core`: bundled plugins, and a plugin
-in its own repository without its own version, such as TagManager), and `plugin.json` `version`
+`plugins/<Plugin>/Updates/<version>.php`. The version marker is `core/Version.php` for components
+with resolver `versioning: core` (`references/profiles.md`), and `plugin.json` `version`
 (legacy: the plugin class `getInformation()['version']`) for separately versioned plugins
 (`versioning: own`). Commands are in `references/tooling.md`.
 

@@ -258,7 +258,7 @@ ship. Not listed when no lock file, committed `node_modules/`, `libs/` or polyfi
 
 | Level | Expected tests and evidence |
 | --- | --- |
-| low | Shipped JS: the library's changelog checked for behaviour changes. PHP: a search of the repository for direct uses of changed classes and methods outside the wrappers |
+| low | Shipped JS: the library's changelog checked for behaviour changes. PHP: the dependency behaviour rows (`release-review.md` step 6) |
 | medium | The above; the UI and Vue tests that exercise the library; for JS, the bundle size difference; for the sanitiser library, the sanitiser tests; for data packages, the changed entries or codes and their effect on stored values and reports; for majors in a major release, the plugin changes needed |
 | high | The above; CI: the suites of the plugins the CI checks out; why it cannot wait for the next major release |
 

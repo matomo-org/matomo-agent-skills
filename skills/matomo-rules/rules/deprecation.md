@@ -35,7 +35,7 @@ release state was unresolved.
 
 Check (from the component root; `<major>` is the major version of `core/Version.php` or `plugin.json` at the review base, or the major before it when nothing matches): `git -c versionsort.suffix=-b -c versionsort.suffix=-rc tag --sort=-v:refname | grep -m1 -E '^<major>\.[0-9]+\.[0-9]+(-(b|rc)[0-9]+)?$'`, then `git show <tag>:<path> | grep -n '<name>'`
 
-A component with `versioning: core` (bundled plugins, TagManager) uses core's tags. In its own
+A component with `versioning: core` (`references/profiles.md`) uses core's tags. In its own
 repository, read it at the commit core pins at that tag:
 `git -C <core> rev-parse <tag>:plugins/<Plugin>`, then `git show <commit>:<path>`.
 

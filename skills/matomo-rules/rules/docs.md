@@ -10,8 +10,7 @@ Public-facing documentation is what customers and plugin developers read: the de
 (core `CHANGELOG.md`), a plugin's `CHANGELOG.md`, `README.md`, `docs/*.md` and `changes.json` (shown
 on the Marketplace and in "What's new"), the API reference generated from `API.php` docblocks, and
 the event reference generated from `Piwik::postEvent()` docblocks. PHPDoc templates are in
-`references/api-doc-templates.md`. "Public API" in this set means the plugin-facing surface `DOC-01`
-defines: `@api` classes and members, HTTP API methods, events, config keys and the JS tracker.
+`references/api-doc-templates.md`.
 
 ### DOC-01 · Plugin-facing changes are in the developer changelog
 `release` `major`
@@ -62,11 +61,11 @@ of the newest release tag, selected as in `rules/deprecation.md`, and a changelo
 tags, or tags that do not track the version series and no `CHANGELOG.md`, bump per change and say
 the release state was unresolved.
 
-A plugin without its own version (`versioning: core`) follows core versioning, even in its own
-repository (TagManager): never add a version to it, since its update files are keyed on core
+A plugin with `versioning: core` (`references/profiles.md`) never gets a version of its own, even
+in its own repository (TagManager), since its update files are keyed on core
 versions. If it keeps a `CHANGELOG.md`, add the entry to its unreleased top entry (one without a
 release date); when every entry is dated, start a new top entry and say its version label needs
-confirming. Bundled plugins follow core versioning.
+confirming.
 
 ### DOC-06 · Internal docblocks are minimal and correct
 `quality` `minor`

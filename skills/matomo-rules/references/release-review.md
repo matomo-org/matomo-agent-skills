@@ -433,8 +433,8 @@ Every `unmet` answer line then appears in exactly one place: in a finding's list
 candidates scored below what the entry skill reports (`matomo-ci-review` lists them by ID), or as a
 verified drop. An `unmet` that is in none of them is a lost finding, not a judgement.
 
-**One fix, one finding.** Instances that the same change fixes are one finding listing their
-locations. Defects that need different fixes are separate findings, even in the same code or with a
+**One fix, one finding.** Instances of the same rule and the same kind of problem, which the same
+fix resolves at each location, are one finding listing their locations, in one file or several. Defects that need different fixes are separate findings, even in the same code or with a
 shared cause: a missing access check and an unbound SQL value in the same method are two findings,
 because adding the check does not bind the value. Say when findings
 share a cause.
