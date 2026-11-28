@@ -17,10 +17,10 @@ Matomo has a large plugin ecosystem. **Public surface** is:
 Untagged code is internal and may change; plugins that rely on it break the rules (`ARCH-11`).
 
 A **major release** target is a branch whose `core/Version.php` `VERSION` is `X.0.0` or a pre-release
-of it (`X.0.0-alpha`, `-bN`, `-rcN`); a component with `versioning: core` takes the target of the
-core branch it is released with. For a plugin with `versioning: own`, it is a change that raises the
-major part of the plugin's `version` in `plugin.json`. Outside a major release only backward-compatible
-changes are allowed.
+of it (`X.0.0-alpha`, `-bN`, `-rcN`); a component with `versioning: core` takes the target of the core
+branch named like its own target branch (in core's repository, the branch itself). For a plugin with
+`versioning: own`, it is a change that raises the major part of the plugin's `version` in
+`plugin.json`. Outside a major release only backward-compatible changes are allowed.
 
 `DEP-02` and `DEP-03` judge released surface only. Surface is released when it exists at the
 component's newest release tag of the review base's major version, not merely in the review base:

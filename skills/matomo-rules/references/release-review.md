@@ -18,13 +18,14 @@ see the same evidence.
 
 One exception: installed dependencies (`vendor/`, a plugin's `node_modules/`), when present, are
 evidence for how a library behaves, because the tracked lock files pin them. Read them to confirm a
-claim such as "the INI reader returns an int". When they are absent, a claim that rests on
-dependency behaviour carries an `Unconfirmed:` sentence. A changed file a component tracks under
-`vendor/` or `node_modules/` is reviewed like any other changed file, unless it belongs to a
-package whose locked version (`composer.lock`, `package-lock.json`) changes in the same range.
-That copy, and a library copy under `libs/` the range replaces by an upstream revision, is
-dependency code: at base and head it is evidence for what the update changed (step 6), never
-reviewed.
+claim such as "the INI reader returns an int". When they are absent, a claim that rests on dependency
+behaviour carries an `Unconfirmed:` sentence. A changed file a component tracks under `vendor/` or
+`node_modules/` is reviewed like any other changed file, unless it belongs to a package whose locked
+version (`composer.lock`, `package-lock.json`) changes in the same range. That copy, and the upstream
+files of a library under `libs/` when the range changes them to another upstream revision, is
+dependency code: at base and head it is evidence for what the update changed (step 6), never reviewed.
+Files Matomo maintains there (build scripts, its own bundles, local patches) are reviewed like any
+other changed file.
 
 The same holds for Matomo core when reviewing a plugin repository: the Matomo checkout the plugin
 sits in (its repository root is `<core>/plugins/<Name>`), or a core checkout the caller names, is
@@ -225,29 +226,26 @@ diff of its tracked copy, otherwise from the installed version and its changelog
 
 Each kind adds numbered questions, answered like the six above (`T02 Q7 unmet — ...`):
 
-- **Table or column:** 7. Do fresh install and upgrade produce the same schema? (`MIG-02`)
-  8. Does code that runs while its update is pending (tracker, console, request bootstrap) work
-  without it, and, outside a major release (`rules/deprecation.md`), the previous release after
-  it? (`MIG-10`)
-- **`log_*` dimension:** 7. What does it add per tracking request — queries, lookups, remote calls,
-  locks? (`PERF-01`) 8. Is the schema change shipped as a major update, with the column sized to what it holds?
-  (`MIG-06`, `MIG-11`) 9. Does tracker
-  code other than the dimension itself work before the update has added the column (the
-  dimension's own `$columnType` column is `n/a`), and, outside a major release, the previous
-  release after it? (`MIG-10`)
-- **Setting or option:** 7. Which access level can change it? (`SEC-02`) 8. Is the value validated
-  on write? (`SEC-06`) 9. What value do existing installations get? (`MIG-02`)
-  10. Does code that reads it while its update is pending tolerate its absence? (`MIG-10`)
-- **Archive record:** 7. Is it invalidated when its source data changes
-  (`ArchiveInvalidator::markArchivesAsInvalidated()`)? (`PERF-05`) 8. Is it correct for segments
-  and every period type, ranges included? (`COR-01`) 9. Is it purged with outdated and invalidated
-  archives (`ArchivePurger`)? 10. Is it bounded in rows? (`PERF-03`)
-- **File on disk:** 7. Is the path under its intended directory (`StaticContainer::get('path.tmp')`
-  or the plugin's own) with no client-controlled part? (`SEC-08`) 8. Is the file cleaned up?
-  9. Does it work with several web servers and a read-only code directory? (`COR-01`)
-- **Cache entry or session key:** 7. Does the key include everything the value varies by (site,
-  user, segment, language), so nothing leaks between users or sites? (`SEC-02`, `SEC-09`) 8. Is it
-  invalidated when its source changes? (`COR-01`)
+  - **Table or column:** 7. Do fresh install and upgrade produce the same schema? (`MIG-02`) 8. Does
+  code that runs while its update is pending (tracker, console, request bootstrap) work without it,
+  and, outside a major release (`rules/deprecation.md`), the previous release after it? (`MIG-10`) -
+  **`log_*` dimension:** 7. What does it add per tracking request — queries, lookups, remote calls,
+  locks? (`PERF-01`) 8. Is the schema change shipped as a major update, with the column sized to what
+  it holds? (`MIG-06`, `MIG-11`) 9. Does tracker code other than the dimension itself work before the
+  update has added the column (`n/a` for that half when only the dimension's own `$columnType` column
+  is involved), and, outside a major release (`rules/deprecation.md`), does the previous release work
+  after it? (`MIG-10`) - **Setting or option:** 7. Which access level can change it? (`SEC-02`) 8. Is
+  the value validated on write? (`SEC-06`) 9. What value do existing installations get? (`MIG-02`) 10.
+  Does code that reads it while its update is pending tolerate its absence? (`MIG-10`) - **Archive
+  record:** 7. Is it invalidated when its source data changes
+  (`ArchiveInvalidator::markArchivesAsInvalidated()`)? (`PERF-05`) 8. Is it correct for segments and
+  every period type, ranges included? (`COR-01`) 9. Is it purged with outdated and invalidated
+  archives (`ArchivePurger`)? 10. Is it bounded in rows? (`PERF-03`) - **File on disk:** 7. Is the
+  path under its intended directory (`StaticContainer::get('path.tmp')` or the plugin's own) with no
+  client-controlled part? (`SEC-08`) 8. Is the file cleaned up? 9. Does it work with several web
+  servers and a read-only code directory? (`COR-01`) - **Cache entry or session key:** 7. Does the key
+  include everything the value varies by (site, user, segment, language), so nothing leaks between
+  users or sites? (`SEC-02`, `SEC-09`) 8. Is it invalidated when its source changes? (`COR-01`)
 
 ### Behaviour rows — answer every question
 
@@ -395,19 +393,19 @@ It did not raise the candidates, so it has no stake in them.
 
 The main context applies the verdicts. A `drop` is applied only when corroborated:
 
-1. The evidence is code — an access check, validator, binding, encoding, bound or unreachable
-   branch — cited by file and line. Documentation, comments, intent, likelihood or "only admins can
-   do this" are not evidence; the last one is, only when that actor could already do the same thing
+   1. The evidence is code — an access check, validator, binding, encoding, bound or unreachable
+   branch — cited by file and line. Documentation, comments, intent, likelihood or "only admins can do
+   this" are not evidence; the last one is, only when that actor could already do the same thing
    legitimately, so nothing is gained. Code that prevents the defect only after a later change the
-   range does not contain — a version bump at release, a follow-up commit, an operator step — is
-   not evidence either: the defect is judged at head. A drop as pre-existing cites the same code at
-   the base commit (`git show <base-sha>:<path>`) and shows that the change neither touches nor
-   extends it (`severity.md`); a defect in lines the change adds or rewrites is never pre-existing;
-   where a rule says what counts as changed (`PHP-08`, `PHP-09`, `ARCH-12`), the rule decides.
-2. The main context reads the cited code itself and confirms it prevents the defect on every path
-   the candidate named. Evidence that covers some paths narrows the finding to the rest; it does not
-   drop it.
-3. Otherwise the candidate is kept, with an `Unconfirmed:` sentence naming the disputed fact.
+   range does not contain — a version bump at release, a follow-up commit, an operator step — is not
+   evidence either: the defect is judged at head. A drop as pre-existing cites the same code at the
+   base commit (`git show <base-sha>:<path>`) and shows that the change neither touches nor extends it
+   (`severity.md`); a defect in a line the diff adds (a `+` line of `git diff -w <range>`) is never
+   pre-existing; where a rule says what counts as changed (`PHP-08`, `PHP-09`, `ARCH-12`), the rule
+   decides. 2. The main context reads the cited code itself and confirms it prevents the defect on
+   every path the candidate named. Evidence that covers some paths narrows the finding to the rest; it
+   does not drop it. 3. Otherwise the candidate is kept, with an `Unconfirmed:` sentence naming the
+   disputed fact.
 
 Every dropped gating candidate is listed in the report with its counter-evidence (see the entry
 skill's output), so a wrong drop is visible to the reader. Severity is then set in step 9 from the
