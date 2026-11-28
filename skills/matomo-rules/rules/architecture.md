@@ -94,14 +94,14 @@ Check: `git diff <range> -- '*.php' ':(exclude,glob)**/tests/**' | grep -nE '^\+
 ### ARCH-11 · Plugins not shipped with core use only `@api` core code
 `quality` `major`
 
-A plugin not shipped with core (resolver `shipped_with_core: false`, `references/profiles.md`) uses only core
-code tagged `@api` and the other plugin-facing surfaces (`deprecation.md`). Core code here is
-`Piwik\` outside `Piwik\Plugins\`; another plugin's classes, shipped with core or not, are `ARCH-05`'s. Using
-untagged core code is a finding: tag it in core (`DOC-10`), or use another `@api` path or rebuild it
-in the plugin. Plugins shipped with core change together with it and may use any core code; tests may use
-core's test framework.
+A plugin not shipped with core (resolver `shipped_with_core` `false`, or `null` for a plugin
+repository; `references/profiles.md`) uses only core code tagged `@api` and the other plugin-facing
+surfaces (`deprecation.md`). Core code here is `Piwik\` outside `Piwik\Plugins\`; another plugin's
+classes, shipped with core or not, are `ARCH-05`'s. Using untagged core code is a finding: tag it in
+core (`DOC-10`), or use another `@api` path or rebuild it in the plugin. Plugins shipped with core
+change together with it and may use any core code; tests may use core's test framework.
 
-Check (only with `shipped_with_core: false`): `git diff <range> -- '*.php' ':(exclude,glob)**/tests/**' | grep -nE '^\+(\s*use Piwik\\|.*[^A-Za-z0-9_\\]\\Piwik\\)' | grep -v 'Piwik\\Plugins\\'`
+Check (not with `shipped_with_core: true`, not for core): `git diff <range> -- '*.php' ':(exclude,glob)**/tests/**' | grep -nE '^\+(\s*use Piwik\\|.*[^A-Za-z0-9_\\]\\Piwik\\)' | grep -v 'Piwik\\Plugins\\'`
 
 ### ARCH-12 · Plugins scope their composer dependencies
 `quality` `major`

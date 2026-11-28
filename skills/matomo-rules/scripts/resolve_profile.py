@@ -473,7 +473,8 @@ def build_components(root, paths):
                     kind = "plugin-separate"
                 elif os.path.isdir(abs_root):
                     top = git(abs_root, "rev-parse", "--show-toplevel")[0]
-                    kind = "plugin-bundled" if os.path.samefile(top, root) else "plugin-separate"
+                    kind = "plugin-bundled" if os.path.samefile(top, root) \
+                        and git(root, "ls-files", "--", f"plugins/{name}") else "plugin-separate"
                 matomo_min = lower_bound(require.get("matomo"))
                 if kind == "plugin-bundled" and not matomo_min:
                     matomo_min = core_matomo
