@@ -42,8 +42,7 @@ Write a short plan before the first edit: files to touch and why, per file. Chec
 A change is trivial when it touches only comments or docblocks, or applies a review comment as
 worded, and changes no behaviour, signature or stored data. Adding, removing or moving `@hide`,
 `@ignore` or `@unsanitized` in an API docblock changes behaviour (`core/API/Proxy.php` reads them)
-and is never trivial. Its plan is one line naming the change
-and its source (`Apply review comment <link>: fix @return of Foo::bar`), and step 1 reduces to
+and is never trivial. Its plan is one line naming the change and its source (`Apply review comment <link>: fix @return of Foo::bar`), plus the risk lines below, and step 1 reduces to
 reading the rule set for the lines touched (`docs.md` for a docblock). For a change that adds public surface, inputs, sinks or
 stored state, the plan also carries the inventories of `matomo-rules/references/release-review.md`
 step 6: list each row the change will create or touch — including every existing function, template
