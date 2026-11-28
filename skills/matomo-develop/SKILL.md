@@ -52,7 +52,8 @@ you will use ("`Piwik::checkUserHasWriteAccess($idSite)`", "rejected with an exc
 parameter", "reached by `PrivacyManager.deleteDataSubjects`"). A question you cannot answer from
 precedent is an ambiguity under `DEV-04`: settle it before the first edit.
 
-Every plan also classifies the change's risk (`RISK-01`): run the risk pass
+Every plan also classifies the change's risk (`RISK-01`), a trivial one too unless it touches only
+comments, docblocks, log messages or tests: run the risk pass
 (`matomo-rules/references/risk-pass.md`) with the planned paths, the plan and `record: none`, and take
 its area lines into the plan, each expected item marked "now" or "postpone: <reason>". When any area
 is `high`, show the user the areas, the planned tests and evidence, and what you propose to postpone,

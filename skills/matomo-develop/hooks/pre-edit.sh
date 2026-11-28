@@ -52,7 +52,7 @@ cat <<JSON
   "hookSpecificOutput": {
     "hookEventName": "PreToolUse",
     "permissionDecision": "deny",
-    "permissionDecisionReason": "No matomo-develop plan for this change. For a trivial change as the $(skill_ref) skill's step 2 defines it (comments or docblocks only, or a review comment applied as worded, with no behaviour change), write a one-line plan ending with the line '<!-- matomo-develop: planned -->' to ${record_json} and retry the edit. Otherwise run the skill's steps 1 and 2 first: scope the change, resolve the profile, write the plan with its inventories, ask every user-visible ambiguity, then write the plan to that path and retry the edit."
+    "permissionDecisionReason": "No matomo-develop plan for this change. For a trivial change as the $(skill_ref) skill's step 2 defines it (comments or docblocks only, or a review comment applied as worded, with no behaviour change), classify its risk and write a one-line plan ending with the line '<!-- matomo-develop: planned -->' to ${record_json} and retry the edit. Otherwise run the skill's steps 1 and 2 first: scope the change, resolve the profile, write the plan with its inventories, ask every user-visible ambiguity, then write the plan to that path and retry the edit."
   }
 }
 JSON
