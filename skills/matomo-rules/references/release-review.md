@@ -21,8 +21,10 @@ evidence for how a library behaves, because the tracked lock files pin them. Rea
 claim such as "the INI reader returns an int". When they are absent, a claim that rests on
 dependency behaviour carries an `Unconfirmed:` sentence. A changed file a component tracks under
 `vendor/` or `node_modules/` is reviewed like any other changed file, unless it belongs to a
-package whose locked version (`composer.lock`, `package-lock.json`) changes in the same range:
-that copy, at base and head, is evidence for what the update changed (step 6), never reviewed.
+package whose locked version (`composer.lock`, `package-lock.json`) changes in the same range.
+That copy, and a library copy under `libs/` the range replaces by an upstream revision, is
+dependency code: at base and head it is evidence for what the update changed (step 6), never
+reviewed.
 
 The same holds for Matomo core when reviewing a plugin repository: the Matomo checkout the plugin
 sits in (its repository root is `<core>/plugins/<Name>`), or a core checkout the caller names, is
@@ -67,7 +69,7 @@ from the diff and say that you did.
 ## 4. Size the change
 
 ```sh
-git diff --numstat <range> -- . ':(exclude,glob)**/tests/**' ':(exclude,glob)**/vue/dist/**' ':(exclude,glob)**/*.min.js' ':(exclude,glob)**/expected/**' ':(exclude,glob)**/lang/*.json' ':(exclude,glob)**/vendor/**' ':(exclude,glob)**/node_modules/**' ':(exclude)matomo.js' ':(exclude)piwik.js' | awk '{n+=$1+$2} END {print n+0}'
+git diff --numstat <range> -- . ':(exclude,glob)**/tests/**' ':(exclude,glob)**/vue/dist/**' ':(exclude,glob)**/*.min.js' ':(exclude,glob)**/expected/**' ':(exclude,glob)**/lang/*.json' ':(exclude,glob)**/vendor/**' ':(exclude,glob)**/node_modules/**' ':(exclude,glob)**/libs/**' ':(exclude)matomo.js' ':(exclude)piwik.js' | awk '{n+=$1+$2} END {print n+0}'
 ```
 
 This is the **reviewable size**: changed lines outside tests, build output, expected test output,
@@ -169,9 +171,10 @@ them.
 Add rows the script misses when the diff shows them, marked as added. Never drop a script row: answer
 it, or give the reason it is not a row (for example two rows for the same table, answered once).
 
-A dependency update adds behaviour rows. For each package whose locked version changes
-(`composer.lock`, `package-lock.json`), find the component's own calls into it (its namespace or
-import, outside `vendor/` and `node_modules/`) and add one row, marked as added, per class or
+A dependency update adds behaviour rows. For each package the component declares directly
+(`composer.json`, `package.json`) whose locked version changes, and each library under `libs/` the
+range replaces, find the component's own calls into it (its namespace or import, outside
+`vendor/`, `node_modules/` and `libs/`) and add one row, marked as added, per class or
 function it calls. Question 1 compares the package's old and new behaviour: from the base-to-head
 diff of its tracked copy, otherwise from the installed version and its changelog, with an
 `Unconfirmed:` sentence for old behaviour it could not read.
@@ -338,7 +341,7 @@ candidates. Nothing else. The sub-agent returns synchronously; the main context 
 
 ## 7. Read the diff through five questions
 
-Read the full diff except the tracked copy of a package whose locked version changes in the range (section 0) (or, when dispatched, your slice of it), and the surrounding code at head wherever
+Read the full diff except dependency code (section 0) (or, when dispatched, your slice of it), and the surrounding code at head wherever
 a hunk's safety depends on it (callers, access checks up the stack, validators, schema). Take the
 inventory results as given; do not redo them.
 
