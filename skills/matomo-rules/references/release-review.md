@@ -224,7 +224,8 @@ Each kind adds numbered questions, answered like the six above (`T02 Q7 unmet â€
 
 - **Table or column:** 7. Do fresh install and upgrade produce the same schema? (`MIG-02`)
   8. Does code that runs while its update is pending (tracker, console, request bootstrap) work
-  without it, and, outside a major release, the previous release after it? (`MIG-10`)
+  without it, and, outside a major release (`rules/deprecation.md`), the previous release after
+  it? (`MIG-10`)
 - **`log_*` dimension:** 7. What does it add per tracking request â€” queries, lookups, remote calls,
   locks? (`PERF-01`) 8. Is the schema change shipped as a major update? (`MIG-06`) 9. Does tracker
   code other than the dimension itself work before the update has added the column (the

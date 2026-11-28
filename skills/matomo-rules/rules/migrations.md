@@ -98,7 +98,8 @@ The change works in the window between them, in both directions:
   (`core/Columns/Updater.php`) is the supported mechanism and never a finding, for the dimension
   or the change: that tracking fails until the update has run is core's to fix.
 - **Previous release after the update has run.** A multi-server or rolling deploy leaves the
-  previous release running against the new schema. Outside a major release, updates are additive:
+  previous release running against the new schema. Outside a major release (`deprecation.md`),
+  updates are additive:
   they add tables, columns, indexes and options, and do not drop, rename, retype or make
   restrictive (`NOT NULL`, unique key) anything the previous release reads or writes. A major
   release may (`MIG-05`, `MIG-06`, `DEP-01`).
