@@ -28,9 +28,8 @@ release, on the deprecation path `DEP-01` allows, or for the part a rule leaves 
 
 A change to comments, docblocks, log messages or tests only is not listed in any area.
 
-Classify against what installations on the newest release run (the newest release tag reachable from
-the target branch). Work no release tag contains (`X.Y.Z`,
-`-bN`, `-rcN`; nightly tags do not count) is unreleased: a follow-up to it or a revert of it is
+Classify against what installations on the newest release run (the release tag
+`rules/deprecation.md` selects). Work that tag does not contain is unreleased: a follow-up to it or a revert of it is
 classified by its net effect against the latest release. A submodule pointer change is not listed
 itself; the plugin change it pulls in is classified in the plugin's own repository.
 

@@ -28,10 +28,11 @@ and release candidates count as releases; nightly `-alpha.<timestamp>` tags do n
 from that tag is new: `DEP-02` and `DEP-03` do not apply to it (`DEP-01` still does). A member added
 to a released `@api` interface or class is judged on the released type, so `DEP-02`'s not-additive
 list applies. Fetch tags
-first; with no usable tags (shallow clone, untagged repository, no tag of that major), compare
-against the target dev branch and say the release state was unresolved.
+first. With no tag of that major yet, use the newest release tag of the previous major; with no
+usable tags (shallow clone, untagged repository), compare against the target dev branch and say the
+release state was unresolved.
 
-Check (from the component root; `<major>` is the major version of `core/Version.php` or `plugin.json` at the review base): `git -c versionsort.suffix=-b -c versionsort.suffix=-rc tag --sort=-v:refname | grep -m1 -E '^<major>\.[0-9]+\.[0-9]+(-(b|rc)[0-9]+)?$'`, then `git show <tag>:<path> | grep -n '<name>'`
+Check (from the component root; `<major>` is the major version of `core/Version.php` or `plugin.json` at the review base, or the major before it when nothing matches): `git -c versionsort.suffix=-b -c versionsort.suffix=-rc tag --sort=-v:refname | grep -m1 -E '^<major>\.[0-9]+\.[0-9]+(-(b|rc)[0-9]+)?$'`, then `git show <tag>:<path> | grep -n '<name>'`
 
 A component with `versioning: core` (bundled plugins, TagManager) uses core's tags. In its own
 repository, read it at the commit core pins at that tag:

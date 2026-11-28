@@ -118,7 +118,7 @@ Run from the repository root. For each loaded `release` rule with a `Check:` lin
 
 - Substitute placeholders per component (`<Plugin>` = each changed plugin). Skip a check whose
   placeholder has nothing to fill (no key added, no update file changed) or whose rule text scopes
-  it away (e.g. `DOC-05` for bundled plugins).
+  it away.
 - A `git diff ... | grep` check is a detector: a hit is a candidate to judge, no hit is a pass.
   Its `-n` number is a position in the diff output, never a file line: find the line in the head
   file (`git grep -n '<text>' <head-sha> -- <path>`, or read the file) before citing it.

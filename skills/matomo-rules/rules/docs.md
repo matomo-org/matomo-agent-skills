@@ -58,7 +58,7 @@ When behaviour, settings or requirements users see change, update the component'
 For a plugin that carries its own version (resolver `versioning: own`): bump that version
 (`plugin.json`, or `getInformation()['version']` in a legacy plugin class; core throws if both
 exist) and add a `CHANGELOG.md` entry. If an unreleased version is already pending (version ahead
-of the newest release tag and a changelog entry exists), append to that entry instead; with no
+of the newest release tag, selected as in `rules/deprecation.md`, and a changelog entry exists), append to that entry instead; with no
 tags, or tags that do not track the version series and no `CHANGELOG.md`, bump per change and say
 the release state was unresolved.
 
@@ -67,9 +67,6 @@ repository (TagManager): never add a version to it, since its update files are k
 versions. If it keeps a `CHANGELOG.md`, add the entry to its unreleased top entry (one without a
 release date); when every entry is dated, start a new top entry and say its version label needs
 confirming. Bundled plugins follow core versioning.
-
-Check (only for components with `versioning: own`, from the component root the resolver reports):
-`git -C <component-root> tag | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1`
 
 ### DOC-06 · Internal docblocks are minimal and correct
 `quality` `minor`
