@@ -125,8 +125,8 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
   this skill's only: `matomo-ci-review` keeps such a finding `blocking`, so a capped finding is
   never annotated as accepted.
 - Copy the template's headings and line labels literally (`- Passes:`, not `- **Passes:**`).
-- Omit empty sections, except `Risk`, which is always present (`Overall: none listed` when your
-  classification lists no area); say `No findings.` under Release when it is empty. `RISK-*`
+- Omit empty sections, except `Risk`, which is always present unless the verdict is
+  `Not applicable` (`Overall: none listed` when your classification lists no area); say `No findings.` under Release when it is empty. `RISK-*`
   findings go under Guardrails.
 - Findings are specific: file and line (every `path:line`, also inside the text, is the full
   repository-relative path and a line of the file at head), the rule, the concrete consequence, the

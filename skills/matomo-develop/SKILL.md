@@ -22,7 +22,8 @@ Rules live in the sibling `matomo-rules` skill (`<this-skill-dir>/../matomo-rule
 3. Find the owning component(s) and their profile:
    `python3 <this-skill-dir>/../matomo-rules/scripts/resolve_profile.py --root <root> <paths you expect to touch>`
    Note `php_min`, `matomo_min`, variants and disabled rules. A plugin in its own repository is
-   resolved from its own root.
+   resolved from its own root. Exit `3` means the skills do not apply to the repository: stop
+   (`matomo-rules/references/profiles.md`).
 4. Read the rule files the resolver lists, plus content-signal sets (`matomo-rules/SKILL.md`).
    Read the code around the change and one or two neighbours that already do something similar.
 
