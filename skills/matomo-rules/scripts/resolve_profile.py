@@ -272,6 +272,14 @@ def plugin_versioning(plugin_root, class_name, version, core_root=None):
     return None
 
 
+def shipped_with_core(name, core_root):
+    """True when core lists the plugin as its own (`core_plugins`), False when it does not, None
+    without a core checkout to ask."""
+    if core_root is None or not is_core_checkout(core_root):
+        return None
+    return name in core_plugins(core_root)
+
+
 def agents_profile(component_root):
     path = os.path.join(component_root, "AGENTS.md")
     if not os.path.isfile(path):
@@ -409,6 +417,7 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
         "name": comp["name"],
         "kind": comp["kind"],
         "versioning": comp.get("versioning"),
+        "shipped_with_core": comp.get("shipped_with_core"),
         "root": comp["root"],
         "php_min": php,
         "matomo_min": matomo,
@@ -436,6 +445,8 @@ def build_components(root, paths):
         name = name or os.path.basename(os.path.abspath(root))
         comp = component(name, name=name, kind="plugin-repository", root=".", abs_root=root,
                          versioning=plugin_versioning(root, name, version),
+                         shipped_with_core=shipped_with_core(
+                             name, os.path.dirname(os.path.dirname(os.path.abspath(root)))),
                          php_min=lower_bound(require.get("php")),
                          matomo_min=lower_bound(require.get("matomo")))
         comp["files"].extend(paths)
@@ -471,13 +482,15 @@ def build_components(root, paths):
                     php_min = core_php
                 if not php_min and major(matomo_min) == major(core_matomo):
                     php_min = core_php
-                versioning = None
+                versioning = shipped = None
                 if kind == "plugin-bundled":
-                    versioning = "core"
+                    versioning, shipped = "core", True
                 elif kind == "plugin-separate":
                     versioning = plugin_versioning(abs_root, name, version, root)
+                    shipped = shipped_with_core(name, root)
                 component(name, name=meta_name or name, kind=kind, root=f"plugins/{name}",
-                          abs_root=abs_root, versioning=versioning, php_min=php_min,
+                          abs_root=abs_root, versioning=versioning, shipped_with_core=shipped,
+                          php_min=php_min,
                           matomo_min=matomo_min, profile_error=profile_error)
             # A bare `plugins/<Name>` path is a submodule pointer move.
             components[name]["files"].append("/".join(parts[2:]) or ".")

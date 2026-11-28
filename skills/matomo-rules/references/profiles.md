@@ -22,7 +22,7 @@ python3 <skill-dir>/scripts/resolve_profile.py ... --tiers release              
 ```
 
 `<skill-dir>` is this skill's directory. The output is JSON: per component, its kind, versioning,
-version envelope, the rule files to read, variant files, plugin-local rule files, and the rule IDs
+whether core ships it, version envelope, the rule files to read, variant files, plugin-local rule files, and the rule IDs
 that are disabled with their reason. It exits `1` with a message when a profile is invalid (unknown
 key, unknown variant, exclusion of a `locked` rule), and `2` on usage errors. Treat exit `1` as a
 finding against the profile itself; continue with core defaults for that component.
@@ -46,6 +46,12 @@ core, bundled plugins and a plugin in its own repository without one that core l
 submodule, third-party plugin without a version, no core checkout around a plugin repository): say
 then that the versioning was unresolved. `DOC-05` and the `MIG-*` version marker follow it, not
 `kind`.
+
+`shipped_with_core` says whether core ships the plugin as its own: `true` for a bundled plugin and
+for one core lists (`[Plugins]` in `config/global.ini.php`, `$corePluginsDisabledByDefault` in
+`core/Application/Kernel/PluginList.php`), such as TagManager; `false` for any other plugin; `null`
+for core, for `plugin-deleted`, and with no core checkout around a plugin repository: treat that
+plugin as not shipped and say it was unresolved. `ARCH-10`..`ARCH-12` follow it.
 
 The resolver needs only Python 3 and works both in a full Matomo checkout and in a standalone plugin
 repository (root contains `plugin.json` and no `core/Version.php`).
