@@ -112,6 +112,8 @@ severity, and stating them in advance does not lower it.
   (see below).
 - Hardening against code that already runs in-process with the same or greater access is `minor`
   at most, whatever its rule's default (floor 1).
+- In `matomo-dev-review` only, a finding whose defect exists only if its `Unconfirmed:` fact holds
+  is capped at `major`; `matomo-ci-review` keeps it `blocking`.
 - Pre-existing problems the change does not touch are not findings. A change that *extends* a
   pre-existing problem (new caller of an unsafe helper) is.
 - A new protection that does not hold on every path that can execute is `COR-01` against the change's own intent, not a
