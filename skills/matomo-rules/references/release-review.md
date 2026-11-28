@@ -226,8 +226,9 @@ Each kind adds numbered questions, answered like the six above (`T02 Q7 unmet â€
   8. Does code that runs while its update is pending (tracker, console, request bootstrap) work
   without it, and, outside a major release, the previous release after it? (`MIG-10`)
 - **`log_*` dimension:** 7. What does it add per tracking request â€” queries, lookups, remote calls,
-  locks? (`PERF-01`) 8. Is the schema change shipped as a major update? (`MIG-06`) 9. Does the
-  tracker work before the update has added the column, and, outside a major release, the previous
+  locks? (`PERF-01`) 8. Is the schema change shipped as a major update? (`MIG-06`) 9. Does tracker
+  code other than the dimension itself work before the update has added the column (the
+  dimension's own `$columnType` column is `n/a`), and, outside a major release, the previous
   release after it? (`MIG-10`)
 - **Setting or option:** 7. Which access level can change it? (`SEC-02`) 8. Is the value validated
   on write? (`SEC-06`) 9. What value do existing installations get? (`MIG-02`)

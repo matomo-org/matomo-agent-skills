@@ -94,7 +94,9 @@ The change works in the window between them, in both directions:
   ungated: tracking requests, console commands, and what every request runs before the updater
   (plugin loading, authentication, session, option and config reads). That code tolerates the
   absence of a table, column, index, option or config key an update adds instead of failing or
-  dropping data.
+  dropping data. A column core adds from a log dimension's `$columnType`
+  (`core/Columns/Updater.php`) is the supported mechanism and never a finding, for the dimension
+  or the change: that tracking fails until the update has run is core's to fix.
 - **Previous release after the update has run.** A multi-server or rolling deploy leaves the
   previous release running against the new schema. Outside a major release, updates are additive:
   they add tables, columns, indexes and options, and do not drop, rename, retype or make
