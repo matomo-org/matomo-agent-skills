@@ -133,8 +133,8 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
   smallest fix. Group repeated instances of one issue into one finding listing the locations: the
   same rule and the same kind of problem is one issue, whether it occurs in one file or several.
 - Every finding cites a rule ID or `no-rule`. General behaviour defects cite `COR-*` under Release; a
-  departure from the surrounding code always cites `DEV-03` (`minor`), never `no-rule`, and names
-  the precedent. `no-rule` is only for a Quality
+  departure from the surrounding code that no more specific rule covers cites `DEV-03` (`minor`)
+  under Quality, never `no-rule`, and names the precedent. `no-rule` is only for a Quality
   finding no rule covers, at `major` or `minor` by impact. Before using it, check the rules of
   the finding's topic (a test finding against `tests.md`, a performance one against
   `performance.md`) and cite one that fits; if none does, file `no-rule`.
