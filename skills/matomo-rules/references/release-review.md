@@ -230,7 +230,8 @@ Each kind adds numbered questions, answered like the six above (`T02 Q7 unmet �
   without it, and, outside a major release (`rules/deprecation.md`), the previous release after
   it? (`MIG-10`)
 - **`log_*` dimension:** 7. What does it add per tracking request — queries, lookups, remote calls,
-  locks? (`PERF-01`) 8. Is the schema change shipped as a major update? (`MIG-06`) 9. Does tracker
+  locks? (`PERF-01`) 8. Is the schema change shipped as a major update, with the column sized to what it holds?
+  (`MIG-06`, `MIG-11`) 9. Does tracker
   code other than the dimension itself work before the update has added the column (the
   dimension's own `$columnType` column is `n/a`), and, outside a major release, the previous
   release after it? (`MIG-10`)
@@ -293,7 +294,7 @@ Each kind adds numbered questions, answered like the six above (`T02 Q7 unmet �
    setting, a request — and whether that holds wherever the code runs: scheduled and
    browser-triggered archiving, console commands, roll-ups whose viewer has access to only some
    child sites, anonymous users. For each request the code makes, say what happens when the
-   response fails or is empty. (`COR-01`, `COR-04`)
+   response fails or is empty. (`COR-01`, `COR-04`, `PERF-07`)
 
 Each answer is `met` with the code that meets it, `unmet` with evidence, `n/a` with the reason, or
 `open` when the trace was cut short before it could decide — naming what it reached and what it did
@@ -332,7 +333,7 @@ every loaded `locked` rule; it returns the row answers and its question-1 candid
 pass sub-agent gets the stored-state rows, the six common questions, each row kind's own questions,
 and the text of the rules they name (`SEC-02`, `SEC-06`, `SEC-08`..`SEC-11`, `COR-01`, `COR-02`, `MIG-*`, `PERF-*`). The behaviour
 pass sub-agent gets the behaviour rows with their callers and the behaviour questions (2a–2f answered separately) with `COR-01..04`,
-`TEST-01`, `DOC-01`, `DEP-02` and `DEP-03`. For all of them, give the sub-agent: the repository root, the pinned `<range>`, the rows, the hunks that contain
+`TEST-01`, `DOC-01`, `PERF-07`, `DEP-02` and `DEP-03`. For all of them, give the sub-agent: the repository root, the pinned `<range>`, the rows, the hunks that contain
 them, the question list above with the text of the rules it names, the answer format with its
 definition of `met`, `unmet`, `n/a` and `open`, and section 0. Ask it to trace
 each row as far as needed to answer — callers, core code the value flows into, the PrivacyManager

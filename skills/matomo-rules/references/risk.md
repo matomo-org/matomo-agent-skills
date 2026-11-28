@@ -23,7 +23,8 @@ updates, whose levels come from its group table, expects the row of its evidence
 
 A change a rule forbids is a finding to fix, not a risk to classify: a `DEP-*` rule outside a major
 release (`rules/deprecation.md`), a `PERF-*` rule (a query per item in a loop, a query or remote call
-per tracking request). Triggers that describe such changes apply where the rules allow them: in a major
+per tracking request), `MIG-10` (a column dropped, renamed or retyped outside a major release).
+Triggers that describe such changes apply where the rules allow them: in a major
 release, on the deprecation path `DEP-01` allows, or for the part a rule leaves open.
 
 A change to comments, docblocks, log messages or tests only is not listed in any area.

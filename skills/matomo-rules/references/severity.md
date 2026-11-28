@@ -60,7 +60,7 @@ whether anything was stored:
 
 | Handling | Rule | Severity |
 | --- | --- | --- |
-| Rejected with an error naming the parameter | — | no finding |
+| Rejected with an error naming the parameter, as an `HttpCodeException` whose code matches the cause | — | no finding |
 | Rejected, but not as an `HttpCodeException` whose code matches the cause | `PHP-09` | `major` |
 | Silently ignored, defaulted or folded into "absent", and no documented contract accepts the value | `SEC-06` | `major` |
 | Silently ignored, defaulted or truncated although the documented contract (docblock, API reference, README, segment `acceptValues`) accepts it | `COR-03` | `blocking` |
