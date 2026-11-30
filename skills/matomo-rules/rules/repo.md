@@ -34,7 +34,9 @@ Check: `git diff --name-only <range> | grep -E '(composer|package)(-lock)?\.(jso
 `release` `major`
 
 Every moved submodule (bundled plugins, `misc/log-analytics`, icons) belongs to the change's
-purpose. Unrelated pointer bumps ship other teams' unreleased work.
+purpose. Unrelated pointer bumps ship other teams' unreleased work. A move whose submodule commits
+only update tests or expected files for the change is intended; when those commits cannot be read,
+a description or commit message saying so is enough.
 
 Check: `git diff --raw <range> | awk '$1 ~ /160000/ || $2 ~ /160000/'`
 

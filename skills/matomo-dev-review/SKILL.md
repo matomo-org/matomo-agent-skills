@@ -56,7 +56,8 @@ in pass 1.
 Verify the `process` rules from the evidence available — diff, commits, PR description, CI status:
 
 - `DEV-01`/`DEV-02` — map each hunk to the stated purpose. Unrelated hunks, refactors, renames,
-  reformatting, submodule bumps and stray files are findings; list them so they can be split out.
+  reformatting and stray files are findings; list them so they can be split out. Submodule bumps
+  are `REPO-04`'s.
 - `DEV-04` — is the intent stated and testable? Unresolved user-visible ambiguity is a finding; how a
   security fix is described is guidance for writing it (`matomo-develop` step 6), not a finding,
   except what `SEC-12` forbids.
