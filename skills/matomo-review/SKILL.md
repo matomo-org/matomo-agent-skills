@@ -405,7 +405,7 @@ Domain-specific expectations:
 
 9. API development:
 - apply `matomo-api-development-rules`
-- a new plain `\Exception` thrown for a caller error in a touched API method or controller action is `Low / Polish` by default, not blocking
+- a new plain exception (not a 4xx `HttpCodeException`) thrown for a caller error in a touched API method or controller action is `Low / Polish` by default, not blocking
 
 ## Output Format
 

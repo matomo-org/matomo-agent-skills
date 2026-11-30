@@ -62,16 +62,20 @@ Use this skill when the task involves one or more of:
 - If `autoSanitizeInputParams` or `@unsanitized` affects how API inputs are handled, review that trust-boundary behavior with `matomo-security-rules`.
 
 10. Caller-error exceptions in API methods and controller actions:
-- For an error the caller caused, throw an exception that implements `Piwik\Http\HttpCodeException` with a 4xx code, not a plain `\Exception`.
+- For an error the caller caused, throw an exception that implements `Piwik\Http\HttpCodeException` with a 4xx code. Any other exception, including `\Exception` and `\InvalidArgumentException`, is a plain exception here.
 - Uncaught in a controller action: a plain exception gives HTTP 500 and an error log, a 4xx `HttpCodeException` that status code and a debug log (`ExceptionHandler::dieWithHtmlErrorPage()`).
-- In an API request: a plain exception still returns `{"result":"error"}` but is logged as an error. A 4xx `HttpCodeException` also sets the status code and is logged at debug level (`API\Request::process()`).
+- In an API request: a plain exception still returns `{"result":"error"}` but is logged as an error. A 4xx `HttpCodeException` is logged at debug level and, on a root API request, also sets the status code (`API\Request::process()`).
 - Caught by the action itself and rendered with `ResponseBuilder::getResponseException()`: no status code and no log either way, so this rule does not apply.
 - Invalid or missing input: `Piwik\Http\BadRequestException` (400).
-- Unknown item, such as a site, goal or report: `Piwik\Exception\ThingNotFoundException` (404).
+- Unknown item, such as a goal or report: `Piwik\Exception\ThingNotFoundException` (404), thrown after the access check.
+- If a 404 would reveal an item the caller may not access, throw for the unknown item the same exception, code and message as for a forbidden one.
 - Missing access: the `Piwik::check*()` access helpers, which throw `Piwik\NoAccessException` (401).
-- When no existing exception fits, such as a disabled feature, add a small exception class that implements `HttpCodeException` instead of falling back to `\Exception`.
+- When no existing exception fits, such as a disabled feature, add a small exception class that implements `HttpCodeException` instead of falling back to a plain exception.
 - Keep a plain exception for server-side failures the caller cannot fix.
-- Review severity: report a new plain `\Exception` thrown for a caller error in a touched method as `Low / Polish`, not blocking. Do not report existing ones the diff does not touch, or ones the action catches itself.
+- This rule covers `throw` statements in `API.php` and `Controller.php`, private helpers included. Do not move a caller-error `throw` into another plugin class to avoid it.
+- Exceptions raised by core code, such as the `Request` getters of rule 3, are not findings; do not catch and rethrow them.
+- Convert an existing `throw` only when that is the purpose of the change: on a root API request the status goes from 200 to 4xx, which API clients and custom `AjaxHelper` error callbacks can see.
+- Review severity: report a new `throw` of a plain exception for a caller error in a touched method or action as `Low / Polish`, not blocking. Do not report existing throws, or ones the action catches itself.
 
 ## Command Selection
 
@@ -84,8 +88,8 @@ Use this skill when the task involves one or more of:
 
 - Find request normalization:
   - `rg 'Request::fromRequest|Common::getRequestVar|filter_var' plugins/<Plugin>/API.php`
-- Find plain exceptions thrown in API methods or controller actions:
-  - `rg 'throw new \\?Exception\(' plugins/<Plugin>/API.php plugins/<Plugin>/Controller.php`
+- Find the usual plain exceptions thrown in API methods or controller actions:
+  - `rg 'throw new \\?(Exception|InvalidArgumentException)\(' plugins/<Plugin>/API.php plugins/<Plugin>/Controller.php`
 - Find low-level DB or view usage inside API classes:
   - `rg 'Db::|fetch[A-Z][A-Za-z]+|query\(|exec\(|new View' plugins/<Plugin>/API.php`
 
@@ -106,4 +110,4 @@ Use this skill when the task involves one or more of:
 - "Review an API method that may not find a record"
   - Verify the return contract is consistent and does not introduce a new `false` sentinel.
 - "Review an API method or controller action that rejects invalid input"
-  - Verify it throws `BadRequestException` or another `HttpCodeException` with a 4xx code, not a plain `\Exception`.
+  - Verify it throws `BadRequestException` or another `HttpCodeException` with a 4xx code, not a plain exception.
