@@ -403,6 +403,10 @@ Domain-specific expectations:
 - direction and policy concerns (new jQuery or jQuery UI where Vue was practical, new UI not built Vue-first, missing incremental-migration discipline) are `Medium` by default, not blocking
 - escalate only when the change also violates a concrete routed rule owned by another skill (for example a Vue mechanics or test-coverage rule), and report that under the owning skill to avoid duplicate findings
 
+9. API development:
+- apply `matomo-api-development-rules`
+- a new plain `\Exception` thrown for a caller error in a touched API method or controller action is `Low / Polish` by default, not blocking
+
 ## Output Format
 
 Respond with these exact top-level sections in this exact order:

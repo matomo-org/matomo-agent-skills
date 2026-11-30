@@ -63,13 +63,15 @@ Use this skill when the task involves one or more of:
 
 10. Caller-error exceptions in API methods and controller actions:
 - For an error the caller caused, throw an exception that implements `Piwik\Http\HttpCodeException` with a 4xx code, not a plain `\Exception`.
-- A plain exception becomes an HTTP 500 and is logged as an error. A 4xx `HttpCodeException` sets that status code and is only logged at debug level (`core/ExceptionHandler.php`, `core/FrontController.php`, `ResponseBuilder::getResponseException()`).
+- Uncaught in a controller action: a plain exception gives HTTP 500 and an error log, a 4xx `HttpCodeException` that status code and a debug log (`ExceptionHandler::dieWithHtmlErrorPage()`).
+- In an API request: a plain exception still returns `{"result":"error"}` but is logged as an error. A 4xx `HttpCodeException` also sets the status code and is logged at debug level (`API\Request::process()`).
+- Caught by the action itself and rendered with `ResponseBuilder::getResponseException()`: no status code and no log either way, so this rule does not apply.
 - Invalid or missing input: `Piwik\Http\BadRequestException` (400).
 - Unknown item, such as a site, goal or report: `Piwik\Exception\ThingNotFoundException` (404).
 - Missing access: the `Piwik::check*()` access helpers, which throw `Piwik\NoAccessException` (401).
 - When no existing exception fits, such as a disabled feature, add a small exception class that implements `HttpCodeException` instead of falling back to `\Exception`.
 - Keep a plain exception for server-side failures the caller cannot fix.
-- Review severity: report a new plain `\Exception` thrown for a caller error in a touched method as `Low / Polish`, not blocking. Do not report existing ones the diff does not touch.
+- Review severity: report a new plain `\Exception` thrown for a caller error in a touched method as `Low / Polish`, not blocking. Do not report existing ones the diff does not touch, or ones the action catches itself.
 
 ## Command Selection
 

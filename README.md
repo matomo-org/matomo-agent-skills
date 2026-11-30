@@ -26,10 +26,10 @@
 - Prefers `Request::fromRequest()`, `Request::fromGet()`, and `Request::fromPost()` for new request parsing code, and treats helper-returned values as untrusted until validated for the destination sink.
 - Use when reviewing or authoring security-sensitive changes in plugin API classes, controllers, request parsing, SQL-building code, token/auth flows, or fixes based on private vulnerability reports.
 6. `matomo-api-development-rules`
-- Applies Matomo plugin API guardrails for `API.php` method design, request-facing parameter contracts, return-value consistency, and API-layer delegation.
+- Applies Matomo plugin API guardrails for `API.php` method design, request-facing parameter contracts, return-value consistency, caller-error exceptions, and API-layer delegation.
 - Owns the API contract itself; use `matomo-documentation` for how that contract is expressed in PHPDoc.
 - Use `matomo-plugin-architecture` for broader plugin structure, event registration, and cross-plugin boundary rules.
-- Use when reviewing or authoring changes in `plugins/*/API.php` or closely related public API flows.
+- Use when reviewing or authoring changes in `plugins/*/API.php`, exceptions thrown by `plugins/*/Controller.php` actions, or closely related public API flows.
 7. `matomo-plugin-architecture`
 - Applies Matomo plugin architecture rules for layer separation, event registration, utility reuse, plugin structure, and cross-plugin boundaries.
 - Use when reviewing or authoring structural plugin changes that go beyond a single API contract or framework sink.
