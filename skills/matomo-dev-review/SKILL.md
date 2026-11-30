@@ -28,7 +28,8 @@ the resolver's reason.
 Run `matomo-rules/references/release-review.md` in full with `release`-tier rules, including its
 evidence boundary, size-based dispatch and inventories. Read-only: do not run tests or builds in
 this pass. When the user points you to plans or decision records outside the repository, use them
-to *annotate* findings ("accepted in <source>"), never to lower or drop them.
+to *annotate* findings ("accepted in <source>"), never to lower or drop them. Steps 8 and 9 run
+once, after passes 2 and 3, over the candidates of all three passes.
 
 ## Pass 2 — Engineering quality
 
@@ -110,7 +111,7 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
 - Rule sets: <list> · disabled by profile: <IDs with reason, or none>
 - Inventories: <n> inputs (<m> unmet) · <n> sinks (<m> unmet) · <n> stored-state rows (<m> unmet) · <n> behaviour rows (<m> unmet) · <reviewable size> lines
 - Passes: security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows> · risk <sub-agent | inline: reason>
-- Verification: <n> gating candidates, <k> dropped[: `<RULE-ID>` `<path>:<line>` — dropped by `<path>:<line>`; ...]
+- Verification: <n> candidates, <k> dropped[: `<RULE-ID>` `<path>:<line>` — dropped by `<path>:<line>`; ...]
 - Rows: <n> unmet answers, all in findings above[, dropped: <row IDs>]
 - Open: <every `open` answer line to a floor-carrying question, and the `Unconfirmed:` fact of each finding capped at major, or none>
 - Not verified: <what could not be assessed and why, or none>

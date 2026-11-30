@@ -101,10 +101,10 @@ candidates; the main context copies the answer lines unchanged into its working 
 and question has a written answer. A row without written answer lines was not reviewed, whatever
 the report says.
 
-The verification sub-agent runs whenever step 8 has at least one gating candidate, at any size: a
-gating finding is not reported without it, and the context that raised a candidate never verifies
-it. Without delegation, verify inline in a separate step after all candidates are collected and say so
-in the Verification line (`inline: <reason>`); a candidate is never withheld because no verifier
+The verification sub-agent runs whenever step 8 has a candidate to verify, at any size: none is
+reported without it, and the context that raised a candidate never verifies it. Without delegation,
+verify inline in a separate step after all candidates are collected and say so in the Verification
+line (`inline: <reason>`); a candidate is never withheld because no verifier
 sub-agent was available. The inventories are what drives recall, not where they run.
 
 Sub-agents are only used where the agent can delegate; otherwise run the same step inline, the
@@ -370,12 +370,14 @@ defect — evidence.
 
 ## 8. Verify before reporting
 
-Every gating candidate is verified: one that could score `blocking` (its rule defaults to
-`blocking`, or it meets a floor in `severity.md`), and every candidate under a `locked` rule.
+Every candidate is verified, whichever pass raised it, except `RISK-*` ones (the risk pass is their
+separate context); `matomo-ci-review` verifies only the gating ones: a candidate whose rule is
+`locked` or defaults to `blocking`, or that meets a floor in `severity.md`. A candidate found after
+step 8 is verified before it is reported.
 
-So are the negatives that could hide one: every `met` or `n/a` answer to a floor-carrying question
-(step 6) that rests on a claim about core behaviour. The verifier re-reads the cited core code and returns `holds` or
-`wrong`; a `wrong` answer becomes `unmet` and its row a candidate, verified like the others.
+So is every `met` or `n/a` answer to a floor-carrying question (step 6) that rests on a claim about
+core behaviour. The verifier re-reads the cited core code and returns `holds` or `wrong`; a `wrong`
+answer becomes `unmet` and its row a candidate, verified like the others.
 
 1. Re-read the code at head that the finding rests on, including what calls it.
 2. Try to disprove it: an access check higher up, a validator, an unreachable path, behaviour the
@@ -393,21 +395,23 @@ It did not raise the candidates, so it has no stake in them.
 
 The main context applies the verdicts. A `drop` is applied only when corroborated:
 
-   1. The evidence is code — an access check, validator, binding, encoding, bound or unreachable
-   branch — cited by file and line. Documentation, comments, intent, likelihood or "only admins can do
-   this" are not evidence; the last one is, only when that actor could already do the same thing
-   legitimately, so nothing is gained. Code that prevents the defect only after a later change the
-   range does not contain — a version bump at release, a follow-up commit, an operator step — is not
-   evidence either: the defect is judged at head. A drop as pre-existing cites the same code at the
-   base commit (`git show <base-sha>:<path>`) and shows that the change neither touches nor extends it
-   (`severity.md`); a defect in a line the diff adds (a `+` line of `git diff -w <range>`) is never
-   pre-existing; where a rule says what counts as changed (`PHP-08`, `PHP-09`, `ARCH-12`), the rule
-   decides. 2. The main context reads the cited code itself and confirms it prevents the defect on
-   every path the candidate named. Evidence that covers some paths narrows the finding to the rest; it
-   does not drop it. 3. Otherwise the candidate is kept, with an `Unconfirmed:` sentence naming the
-   disputed fact.
+1. The evidence is code — an access check, validator, binding, encoding, bound or unreachable branch —
+   cited by file and line. Documentation, comments, intent, likelihood or "only admins can do this" are
+   not evidence; the last one is, only when that actor could already do the same thing legitimately, so
+   nothing is gained. Code that prevents the defect only after a later change the range does not
+   contain — a version bump at release, a follow-up commit, an operator step — is not evidence either:
+   the defect is judged at head. A drop as pre-existing cites the same code at the base commit
+   (`git show <base-sha>:<path>`) and shows that the change neither touches nor extends it
+   (`severity.md`); a
+   defect in a line the diff adds (a `+` line of `git diff -w <range>`) is never pre-existing; where a
+   rule says what counts as changed (`PHP-08`, `PHP-09`, `ARCH-12`), the rule decides. For a claim that
+   something is missing, duplicated or inaccurate, the code showing otherwise is that evidence.
+2. The main context reads the cited code itself and confirms it prevents the defect on every path the
+   candidate named. Evidence that covers some paths narrows the finding to the rest; it does not drop
+   it.
+3. Otherwise the candidate is kept, with an `Unconfirmed:` sentence naming the disputed fact.
 
-Every dropped gating candidate is listed in the report with its counter-evidence (see the entry
+Every dropped candidate is listed in the report with its counter-evidence (see the entry
 skill's output), so a wrong drop is visible to the reader. Severity is then set in step 9 from the
 rules alone.
 
