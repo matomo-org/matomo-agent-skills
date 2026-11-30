@@ -7,7 +7,7 @@ description: Apply Matomo plugin API guardrails for API.php method design, reque
 
 ## Overview
 
-Use this skill for Matomo plugin API design and implementation rules in `plugins/*/API.php`.
+Use this skill for Matomo plugin API design and implementation rules in `plugins/*/API.php`, and for the exceptions that API methods and controller actions throw for caller errors.
 Use `matomo-security-rules` for access control, request trust boundaries, and token/security checks.
 Use `matomo-documentation` for detailed PHPDoc requirements.
 Use `matomo-plugin-architecture` for broader plugin structure, event registration, and cross-plugin boundary rules outside the API-layer contract itself.
@@ -62,20 +62,20 @@ Use this skill when the task involves one or more of:
 - If `autoSanitizeInputParams` or `@unsanitized` affects how API inputs are handled, review that trust-boundary behavior with `matomo-security-rules`.
 
 10. Caller-error exceptions in API methods and controller actions:
-- For an error the caller caused, throw an exception that implements `Piwik\Http\HttpCodeException` with a 4xx code. Any other exception, including `\Exception` and `\InvalidArgumentException`, is a plain exception here.
-- Uncaught in a controller action: a plain exception gives HTTP 500 and an error log, a 4xx `HttpCodeException` that status code and a debug log (`ExceptionHandler::dieWithHtmlErrorPage()`).
-- In an API request: a plain exception still returns `{"result":"error"}` but is logged as an error. A 4xx `HttpCodeException` is logged at debug level and, on a root API request, also sets the status code (`API\Request::process()`).
+- For an error the caller caused, throw an exception that implements `Piwik\Http\HttpCodeException`, and pass its 4xx code to the parent constructor, as `BadRequestException` does. Any other exception is a plain exception here, including `\Exception`, `\InvalidArgumentException`, `InvalidRequestParameterException` and `Piwik\Validators\Exception`.
+- Uncaught in a controller action: a plain exception gives HTTP 500 and an error log. A 4xx `HttpCodeException` gives its own status code and only a debug log (`ExceptionHandler::dieWithHtmlErrorPage()`).
+- In an API request: both return `{"result":"error"}`. A plain exception is logged as an error. A 4xx `HttpCodeException` is logged at debug level (`API\Request::process()`) and, on a root API request, sets the status code (`ResponseBuilder::getResponseException()`).
 - Caught by the action itself and rendered with `ResponseBuilder::getResponseException()`: no status code and no log either way, so this rule does not apply.
 - Invalid or missing input: `Piwik\Http\BadRequestException` (400).
-- Unknown item, such as a goal or report: `Piwik\Exception\ThingNotFoundException` (404), thrown after the access check.
-- If a 404 would reveal an item the caller may not access, throw for the unknown item the same exception, code and message as for a forbidden one.
-- Missing access: the `Piwik::check*()` access helpers, which throw `Piwik\NoAccessException` (401).
-- When no existing exception fits, such as a disabled feature, add a small exception class that implements `HttpCodeException` instead of falling back to a plain exception.
+- Unknown item, such as a goal or report: `Piwik\Exception\ThingNotFoundException` (404), thrown after the access check. When the caller must not learn whether the item exists, follow `matomo-security-rules` instead.
+- Missing access: the access checks of `matomo-security-rules`, which throw `Piwik\NoAccessException` (401). In a controller action, the `Login` plugin handles it and usually shows the login page.
+- When no existing exception fits, add a small exception class that implements `HttpCodeException` instead of falling back to a plain exception.
 - Keep a plain exception for server-side failures the caller cannot fix.
-- This rule covers `throw` statements in `API.php` and `Controller.php`, private helpers included. Do not move a caller-error `throw` into another plugin class to avoid it.
-- Exceptions raised by core code, such as the `Request` getters of rule 3, are not findings; do not catch and rethrow them.
-- Convert an existing `throw` only when that is the purpose of the change: on a root API request the status goes from 200 to 4xx, which API clients and custom `AjaxHelper` error callbacks can see.
-- Review severity: report a new `throw` of a plain exception for a caller error in a touched method or action as `Low / Polish`, not blocking. Do not report existing throws, or ones the action catches itself.
+- The rule covers every caller-error exception that a touched API method or action lets reach the caller, including those thrown by the plugin classes it delegates to (rule 1).
+- Exceptions raised by core code are not findings. A missing or invalid parameter of an API method's signature already gives a 400 (`API\Proxy`). In a controller action, a missing parameter read with a `Request` getter of rule 3 still gives a 500.
+- A `throw` is existing when the base branch already throws it for the same case, even from another line or class.
+- Convert an existing `throw` in an API method only when that is the purpose of the change, and add a CHANGELOG entry: on a root API request the status goes from 200 to 4xx, which API clients and custom `AjaxHelper` error callbacks can see.
+- Review severity: report a plain exception that the diff adds for a caller error, and that is not existing, as `Low / Polish`, not blocking. Do not report existing throws, or ones the action catches itself.
 
 ## Command Selection
 
@@ -88,8 +88,8 @@ Use this skill when the task involves one or more of:
 
 - Find request normalization:
   - `rg 'Request::fromRequest|Common::getRequestVar|filter_var' plugins/<Plugin>/API.php`
-- Find the usual plain exceptions thrown in API methods or controller actions:
-  - `rg 'throw new \\?(Exception|InvalidArgumentException)\(' plugins/<Plugin>/API.php plugins/<Plugin>/Controller.php`
+- Find the plain exceptions most often thrown in API methods or controller actions (classes they delegate to are not searched):
+  - `rg -n --max-depth 1 'throw new \\?(Exception|InvalidArgumentException|InvalidRequestParameterException|ValidatorException)\(' plugins/<Plugin> -g 'API.php' -g 'Controller.php'`
 - Find low-level DB or view usage inside API classes:
   - `rg 'Db::|fetch[A-Z][A-Za-z]+|query\(|exec\(|new View' plugins/<Plugin>/API.php`
 
