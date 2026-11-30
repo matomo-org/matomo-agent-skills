@@ -178,6 +178,7 @@ Apply these routing rules after inspecting changed paths and diff content:
 - `plugins/<Plugin>/API.php`
 - API method signature changes
 - request parameter normalization or public API return-shape changes
+- added or changed `throw` statements in `plugins/<Plugin>/Controller.php` actions
 - Apply `matomo-api-development-rules`.
 
 5. Plugin architecture signals:

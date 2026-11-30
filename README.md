@@ -169,5 +169,5 @@ When a skill needs a default Matomo dev branch baseline, use the shared `tracked
 Security and framework skills intentionally split ownership:
 - `matomo-security-rules` owns cross-cutting security invariants.
 - `matomo-twig-development-rules` and `matomo-vue-development-rules` own framework-specific raw-output sink handling.
-- `matomo-api-development-rules` owns API-layer design and request-facing contracts, while deferring access control and token policy to `matomo-security-rules`.
+- `matomo-api-development-rules` owns API-layer design and request-facing contracts, including the HTTP error codes of caller-error exceptions in API methods and controller actions, while deferring access control and token policy to `matomo-security-rules`.
 - `matomo-css-development-rules` owns component CSS/Less authoring and the SFC `<style>`-block existence policy, while `matomo-vue-development-rules` owns SFC block mechanics and the Vue build.

@@ -1,6 +1,6 @@
 ---
 name: matomo-api-development-rules
-description: Apply Matomo plugin API guardrails for API.php method design, request-facing parameter contracts, return-value consistency, and API-layer delegation. Use this skill when reviewing or authoring changes in plugins/*/API.php or closely related Matomo API flows.
+description: Apply Matomo plugin API guardrails for API.php method design, request-facing parameter contracts, return-value consistency, caller-error exceptions, and API-layer delegation. Use this skill when reviewing or authoring changes in plugins/*/API.php, exceptions thrown by plugins/*/Controller.php actions, or closely related Matomo API flows.
 ---
 
 # Matomo API Development Rules
@@ -21,6 +21,7 @@ Use this skill when the task involves one or more of:
 3. API request parameter normalization or validation.
 4. API return-type or return-shape changes.
 5. Logic moved into or out of API classes.
+6. Exceptions thrown for caller errors in `plugins/*/API.php` methods or `plugins/*/Controller.php` actions.
 
 ## Rules
 
@@ -60,6 +61,16 @@ Use this skill when the task involves one or more of:
 - Use `matomo-documentation` only for how that contract is expressed in PHPDoc.
 - If `autoSanitizeInputParams` or `@unsanitized` affects how API inputs are handled, review that trust-boundary behavior with `matomo-security-rules`.
 
+10. Caller-error exceptions in API methods and controller actions:
+- For an error the caller caused, throw an exception that implements `Piwik\Http\HttpCodeException` with a 4xx code, not a plain `\Exception`.
+- A plain exception becomes an HTTP 500 and is logged as an error. A 4xx `HttpCodeException` sets that status code and is only logged at debug level (`core/ExceptionHandler.php`, `core/FrontController.php`, `ResponseBuilder::getResponseException()`).
+- Invalid or missing input: `Piwik\Http\BadRequestException` (400).
+- Unknown item, such as a site, goal or report: `Piwik\Exception\ThingNotFoundException` (404).
+- Missing access: the `Piwik::check*()` access helpers, which throw `Piwik\NoAccessException` (401).
+- When no existing exception fits, such as a disabled feature, add a small exception class that implements `HttpCodeException` instead of falling back to `\Exception`.
+- Keep a plain exception for server-side failures the caller cannot fix.
+- Review severity: report a new plain `\Exception` thrown for a caller error in a touched method as `Low / Polish`, not blocking. Do not report existing ones the diff does not touch.
+
 ## Command Selection
 
 ### API Surface
@@ -71,6 +82,8 @@ Use this skill when the task involves one or more of:
 
 - Find request normalization:
   - `rg 'Request::fromRequest|Common::getRequestVar|filter_var' plugins/<Plugin>/API.php`
+- Find plain exceptions thrown in API methods or controller actions:
+  - `rg 'throw new \\?Exception\(' plugins/<Plugin>/API.php plugins/<Plugin>/Controller.php`
 - Find low-level DB or view usage inside API classes:
   - `rg 'Db::|fetch[A-Z][A-Za-z]+|query\(|exec\(|new View' plugins/<Plugin>/API.php`
 
@@ -80,6 +93,7 @@ Use this skill when the task involves one or more of:
 2. If a diff changes API method signatures or request parameter normalization outside `API.php`, apply this skill if the behavior feeds public API methods.
 3. If a diff changes public API docs, pair this skill with `matomo-documentation`.
 4. If a diff changes access checks or token handling in API code, pair this skill with `matomo-security-rules`.
+5. If a diff adds or changes a `throw` in a `plugins/*/Controller.php` action, apply rule 10 of this skill.
 
 ## Examples
 
@@ -89,3 +103,5 @@ Use this skill when the task involves one or more of:
   - Verify the code avoids loose truthiness and uses native `bool` handling or `getBoolParameter()` as appropriate.
 - "Review an API method that may not find a record"
   - Verify the return contract is consistent and does not introduce a new `false` sentinel.
+- "Review an API method or controller action that rejects invalid input"
+  - Verify it throws `BadRequestException` or another `HttpCodeException` with a 4xx code, not a plain `\Exception`.
