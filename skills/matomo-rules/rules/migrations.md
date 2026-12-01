@@ -118,3 +118,12 @@ holds: the smallest integer type for the range, `VARCHAR` with a length derived 
 `TEXT` or `BLOB` only when values can exceed that, `NULL` instead of a filler default where the value
 is often absent. Every byte is multiplied by billions of rows on large instances, and the row size
 counts against MySQL's limit.
+
+### MIG-12 · Store the fewest columns that carry the feature
+`quality` `major`
+
+A change adds only the stored columns the feature cannot do without, and retrieves the rest on
+demand. A value that can be computed from existing data when it is read, at a cost that read can
+bear, is computed then and not stored. A new column states why its value cannot be derived, or
+which read it spares (a dimension stored at tracking time so that archiving needs no join). On
+`log_*` tables, `MIG-06` and `MIG-11` apply as well.

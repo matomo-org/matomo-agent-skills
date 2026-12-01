@@ -370,8 +370,9 @@ inventory results as given; do not redo them.
    renamed or changed (removal only in a major release as `deprecation.md` defines it); event and config contracts;
    update files and version markers; `php_min` / `matomo_min`; dependencies.
 5. **Public documentation** (`DOC-*`, `I18N-*`, `TEST-01`): developer changelog, API and event
-   docblocks, plugin changelog and version, user docs and help text, user-facing strings and their
-   translation wiring, changed expected test output that implies a behaviour change.
+   docblocks, plugin changelog and version, What's new entries, user docs and help text,
+   user-facing strings and their translation wiring, changed expected test output that implies a
+   behaviour change.
 
 Trace outside the diff as far as needed to confirm or disprove a candidate — and no further.
 

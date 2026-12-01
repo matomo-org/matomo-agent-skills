@@ -167,8 +167,8 @@ marker — approving the plan answers the question. Write the record only after 
     test must fail without the change; check that it does.
   - Each decision that names a pinning test gets that test, named for the behaviour it pins.
 - Write the extra tests the plan's risk lines marked "now" (`RISK-03`).
-- Add public-facing docs the change requires (`DOC-01..05`): developer changelog, API/event
-  docblocks, plugin changelog/version, user docs.
+- Add public-facing docs the change requires (`DOC-01..05`, `DOC-11`): developer changelog,
+  API/event docblocks, plugin changelog/version, user docs, What's new entry.
 - Do not touch unrelated working-tree changes. Do not commit or push unless asked.
 
 ## 4. Review the change

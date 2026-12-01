@@ -120,3 +120,14 @@ injection is not available. Code not meant for plugins is not tagged. Tagging ne
 `DOC-01` entry. Tag code when it becomes meant for plugins, with the first use or the change
 that opens it to them; code nothing outside its component uses yet (a dormant bundled plugin) is not
 tagged in advance.
+
+### DOC-11 · Big user-facing changes get a "What's new" entry
+`release` `minor`
+
+A big, meaningful change customers should be aware of (a feature users will want to discover, or a
+change they have to act on) adds an entry to the owning plugin's `changes.json`: `title`,
+`description` and `version` (core ignores an entry without one of them), and optionally `link_name`
+with `link` (stored only together). The file is newest first, so add the entry at the top. Small
+features, fixes, internal changes and small adjustments get none. Only plugins have a `changes.json`
+(`Plugin::getChanges()`); when it is unclear whether a change is big enough, or which plugin's file
+a change outside any plugin goes in, the user decides.

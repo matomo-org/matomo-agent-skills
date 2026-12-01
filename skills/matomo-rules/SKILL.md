@@ -44,15 +44,15 @@ skill defines *what* the rules are and *which apply where*.
 | `architecture` | ARCH | events, settings, layers, reuse, cross-plugin boundaries, DI |
 | `php` | PHP | PHP/Matomo version envelope, error handling, static analysis, types |
 | `performance` | PERF | tracker path, `log_*` queries, archiving, large instances, caching |
-| `migrations` | MIG | update files, version markers, install/upgrade schema parity |
+| `migrations` | MIG | update files, version markers, install/upgrade schema parity, minimal columns |
 | `deprecation` | DEP | public surface, BC, events, config keys, deprecation notices |
 | `i18n` | I18N | keys, wiring, placeholders, Weblate policy |
 | `twig` | TWIG | `\|raw`, escaping, helpers, nonces |
 | `vue` | VUE | `v-html`, dist builds, boundaries, `AjaxHelper`, component style |
 | `css` | CSS | BEM naming, specificity, utils, flexbox, media queries, dark mode |
-| `frontend` | UI | Vue-first direction, no new jQuery, accessibility |
-| `tests` | TEST | expected-output changes, regression tests, coverage level, flakiness |
-| `docs` | DOC | developer changelog, API/event docblocks, user docs, plugin releases, comments |
+| `frontend` | UI | Vue-first direction, no new jQuery, accessibility, shared components |
+| `tests` | TEST | expected-output changes, regression tests, coverage level, flakiness, screenshot scope |
+| `docs` | DOC | developer changelog, API/event docblocks, user docs, plugin releases, comments, What's new |
 | `repo` | REPO | conflict markers, leftovers, lockstep, submodules, generated artefacts, third-party licences |
 | `process` | DEV | minimal change, no drive-bys, precedent, checks and tests actually run, self-review claims true |
 | `risk` | RISK | change risk classified while planning, high risk confirmed, extra tests and evidence done or listed, Risk section true |
