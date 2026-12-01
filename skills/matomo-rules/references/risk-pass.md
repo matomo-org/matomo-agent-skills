@@ -74,9 +74,10 @@ Candidates:
 
 ## Without delegation
 
-Run the same steps inline, reading `references/risk.md`, after the other passes (while planning:
-after the plan's inventories). `matomo-dev-review` says so in its Passes line
-(`risk inline: <reason>`), `matomo-develop` in the hand-back's self-review result.
+Run the same steps inline, reading `references/risk.md`: in `matomo-dev-review` first, elsewhere
+after the other passes (while planning: after the plan's inventories). `matomo-dev-review` says so
+in its Passes line (`risk inline: <reason>`), `matomo-develop` in the hand-back's self-review
+result.
 
 ## The Risk section
 

@@ -447,6 +447,12 @@ fired = run(b, c)[0]
 check('invalidation in an update file is Upgrade cost, not Archiving', fired,
       expect=[('Upgrade cost', 'update files')], absent=[('Archiving', 'invalidation')])
 
+# files: every changed file of a fired area, untruncated and without line numbers
+many = {f'plugins/Foo/RecordBuilders/R{i}.php': '<?php\n$x = %d;\n' % i for i in range(inv.HIT_LIMIT + 2)}
+fired, sig = run({k: '<?php\n' for k in many}, many)
+arch = next(a for a in sig if a['area'] == 'Archiving')
+results.append((arch['files'] == sorted(many), 'files lists every hit file untruncated', ['files mismatch'], fired))
+
 failed = [r for r in results if not r[0]]
 for ok, name, why, fired in results:
     if not ok:

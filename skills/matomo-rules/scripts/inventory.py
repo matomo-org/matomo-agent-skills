@@ -706,8 +706,10 @@ def risk_signals(root, base, head, rows, planned=None):
                           if line_hit(sig, p, s, ln, t)]
             found = list(dict.fromkeys(found))
             if found:
-                hits.append({'signal': sig['name'], 'at': found[:HIT_LIMIT], 'count': len(found)})
-        out.append({'area': area, 'fires': (mode or True) if hits else False, 'hits': hits})
+                hits.append({'signal': sig['name'], 'at': found[:HIT_LIMIT], 'count': len(found), 'all': found})
+        hit_files = sorted({re.sub(r':\d+$', '', f.replace(' (removed)', '').split(' ')[-1])
+                            for h in hits for f in h.pop('all')})
+        out.append({'area': area, 'fires': (mode or True) if hits else False, 'hits': hits, 'files': hit_files})
     return out
 
 

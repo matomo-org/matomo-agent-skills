@@ -26,18 +26,19 @@ the resolver's reason.
 ## Depth by risk
 
 Run the risk pass (`matomo-rules/references/risk-pass.md`) first, once the rows are enumerated
-(`release-review.md` step 6), with the PR or hand-back as its record. Its area lines set each
-changed file's depth: `deep` when a `high` trigger cites the file, `standard` when a `medium` one
-does, `light` otherwise; without a classification every file is `standard`.
+(`release-review.md` step 6), with the PR or hand-back as its record. A changed file is `deep` when
+an area listed `high` cites it in a trigger or has it in its `risk_signals` `files` (`inventory.py`),
+`standard` when an area listed `medium` does, and `light` otherwise, also under `Overall: none
+listed`. When the risk pass ran inline, every file is `standard`.
 
 | Depth | Pass 1 | Pass 2 | Verified (step 8) |
 | --- | --- | --- | --- |
-| `deep` | the general read (step 7, questions 2–5) of these files runs in one high-risk sub-agent, which also traces the callers and consumers of every `high` trigger at head and base and checks the local tests its rows expect | in full, `TEST-03` for every trigger | every candidate |
+| `deep` | after the inventory passes and at every size, the general read (step 7, questions 2–5) of these files runs in one high-risk sub-agent with the slice brief of step 7 and the area lines; it also traces, at head and base, the callers and consumers of each `high` trigger that no behaviour row covers, and reports an expected test the diff lacks as `TEST-03` | in full | every candidate |
 | `standard` | as `release-review.md` | in full | every candidate |
-| `light` | as `release-review.md` | `Check:` hits, `TEST-03` and `DOC-07` on changed lines only | gating candidates |
+| `light` | as `release-review.md` | `Check:` hits and `TEST-03` only | every candidate except `quality`-tier ones |
 
-The security pass, the mechanical checks, the inventories and every `locked` rule run in full at
-every depth. Depth never changes a severity.
+Candidates the high-risk sub-agent raises are always verified. The security pass, mechanical checks,
+inventories and `locked` rules ignore depth; depth never changes a severity.
 
 ## Pass 1 — Release (the CI procedure, all findings)
 
@@ -49,8 +50,9 @@ once, after passes 2 and 3, over the candidates of all three passes.
 
 ## Pass 2 — Engineering quality
 
-Apply the `quality`-tier rules of the resolved profile to the changed lines, running their `Check:`
-lines as `release-review.md` step 5 does, and read the change for:
+In `light` files only the `Check:` lines and `TEST-03` apply; the reading below is skipped. Apply
+the `quality`-tier rules of the resolved profile to the changed lines, running their `Check:` lines
+as `release-review.md` step 5 does, and read the change for:
 
 - **Idiom and precedent** — does it look like the code around it and use the existing helpers,
   components and patterns (`DEV-03`, `ARCH-04`, `VUE-07`)? Name the precedent it should follow.
@@ -127,7 +129,7 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
 - Inventories: <n> inputs (<m> unmet) · <n> sinks (<m> unmet) · <n> stored-state rows (<m> unmet) · <n> behaviour rows (<m> unmet) · <reviewable size> lines
 - Passes: security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows> · risk <sub-agent | inline: reason> · high-risk <sub-agent | inline: reason | none>
 - Depth: deep <paths, or none> · standard <n> files · light <n> files
-- Verification: <n> candidates, <k> dropped[: `<RULE-ID>` `<path>:<line>` — dropped by `<path>:<line>`; ...]
+- Verification: <n> candidates, <k> dropped, <u> unverified (light)[: `<RULE-ID>` `<path>:<line>` — dropped by `<path>:<line>`; ...]
 - Rows: <n> unmet answers, all in findings above[, dropped: <row IDs>]
 - Open: <every `open` answer line to a floor-carrying question, and the `Unconfirmed:` fact of each finding capped at major, or none>
 - Not verified: <what could not be assessed and why, or none>

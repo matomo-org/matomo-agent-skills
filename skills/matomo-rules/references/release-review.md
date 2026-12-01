@@ -104,10 +104,10 @@ the report says.
 The verification sub-agent runs whenever step 8 has a candidate to verify, at any size: none is
 reported without it, and the context that raised a candidate never verifies it. Budget, cost or time
 is never a reason to verify inline, only a missing delegation tool is: the verifier gets every
-candidate once the last pass has returned, before the report is drafted. Without delegation, verify
-inline in a separate step after all candidates are collected and say so in the Verification line
-(`inline: <reason>`); a candidate is never withheld because no verifier sub-agent was available. The
-inventories are what drives recall, not where they run.
+candidate step 8 selects once the last pass has returned, before the report is drafted. Without
+delegation, verify inline in a separate step after all candidates are collected and say so in the
+Verification line (`inline: <reason>`); a candidate is never withheld because no verifier sub-agent
+was available. The inventories are what drives recall, not where they run.
 
 Sub-agents are only used where the agent can delegate; otherwise run the same step inline, the
 security pass first and on its own, then the stored-state and behaviour passes, still writing every
@@ -373,9 +373,10 @@ defect — evidence.
 ## 8. Verify before reporting
 
 Every candidate is verified, whichever pass raised it, except `RISK-*` ones (the risk pass is their
-separate context); `matomo-ci-review`, and `matomo-dev-review` in `light` files, verify only the
-gating ones: a candidate whose rule is `locked` or defaults to `blocking`, or that meets a floor in
-`severity.md`. A candidate found after step 8 is verified before it is reported.
+separate context); `matomo-ci-review` verifies only the gating ones: a candidate whose rule is
+`locked` or defaults to `blocking`, or that meets a floor in `severity.md`; `matomo-dev-review`
+skips `quality`-tier candidates in its `light` files. A candidate found after step 8 is verified
+before it is reported.
 
 So is every `met` or `n/a` answer to a floor-carrying question (step 6) that rests on a claim about
 core behaviour. The verifier re-reads the cited core code and returns `holds` or `wrong`; a `wrong`
@@ -391,12 +392,14 @@ answer becomes `unmet` and its row a candidate, verified like the others.
    and add an `Unconfirmed:` sentence naming that fact.
 
 One verification sub-agent gets all candidates at once, with section 0, and returns per candidate
-only `keep` or `drop`, with evidence. It judges facts — is the defect real and reachable as
-described — never severity: do not give it severities, and ignore any severity opinion it returns.
-Per candidate it also reads the base (`git show <base-sha>:<path>`) and returns `base: same` or
-`base: different`: whether the behaviour described already happened at base for the same input.
-`same`, with no caller, input or path the range adds, is a `drop` as pre-existing. It did not raise
-the candidates, so it has no stake in them.
+`keep` or `drop` with evidence, and `base: same | different`. It judges facts — is the defect real
+and reachable as described — never severity: do not give it severities, and ignore any severity
+opinion it returns. `base` comes from `git show <base-sha>:<path>`: `same` when the behaviour
+described already happened at base for the same input; a file absent at base is `different` unless
+moved. `same` is a `drop` as pre-existing only when the range adds no caller, input, path or default
+that reaches it and the candidate is not that the change omits what its intent or a rule requires
+(an incomplete protection, a missing migration, doc or test). It did not raise the candidates, so it
+has no stake in them.
 
 The main context applies the verdicts. A `drop` is applied only when corroborated:
 
@@ -407,12 +410,12 @@ The main context applies the verdicts. A `drop` is applied only when corroborate
    range does not contain — a version bump at release, a follow-up commit, an operator step — is not
    evidence either: the defect is judged at head. A drop as pre-existing cites the same code at the
    base commit (`git show <base-sha>:<path>`) and shows that the change neither touches nor extends
-   it (`severity.md`); behaviour the diff adds is never pre-existing, but a `+` line of
-   `git diff -w <range>` that keeps the base outcome for the cited case (the same condition result
-   or output) is; where a rule says what counts as changed (`PHP-08`, `PHP-09`, `ARCH-12`), the rule
-   decides. For a claim that something is missing, duplicated or inaccurate, the code showing
-   otherwise is that evidence; for a claim about what the PR or commit text says, `git log <range>`
-   and the PR record are.
+   it (`severity.md`); a `+` line that replaces or moves a base line and gives the same result for
+   the candidate's input on the same call path is pre-existing, anything else the diff adds is not;
+   where a rule says what counts as changed (`PHP-08`, `PHP-09`, `ARCH-12`), the rule decides. For a
+   claim that something is missing, duplicated or inaccurate, the code showing otherwise is that
+   evidence; for a claim about what the PR or commit text says, `git log <range>` and the PR record
+   are.
 2. The main context reads the cited code itself and confirms it prevents the defect on every path the
    candidate named. Evidence that covers some paths narrows the finding to the rest; it does not drop
    it.
