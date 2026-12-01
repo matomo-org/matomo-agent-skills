@@ -1,0 +1,4 @@
+interface:
+  display_name: "Matomo QA"
+  short_description: "Plan QA for a Matomo change with executable checks and a permission matrix, and run it against a local instance with test users, test data and screenshots"
+  default_prompt: "Use $matomo-qa to QA this Matomo change: derive the QA document with behaviour, permission matrix, setup and checks, and, when I give a superuser login of the checkout's DDEV instance and the grant to create records there, run the checks and report pass, fail or could not run per check without editing code or changing the environment."
