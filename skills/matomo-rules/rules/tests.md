@@ -57,3 +57,12 @@ or snapshot large structures when a focused assertion proves the point.
 Reuse fixtures in `tests/PHPUnit/Fixtures/` and the plugin's `tests/Fixtures/` before adding one. New
 fixtures are self-contained, clean up after themselves, and create visits through the tracking API or fixture helpers rather
 than direct inserts where practical.
+
+### TEST-07 · UI screenshots capture the region under test
+`quality` `minor`
+
+A UI-test screenshot captures the element under test with `page.screenshotSelector(...)`.
+`page.screenshot(...)` resizes to the whole page first, so use it only where page layout itself is
+the subject. Shared chrome (navigation, header, footer) is not part of a plugin's screenshot.
+
+Check: `git diff <range> -- '*_spec.js' | grep -nE '^\+.*page\.screenshot\('`

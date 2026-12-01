@@ -149,8 +149,8 @@ message names the path it looks at, and the record goes there.
   - Work out the expected value from the requirement, never from what the code returns. A new
     test must fail without the change; check that it does.
   - Each decision that names a pinning test gets that test, named for the behaviour it pins.
-- Add public-facing docs the change requires (`DOC-01..05`): developer changelog, API/event
-  docblocks, plugin changelog/version, user docs.
+- Add public-facing docs the change requires (`DOC-01..05`, `DOC-10`): developer changelog,
+  API/event docblocks, plugin changelog/version, user docs, What's new entry.
 - Do not touch unrelated working-tree changes. Do not commit or push unless asked.
 
 ## 4. Review the change

@@ -103,3 +103,12 @@ used it. When a change cannot work in both windows, the PR states the deploy ord
 why. That statement is for whoever deploys it and does not lower the finding
 (`references/severity.md`): a violation that loses tracking data or breaks the previous release
 meets a `blocking` floor, and accepting it is the merger's decision.
+
+### MIG-11 · Store the fewest columns that carry the feature
+`quality` `major`
+
+A change adds only the stored columns the feature cannot do without, and retrieves the rest on
+demand. A value that can be computed from existing data when it is read, at a cost that read can
+bear, is computed then and not stored. A new column states why its value cannot be derived, or
+which read it spares (a dimension stored at tracking time so that archiving needs no join). On
+`log_*` tables, `MIG-06` applies as well.

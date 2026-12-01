@@ -105,3 +105,14 @@ class keeps, or gains, a short summary of what the API exposes, without a forced
 Native type hints are authoritative. Without one, derive the type from how the value is validated,
 normalised, forwarded or returned — never from the old docblock. Array shapes and `@phpstan-param` /
 `@phpstan-return` appear only when the structure is stable and matters to callers.
+
+### DOC-10 · Big user-facing changes get a "What's new" entry
+`release` `minor`
+
+A big, meaningful change customers should be aware of (a feature users will want to discover, or a
+change they have to act on) adds an entry to the owning plugin's `changes.json`: `title`,
+`description` and `version` (core ignores an entry without one of them), and optionally `link_name`
+with `link` (stored only together). The file is newest first, so add the entry at the top. Small
+features, fixes, internal changes and small adjustments get none. Only plugins have a `changes.json`
+(`Plugin::getChanges()`); when it is unclear whether a change is big enough, or which plugin's file
+a change outside any plugin goes in, the user decides.

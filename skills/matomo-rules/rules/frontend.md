@@ -34,3 +34,15 @@ routing or shared state only for a present need.
 New interactive elements are real buttons/links or have the equivalent roles, are reachable and
 operable by keyboard, and have accessible labels (form fields via `Field`, icons with a text
 alternative).
+
+### UI-05 · UI is built from Matomo's shared components and styles
+`quality` `major`
+
+New and changed UI uses the shared form fields, buttons, headings, tables, content blocks,
+notifications and icons catalogued on the UI demo page: `plugins/Morpheus/templates/demo.twig`,
+with its snippets in `plugins/Morpheus/Controller.php` `demo()`. Newer components are on the
+component library page beside it: `plugins/Morpheus/templates/componentLibrary/`, from
+`componentLibrary()` in the same controller. A running instance shows them at
+`?module=Morpheus&action=demo` and `?module=Morpheus&action=componentLibrary`, only with
+development mode enabled and admin access on some site. A custom control or style needs a reason
+the catalogue does not cover; code-level reuse is `VUE-07` and `ARCH-04`.
