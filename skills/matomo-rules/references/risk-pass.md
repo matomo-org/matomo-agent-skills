@@ -2,8 +2,9 @@
 
 Classifies a change's risk with `references/risk.md` in its own sub-agent, whenever the agent can
 delegate, so the rubric is read by a context that sees only what the classification needs.
-`matomo-develop` runs it while planning and in the self-review; `matomo-dev-review` runs it for pass
-3. The main context reads this file, not `references/risk.md`, and acts on the pass's output.
+`matomo-develop` runs it while planning and in the self-review; `matomo-dev-review` runs it first,
+to set each file's review depth. The main context reads this file, not `references/risk.md`, and
+acts on the pass's output.
 
 A change to comments, docblocks, log messages or tests only needs no pass: its result is
 `Overall: none listed`.
@@ -19,8 +20,8 @@ rubric cites) and `release-review.md` section 0, and:
 - the JSON of `python3 <matomo-rules>/scripts/inventory.py --root <root> --base <base> [--head <head>]`,
   or while planning of `… --root <root> --planned <paths>`; without Python, none, and the pass
   applies `RISK_SIGNALS` to the diff by hand and says so;
-- the answer lines of the four inventories (`release-review.md` step 6); while planning, the plan's
-  rows and mechanisms;
+- the rows of the four inventories (`release-review.md` step 6), with their answer lines when they
+  exist; while planning, the plan's rows and mechanisms;
 - the resolver's components and the target branch;
 - the record, by reference, so the pass classifies before it reads it: `record: PR <n>`;
   `record: <file>`, a PR description or hand-back saved outside the checkout (or the line

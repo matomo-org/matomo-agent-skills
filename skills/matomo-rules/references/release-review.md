@@ -373,9 +373,9 @@ defect — evidence.
 ## 8. Verify before reporting
 
 Every candidate is verified, whichever pass raised it, except `RISK-*` ones (the risk pass is their
-separate context); `matomo-ci-review` verifies only the gating ones: a candidate whose rule is
-`locked` or defaults to `blocking`, or that meets a floor in `severity.md`. A candidate found after
-step 8 is verified before it is reported.
+separate context); `matomo-ci-review`, and `matomo-dev-review` in `light` files, verify only the
+gating ones: a candidate whose rule is `locked` or defaults to `blocking`, or that meets a floor in
+`severity.md`. A candidate found after step 8 is verified before it is reported.
 
 So is every `met` or `n/a` answer to a floor-carrying question (step 6) that rests on a claim about
 core behaviour. The verifier re-reads the cited core code and returns `holds` or `wrong`; a `wrong`

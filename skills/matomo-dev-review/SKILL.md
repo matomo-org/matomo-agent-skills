@@ -23,6 +23,22 @@ If the profile resolver reports `out_of_scope` (exit `3`), the repository is nei
 a plugin: do not review it. Write only the heading with `Not applicable` and the Target line with
 the resolver's reason.
 
+## Depth by risk
+
+Run the risk pass (`matomo-rules/references/risk-pass.md`) first, once the rows are enumerated
+(`release-review.md` step 6), with the PR or hand-back as its record. Its area lines set each
+changed file's depth: `deep` when a `high` trigger cites the file, `standard` when a `medium` one
+does, `light` otherwise; without a classification every file is `standard`.
+
+| Depth | Pass 1 | Pass 2 | Verified (step 8) |
+| --- | --- | --- | --- |
+| `deep` | the general read (step 7, questions 2–5) of these files runs in one high-risk sub-agent, which also traces the callers and consumers of every `high` trigger at head and base and checks the local tests its rows expect | in full, `TEST-03` for every trigger | every candidate |
+| `standard` | as `release-review.md` | in full | every candidate |
+| `light` | as `release-review.md` | `Check:` hits, `TEST-03` and `DOC-07` on changed lines only | gating candidates |
+
+The security pass, the mechanical checks, the inventories and every `locked` rule run in full at
+every depth. Depth never changes a severity.
+
 ## Pass 1 — Release (the CI procedure, all findings)
 
 Run `matomo-rules/references/release-review.md` in full with `release`-tier rules, including its
@@ -75,12 +91,11 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 - `DEV-08` — compare the PR's "Inventory" section, if any, with the inventories pass 1 derived.
   Every row it claims `met` that pass 1 found `unmet` is a `DEV-08` finding next to the pass 1
   finding for the defect. Rows pass 1 found that the section omits are listed in the same finding.
-- `RISK-*` — run the risk pass (`matomo-rules/references/risk-pass.md`) once pass 1's inventory passes
-  have returned, with the PR or hand-back as its record. Copy its `Overall`, area and `differs` lines
-  into the `Risk` block unchanged and its `unverified` lines into "Not verified"; report its
-  candidates under Guardrails at their rule's severity. Claims and gaps in the Risk section are
-  reported only under `RISK-*`, never again under `DEV-07` or `DEV-08`. A postponed item is not an
-  acceptance: it never annotates or lowers a finding. Risk never changes a pass 1 severity.
+- `RISK-*` — from the risk pass run for the depth. Copy its `Overall`, area and `differs` lines into
+  the `Risk` block unchanged and its `unverified` lines into "Not verified"; report its candidates
+  under Guardrails at their rule's severity. Claims and gaps in the Risk section are reported only
+  under `RISK-*`, never again under `DEV-07` or `DEV-08`. A postponed item is not an acceptance: it
+  never annotates or lowers a finding. Risk never changes a pass 1 severity.
 
 ## Output
 
@@ -110,7 +125,8 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
 ### Checked
 - Rule sets: <list> · disabled by profile: <IDs with reason, or none>
 - Inventories: <n> inputs (<m> unmet) · <n> sinks (<m> unmet) · <n> stored-state rows (<m> unmet) · <n> behaviour rows (<m> unmet) · <reviewable size> lines
-- Passes: security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows> · risk <sub-agent | inline: reason>
+- Passes: security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows> · risk <sub-agent | inline: reason> · high-risk <sub-agent | inline: reason | none>
+- Depth: deep <paths, or none> · standard <n> files · light <n> files
 - Verification: <n> candidates, <k> dropped[: `<RULE-ID>` `<path>:<line>` — dropped by `<path>:<line>`; ...]
 - Rows: <n> unmet answers, all in findings above[, dropped: <row IDs>]
 - Open: <every `open` answer line to a floor-carrying question, and the `Unconfirmed:` fact of each finding capped at major, or none>
