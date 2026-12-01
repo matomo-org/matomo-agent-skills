@@ -102,10 +102,12 @@ and question has a written answer. A row without written answer lines was not re
 the report says.
 
 The verification sub-agent runs whenever step 8 has a candidate to verify, at any size: none is
-reported without it, and the context that raised a candidate never verifies it. Without delegation,
-verify inline in a separate step after all candidates are collected and say so in the Verification
-line (`inline: <reason>`); a candidate is never withheld because no verifier
-sub-agent was available. The inventories are what drives recall, not where they run.
+reported without it, and the context that raised a candidate never verifies it. Budget, cost or time
+is never a reason to verify inline, only a missing delegation tool is: the verifier gets every
+candidate once the last pass has returned, before the report is drafted. Without delegation, verify
+inline in a separate step after all candidates are collected and say so in the Verification line
+(`inline: <reason>`); a candidate is never withheld because no verifier sub-agent was available. The
+inventories are what drives recall, not where they run.
 
 Sub-agents are only used where the agent can delegate; otherwise run the same step inline, the
 security pass first and on its own, then the stored-state and behaviour passes, still writing every
@@ -391,21 +393,26 @@ answer becomes `unmet` and its row a candidate, verified like the others.
 One verification sub-agent gets all candidates at once, with section 0, and returns per candidate
 only `keep` or `drop`, with evidence. It judges facts — is the defect real and reachable as
 described — never severity: do not give it severities, and ignore any severity opinion it returns.
-It did not raise the candidates, so it has no stake in them.
+Per candidate it also reads the base (`git show <base-sha>:<path>`) and returns `base: same` or
+`base: different`: whether the behaviour described already happened at base for the same input.
+`same`, with no caller, input or path the range adds, is a `drop` as pre-existing. It did not raise
+the candidates, so it has no stake in them.
 
 The main context applies the verdicts. A `drop` is applied only when corroborated:
 
-1. The evidence is code — an access check, validator, binding, encoding, bound or unreachable branch —
-   cited by file and line. Documentation, comments, intent, likelihood or "only admins can do this" are
-   not evidence; the last one is, only when that actor could already do the same thing legitimately, so
-   nothing is gained. Code that prevents the defect only after a later change the range does not
-   contain — a version bump at release, a follow-up commit, an operator step — is not evidence either:
-   the defect is judged at head. A drop as pre-existing cites the same code at the base commit
-   (`git show <base-sha>:<path>`) and shows that the change neither touches nor extends it
-   (`severity.md`); a
-   defect in a line the diff adds (a `+` line of `git diff -w <range>`) is never pre-existing; where a
-   rule says what counts as changed (`PHP-08`, `PHP-09`, `ARCH-12`), the rule decides. For a claim that
-   something is missing, duplicated or inaccurate, the code showing otherwise is that evidence.
+1. The evidence is code — an access check, validator, binding, encoding, bound or unreachable branch
+   — cited by file and line. Documentation, comments, intent, likelihood or "only admins can do
+   this" are not evidence; the last one is, only when that actor could already do the same thing
+   legitimately, so nothing is gained. Code that prevents the defect only after a later change the
+   range does not contain — a version bump at release, a follow-up commit, an operator step — is not
+   evidence either: the defect is judged at head. A drop as pre-existing cites the same code at the
+   base commit (`git show <base-sha>:<path>`) and shows that the change neither touches nor extends
+   it (`severity.md`); behaviour the diff adds is never pre-existing, but a `+` line of
+   `git diff -w <range>` that keeps the base outcome for the cited case (the same condition result
+   or output) is; where a rule says what counts as changed (`PHP-08`, `PHP-09`, `ARCH-12`), the rule
+   decides. For a claim that something is missing, duplicated or inaccurate, the code showing
+   otherwise is that evidence; for a claim about what the PR or commit text says, `git log <range>`
+   and the PR record are.
 2. The main context reads the cited code itself and confirms it prevents the defect on every path the
    candidate named. Evidence that covers some paths narrows the finding to the rest; it does not drop
    it.
