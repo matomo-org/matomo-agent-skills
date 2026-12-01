@@ -18,10 +18,14 @@ plugins at Matomo's quality bar.
 - Applies: release + quality + process rules.
 - Runs tools: read-only (offers to run checks).
 4. `matomo-orchestrate`
-- Running a feature through sub-agents: the session plans with the user and manages, a research agent grounds the plan in the code, implementation, review and fix agents do the work with `matomo-develop` and `matomo-dev-review` in committed packages, review and fix rounds run until they converge or the plan is revised, and every step is recorded under `.ai-artefacts/`.
+- Running a feature through sub-agents: the session plans with the user and manages, a research agent grounds the plan in the code, implementation, review and fix agents do the work with `matomo-develop` and `matomo-dev-review` in committed packages, review and fix rounds run until they converge or the plan is revised, QA agents plan and run QA with `matomo-qa`, and every step and the hand-back are recorded under `.ai-artefacts/`.
 - Applies: whatever the dispatched skills apply.
 - Runs tools: none itself; its agents do.
-5. `matomo-rules`
+5. `matomo-qa`
+- QA of a change from outside: a QA document with behaviour, permission matrix, setup and executable checks, then, with your grant, a run against the checkout's DDEV instance with temporary users, test data and screenshots, reporting pass, fail or could not run per check.
+- Applies: severities and rule ids for failed checks.
+- Runs tools: plan read-only; run uses the API, the console and a browser on the DDEV instance, never edits code or the environment.
+6. `matomo-rules`
 - The shared rule library and plugin profiles the others use; ask it directly which rules apply where.
 - Runs tools: profile resolver and inventory script.
 
@@ -47,12 +51,14 @@ orchestrate .ai-artefacts/ticket.md          # a written requirement
 let's plan <feature> and orchestrate it      # plan first, then run
 ```
 
-The session should run on the strongest model; research runs on Sonnet, implementation, review and
-fixing on Opus (the table in `skills/matomo-orchestrate/SKILL.md`). Spec, briefs, ledgers and
-handoffs go to `.ai-artefacts/<feature>/` in the checkout, which git must ignore; a later session
-resumes a feature from them. The agents commit their work locally, on a feature branch, and
-nothing is pushed. Claude Code only: it needs sub-agents that start without the session's
-conversation.
+The session should run on the strongest model; research and QA planning run on Sonnet,
+implementation, review, fixing and QA runs on Opus (the table in
+`skills/matomo-orchestrate/SKILL.md`). QA runs against the checkout's DDEV instance only when you
+grant it; the password or token you give for it is never written to a file. Spec, briefs, ledgers,
+handoffs, QA documents and reports, and the final `handback.md` go to `.ai-artefacts/<feature>/`
+in the checkout, which git must ignore; a later session resumes a feature from them. The agents
+commit their work locally, on a feature branch, and nothing is pushed. Claude Code only: it needs
+sub-agents that start without the session's conversation.
 
 ## Repository-specific rules and risk areas
 
@@ -182,6 +188,8 @@ skills/
     references/          briefs for the independent review and the re-check of fixes
   matomo-orchestrate/    planning session that runs a feature through sub-agents
     references/          rules for dispatched agents, brief templates, artefact formats
+  matomo-qa/             QA plans, and QA runs on the checkout's DDEV instance
+    references/          QA document format, run procedure and report
   matomo-ci-review/      CI release gate
   matomo-dev-review/     developer review
   matomo-rules/

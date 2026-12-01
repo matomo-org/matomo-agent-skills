@@ -1,6 +1,6 @@
 {
   "name": "matomo",
-  "description": "Matomo development and review skills: local development cycle, CI release review and developer review, backed by a shared rule library with per-plugin profiles.",
+  "description": "Matomo development, review and QA skills: local development cycle, CI release review, developer review, QA plans and runs, and orchestration of a feature through sub-agents, backed by a shared rule library with per-plugin profiles.",
   "version": "1.0.0",
   "author": {
     "name": "Matomo",

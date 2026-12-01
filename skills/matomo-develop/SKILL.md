@@ -306,6 +306,11 @@ Report briefly:
   `matomo-rules/references/tooling.md`.
 - Profile specifics that shaped the change (e.g. "plugin supports PHP 7.2.5, so no enums";
   disabled rules that would otherwise have applied).
+- Unsure about or risky: each place (`path:line`) you are not sure of, the doubt, and what would
+  settle it; and each place that is risky though not in doubt (a `log_*` migration, a permission
+  gate, an archiving change), and why.
+- Noticed, not fixed: each defect you met that predates the change — the place, what is wrong, how
+  it shows, and why the change did not need it fixed.
 - Follow-ups you noticed but deliberately did not do.
 
 Offer the PR description from this: purpose, behaviour change, changelog and test notes, then

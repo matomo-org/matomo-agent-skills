@@ -1,13 +1,14 @@
 ---
 name: matomo-orchestrate
-description: Orchestrated development of a Matomo core or plugin feature — the session plans the feature with the user and manages sub-agents, and does no code work itself. A research sub-agent grounds the plan in the code, implementation sub-agents build each work package with matomo-develop, an independent sub-agent reviews with matomo-dev-review, further ones fix the findings and re-check the fixes until the reviews converge or the plan is revised, and every step is recorded as spec, briefs, ledgers and handoffs under `.ai-artefacts/` so the work can be resumed and audited. Use when asked to orchestrate a ticket, spec or artefact file ("orchestrate .ai-artefacts/ticket.md"), to plan a feature and have sub-agents implement it, to continue or resume an orchestrated feature, or whenever the user wants planning and implementation split between an orchestrator and sub-agents in a Matomo checkout or plugin repository.
+description: Orchestrated development of a Matomo core or plugin feature — the session plans the feature with the user and manages sub-agents, and does no code work itself. A research sub-agent grounds the plan in the code, implementation sub-agents build each work package with matomo-develop, an independent sub-agent reviews with matomo-dev-review, further ones fix the findings and re-check the fixes until the reviews converge or the plan is revised, QA sub-agents plan QA for the feature with matomo-qa and, with the user's grant, run it against the checkout's DDEV instance, and every step is recorded as spec, briefs, ledgers and handoffs under `.ai-artefacts/` so the work can be resumed and audited, ending in a stored hand-back with what to review by hand, API and DB changes, defects noticed, QA results and the PR text. Use when asked to orchestrate a ticket, spec or artefact file ("orchestrate .ai-artefacts/ticket.md"), to plan a feature and have sub-agents implement it, to continue or resume an orchestrated feature, or whenever the user wants planning and implementation split between an orchestrator and sub-agents in a Matomo checkout or plugin repository.
 ---
 
 # Matomo Orchestrate
 
 One session plans a feature with the user and runs it through sub-agents. The development cycle
-is still `matomo-develop` and the review is still `matomo-dev-review`; this skill decides who runs
-which part, what each agent is told, and what is written down between them.
+is still `matomo-develop`, the review is still `matomo-dev-review` and QA is still `matomo-qa`;
+this skill decides who runs which part, what each agent is told, and what is written down between
+them.
 
 Needs an agent that can start sub-agents without this conversation and choose their model. Where
 that is missing, use `matomo-develop` in the session instead.
@@ -25,7 +26,8 @@ you stay out of the code:
 - **Run no checks, tests or builds, and review no diff.** You judge a step by its handoff and by
   `git status`, `git log` and `git diff --stat`. Creating the feature branch is yours; commits
   are the agents'.
-- **When a sub-agent fails or stops short, dispatch again.** Never finish its work yourself.
+- **When a sub-agent fails or stops short, dispatch again**, except a QA run (section 7 step 2).
+  Never finish its work yourself.
 - **Decisions that are the user's go to the user**, in one batch per stop: the scope questions,
   every "the user decides" finding, a package that came back blocked.
 
@@ -38,6 +40,8 @@ you stay out of the code:
 | Review | Opus | `matomo-dev-review`, all three passes, without the plan | `../matomo-develop/references/review-brief.md` |
 | Re-check | Opus | the findings of the round before and the fix range, without the plan | the same file, § Re-check brief |
 | Fix | Opus | `matomo-develop` section 7 on a report's findings | `references/briefs.md` § Fix |
+| QA plan | Sonnet | read-only: `matomo-qa` plan mode on the feature, without the implementer's plan | `references/briefs.md` § QA plan |
+| QA run | Opus | `matomo-qa` run mode on the checkout's DDEV instance, without the implementer's plan | `references/briefs.md` § QA run |
 
 Every sub-agent starts fresh, never as a fork of this conversation, with the model of the table.
 Change a model here, not per dispatch.
@@ -50,12 +54,15 @@ session started in, and it is addressed by absolute path in every brief: `.ai-ar
 shared between worktrees.
 
 Before the first write, make sure git ignores it: `git -C <root> check-ignore -q .ai-artefacts/x`.
-If it does not, add `.ai-artefacts/` to `$(git -C <root> rev-parse --git-common-dir)/info/exclude`.
-Artefacts that git sees would appear in the review's diff and be held by the plan gate.
+If it does not, add `.ai-artefacts/` to
+`$(git -C <root> rev-parse --path-format=absolute --git-common-dir)/info/exclude`. Artefacts that
+git sees would appear in the review's diff and be held by the plan gate.
 
 After every dispatch, every result and every answer of the user, append an entry to the
 orchestrator ledger with the real clock (`date '+%F %T'`) and update its status table. The ledger
-is what a later session resumes from; what is only in this conversation is lost.
+is what a later session resumes from; what is only in this conversation is lost. A password, token
+or session value the user gives is the exception: no artefact holds it, and the entry says only
+that one was given.
 
 ## 1. Enter
 
@@ -66,7 +73,7 @@ is what a later session resumes from; what is only in this conversation is lost.
 - **`<feature>/ledger.md` exists**: resume. Read `spec.md` and the ledger, run `git status` and
   `git log --oneline -10`, and continue from the last entry's `Next`. A dispatch the ledger shows
   as started without a result is started again with the same brief: the agent's own ledger
-  carries it on.
+  carries it on. A QA run is the exception (section 7 step 2).
 
 State the requirement as something observable (`matomo-develop` section 1 step 1). When it cannot
 be stated yet, ask the user what is missing before grounding.
@@ -85,7 +92,11 @@ its brief says so in place of the template's line on section 4.
 1. From `grounding.md`, go through the scope questions of `matomo-develop` section 1 step 3 and
    the ambiguities of step 2. Ask the user everything the requirement does not answer, in one
    batch, each question with what grounding found (`path:line`). Record each answer in the user's
-   words.
+   words. When the change has behaviour a user, API client or operator can observe, the batch also
+   asks whether QA may run against the checkout's DDEV instance and create a site, temporary users,
+   tokens and data there, and for which runs: the first only, or the re-runs after fixes too. The
+   answer goes to the `## QA` section of `spec.md`; a password or token given with it does not.
+   When nothing else is to be asked, this question waits for the QA step.
 2. When an answer adds something to search for (another entry point, another stored value),
    dispatch a follow-up grounding before writing the packages.
 3. Classify the change (trivial, standard, surface) by the table in `matomo-develop` section 2.
@@ -218,28 +229,97 @@ base commit: package reviews do not see how the packages work together. It is ru
 with the same rounds, under the id `F`; its fixes are one fix package. A feature of one package
 has had this review already.
 
-## 7. Hand back
+## 7. QA
 
-When the feature is settled, report to the user from the handoffs, in the form of `matomo-develop`
-section 6: what changed and why it is minimal, checks with results and the commit they ran on,
-each review round with its verdict and every finding with its outcome, decisions with where each
-is recorded, enumeration and inventory rows, follow-ups. Name what could not run, and every
-finding that was accepted and by whom. List the commits, offer the autosquash cleanup when there
-are fixups, and offer the PR description. Close the ledger with an entry whose `Next` is `none`.
+QA tests the settled feature from outside, as `matomo-qa` does it. Run it when the change has
+behaviour a user, API client or operator can observe; otherwise skip it and write the reason to
+the ledger. Its outputs are in `<feature-dir>/qa/`.
+
+1. **Plan.** Write `briefs/QA-plan.md` and dispatch. The agent writes `qa/plan.md`, the QA
+   document with checks `Q1`, `Q2`, …, which is also the manual test plan.
+2. **Run**, only when the `## QA` section of `spec.md` holds the user's grant for this run; when
+   it does not cover this run, ask, and record the answer there. Ask the user for a superuser
+   account of the checkout's DDEV instance with its token, its password, or both (`matomo-qa` says
+   which checks each allows), also after a resume: no artefact holds them. For a plugin repository
+   outside a Matomo checkout, ask also which checkout's instance loads it. Write
+   `briefs/QA-run<n>.md`, `<n>` numbered as `references/artefacts.md` "Ids" says, and dispatch
+   with the token or password in the prompt ("Dispatching"). The agent writes `qa/run<n>.md` and
+   `qa/screenshots/run<n>/`; a run that does not start creates nothing and no `qa/run<n>.md`, and
+   writes why to `handoff/QA-run<n>.md`. A QA run is never started again with its brief, whatever
+   this skill says elsewhere about dispatching again or resuming: one that stopped or did not
+   start stands with what it created and goes to the user with its reason (step 3), and a further
+   run follows their answer with its own number and brief. A stopped run's findings are fixed as
+   in step 4 first; the further run then covers the checks the stopped run did not reach, plus
+   those step 5 names. Without the grant, or when no run started, `qa/plan.md` goes to the
+   hand-back as the manual test plan.
+   Starting DDEV and anything else in the environment is the user's.
+3. **Accept the run** from `qa/run<n>.md`: a verdict (`Passed`, `Failed` or `Incomplete`) and
+   every check with `pass`, `fail`, or `could not run` with its mark (`matomo-qa` `run.md` § 5),
+   and its reason, or `Stopped: <reason>` and the checks that ended before the stop; and "Created
+   in the instance". A gap goes back to the same agent while it is addressable, never to a new
+   one: a report its agent left behind, also one still headed `Stopped: did not finish`, is the
+   run's result as it stands. With neither `qa/run<n>.md` nor `handoff/QA-run<n>.md`, the run did
+   not start and created nothing; its reason is "interrupted before it started". Enter each
+   finding in the findings table under package `QA`, round `run <n>`, with the check id and
+   surface as its place.
+4. **Fix.** When the run has findings, write `briefs/QA-fix<k>.md` from the fix template with
+   `qa/run<n>.md` as its report, and dispatch. From there the review rounds of section 4 apply:
+   what the fix agent returns for the user to decide goes to the user, a re-check of the fix range
+   (`handoff/QA-recheck<j>.md`, with the report the fix answered as its `<report>`) runs when one
+   of their re-check conditions holds, and its findings get a fix of their own, with that re-check
+   as its report, until the fix is settled. Each fix answers one report; `<k>` and `<j>` are
+   numbered as `references/artefacts.md` "Ids" says.
+5. **Run again** once the fix is settled, never on code a re-check is still to change, with the
+   same `qa/plan.md` (a run accepts a head that descends from the plan's): a new QA run on the
+   checks that failed, on those that could not run for a reason that no longer holds (a password
+   now given), and on those whose `Evidence` cites a file in the "Files" of a fix handoff since
+   the last run. A check that fails again is entered as `recurs #<n>` of its earlier finding. The
+   "After a re-check" table decides whether to fix again, counting the re-checks within one fix's
+   loop and comparing a re-run with the run before it over the checks both ran; a second re-run
+   that still fails a blocking or major check stops fixing and goes to the user, as stopping does
+   there.
+
+## 8. Hand back
+
+When the feature is settled, write the hand-back to `<feature-dir>/handback.md` from the handoffs
+and reports, in the form of `matomo-develop` section 6: what changed and why it is minimal, checks
+with results and the commit they ran on, each review round with its verdict and every finding with
+its outcome, decisions with where each is recorded, enumeration and inventory rows, follow-ups.
+Name what could not run, and every finding that was accepted and by whom. It also has these parts,
+each read from the artefacts its rows in `references/artefacts.md` name:
+
+- **Review manually**: each place a handoff names as unsure or risky, each rejected or
+  user-accepted finding, each mechanism a fix added, each QA check that could not run — with
+  `path:line` or the check id, and one line why.
+- **API and DB changes** the feature adds, changes or removes.
+- **Noticed, not fixed**: each defect that predates the change, as a short report.
+- **QA**: each check's result from its latest run and the verdict over those results, the failed
+  and could-not-run checks as manual steps, what every run created in the instance, and the
+  screenshot paths; or `qa/plan.md` as the manual test plan, or why QA was skipped.
+- **PR**: a title, the description in the form `matomo-develop` section 6 offers, and which
+  screenshots to attach.
+
+Give the user a short summary with the path of `handback.md`. List the commits, and offer the
+autosquash cleanup when there are fixups. Close the ledger with an entry whose `Next` is `none`.
 
 ## Dispatching
 
 - The prompt of a dispatch is three lines: the role, the absolute path of the brief, and "read
   `<this-skill-dir>/references/agent-rules.md` first". A review or re-check is the exception: its
-  prompt is the filled brief and nothing else.
+  prompt is the filled brief and nothing else. A QA run is the other: a fourth line carries the
+  superuser account with the token or password the user gave. The prompt is the only place a
+  token or password goes.
 - Wait for a dispatched agent. Do not start the next step on a guess of its result, and do not
   read the code meanwhile.
 - An agent's final report is a pointer. Read the handoff file it names; accept nothing the file
   does not carry.
 - A reviewer never receives the spec, the grounding, a plan or a handoff, in any round. What a
   re-check learns about the fixes is the outcome line per finding and nothing more.
+- Nor does a QA agent: its brief carries the requirement, "Decided by the user", "Out of scope"
+  and the range as text, and a run's brief also the path of `qa/plan.md`, the output directory
+  and the grant.
 - Continue an agent that is still addressable with a message; otherwise start a new one with the
-  same brief, and it resumes from its ledger.
+  same brief, and it resumes from its ledger. A QA run is the exception (section 7 step 2).
 - An agent that reports an edit denied by the plan gate has not written its plan record where the
   hook looks: the deny message names the path. That is the agent's to solve, not a reason to
   switch the gate off.

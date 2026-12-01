@@ -13,6 +13,7 @@ skill defines *what* the rules are and *which apply where*.
 | `matomo-develop` | `release` + `quality` + `process` (as practice) | yes |
 | `matomo-dev-review` | `release` + `quality` + `process` (as verification) | read-only |
 | `matomo-ci-review` | `release` only | read-only, never tests |
+| `matomo-qa` | none as such; a failed check gets a rule id and a severity by `references/severity.md` | plan read-only; run on the DDEV instance |
 
 ## Layout
 

@@ -41,7 +41,11 @@ them.
 - Never push, open a PR, or delete branches, worktrees, volumes or databases.
 - The environment is not yours to repair. When DDEV or a service is unavailable, do not edit
   configuration to make a check run: record which checks could not run and why.
-- Write nothing into the feature directory but your ledger and your handoff.
+- Write nothing into the feature directory but your ledger, your handoff, and the QA outputs your
+  brief names (`qa/plan.md`, `qa/run<n>.md`, `qa/screenshots/run<n>/`).
+- A password, token or session value in your dispatch prompt, or one you create, is never
+  written: not in your ledger, the handoff, a report, a screenshot or a commit. An account name is
+  not one of them.
 
 ## Handoff and final report
 

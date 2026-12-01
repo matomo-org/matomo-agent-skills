@@ -13,12 +13,23 @@ Nothing in it is committed; the code is.
   handoff/<id>.md           the agent's result                               (agent)
   handoff/<pkg>-review.md   the review report, unchanged                     (orchestrator)
   handoff/<pkg>-recheck<n>.md   a re-check report, unchanged                 (orchestrator)
+  qa/plan.md                the QA document of `matomo-qa`                   (QA plan agent)
+  qa/run<n>.md              a QA run report                                  (QA run agent)
+  qa/screenshots/run<n>/    the screenshots of a run                         (QA run agent)
+  handback.md               the hand-back to the user                        (orchestrator)
 ```
 
 Ids: `G1`, `G2` for grounding; `P1`, `P2` for packages; `F` for the review of the whole feature
-and its fixes; `P1-fix1`, `P1-fix2` for the fix rounds of a package. A review or re-check has no
-brief file and no ledger: its prompt is the filled brief of
-`matomo-develop/references/review-brief.md`, and one that fails is run again.
+and its fixes; `P1-fix1`, `P1-fix2` for the fix rounds of a package; `QA-plan` for the QA document,
+`QA-run1`, `QA-run2` for the QA runs, `QA-fix1`, `QA-fix2` for the fixes of their findings and of
+the re-checks of those fixes, `QA-recheck1` for those re-checks. The number of a new grounding,
+fix, re-check or QA run is one above the highest of its kind in `briefs/`, or in `handoff/` for a
+re-check, never counted from rounds, so no two briefs or reports share a number. A package's
+number comes from the packages table of `spec.md`; a re-planned package gets the next one there.
+A review or re-check has no brief file and no ledger: its prompt is the filled brief of
+`matomo-develop/references/review-brief.md`, and one that fails is run again. A QA agent's output
+replaces its handoff, except for a run that did not start, which says why in
+`handoff/QA-run<n>.md`.
 
 ## spec.md
 
@@ -40,6 +51,10 @@ Observable: <what is true after the change that is not now>
 ## Out of scope
 - <what the change does not do, and whether it is a follow-up>
 
+## QA
+- Run against the checkout's DDEV instance — "<the user's grant in their words, and the runs it
+  covers>" (<date>) | not granted | not asked: <no observable behaviour> | to ask at the QA step
+
 ## Grounding
 `grounding.md` · <components with their php/matomo envelope, variants, disabled rules>
 
@@ -56,6 +71,9 @@ Observable: <what is true after the change that is not now>
 is not one; it lives in the agent's plan and in the handoff's "Decisions". The lines here are what
 the review receives as `<decisions>`.
 
+"QA" records the grant and nothing else: never a password, token or session value, which reach the
+QA run agent in its dispatch prompt only.
+
 ## ledger.md
 
 ```markdown
@@ -67,12 +85,15 @@ the review receives as `<decisions>`.
 | P1 implement | opus | done `<base>..<head>` | handoff/P1.md |
 | P1 review | opus | Changes required | handoff/P1-review.md |
 | P1 fix 1 | opus | running, base `<sha>` | briefs/P1-fix1.md |
+| QA plan | sonnet | done, head `<sha>` | qa/plan.md |
+| QA run 1 | opus | Failed | qa/run1.md |
 
 ## Findings
 | # | Package | Round | Severity | Rule | Where | Relation | Outcome |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | P1 | review | major | `SEC-10` | `plugins/X/API.php:42` | new | fixed in fix 1 |
 | 2 | P1 | recheck 1 | major | `SEC-10` | `plugins/X/Controller.php:88` | recurs #1 (sibling) | stopped: re-plan |
+| 3 | QA | run 1 | major | `SEC-02` | `Q4` `<surface>` | new | fixed in QA fix 1 |
 
 ## <date time> — <event>
 Did: <dispatched … | accepted … | sent back … because … | asked the user … | the user answered …>
@@ -154,8 +175,20 @@ rows added beyond the grounding marked as new>
 ## Inventory
 <surface changes: each row with its answers and path:line evidence>
 
+## API and DB changes
+- <API method, event, config, table or column, from your diff> — <added | changed | removed> —
+  `<path:line>` | none
+
 ## Findings                                   (fix handoff only)
 - <finding> — <fixed in `<sha>`: how | rejected: evidence | for the user to decide>
+
+## Unsure about or risky
+- `<path:line>` — <the doubt, or the risk though not in doubt: a `log_*` migration, a permission
+  gate, an archiving change> — <what would settle it, or what to look at>
+
+## Noticed, not fixed
+- `<path:line>` — <a defect that predates the change: what is wrong, how it shows> — <why the
+  package did not need it fixed>
 
 ## For the user to decide
 - <question> — options, evidence, what stays undone until it is answered
@@ -163,6 +196,60 @@ rows added beyond the grounding marked as new>
 ## Follow-ups
 ```
 
-The sections follow `matomo-develop` section 6; a section with nothing to say is omitted, except
-Status, Commits, Acceptance, Files and Checks. The orchestrator copies the "Findings" lines of a
-fix handoff, shortened to their outcome, into the re-check brief.
+The sections follow `matomo-develop` section 6, with "API and DB changes" added for the hand-back;
+a section with nothing to say is omitted, except Status, Commits, Acceptance, Files, Checks and
+API and DB changes. The orchestrator copies the "Findings" lines of a fix handoff, shortened to
+their outcome, into the re-check brief.
+
+A QA run that did not start writes `handoff/QA-run<n>.md` as a heading `# QA-run<n> — handoff`,
+`Status: did not start` and `Reason: <the stop, as matomo-qa run.md § 1 words it>`.
+
+## handback.md
+
+```markdown
+# <feature> — hand-back
+
+Checkout: `<root>` · branch `<branch>` · `<base>..<head>`
+
+## What changed
+## Commits
+## Checks
+## Reviews
+## Decisions
+## Enumeration and inventory
+## Follow-ups
+
+## Review manually
+- `<path:line>` | `<check id>` — <what to look at> — <why: unsure or risky (the handoffs'
+  "Unsure about or risky") | rejected | accepted by <who> (the ledger's findings table) |
+  mechanism added by a fix (the fix handoffs) | could not run (the QA section below)>
+
+## API and DB changes
+- <API method, event, config, table or column, from the "API and DB changes" of the implement and
+  fix handoffs, merged to the state at head> — <added | changed | removed> — `<path:line>`
+
+## Noticed, not fixed
+- `<path:line>` | `<check id>` — <what is wrong, how it shows> — <why the feature did not need
+  it fixed; from each handoff's "Noticed, not fixed", each `known defect` under "Known defects"
+  of `qa/plan.md`, and each run finding with an `Unconfirmed:` sentence that was not fixed>
+
+## QA
+Verdict: <over each check's latest result: Failed when one is `fail`; else Incomplete when one is
+`could not run` marked `could show major` (`matomo-qa` `run.md` § 5), or no run reported it; else
+Passed> |
+not run: <reason>; `qa/plan.md` is the manual test plan | skipped: <reason>
+- Checks: <id — result — `qa/run<n>.md`, from the latest run with a row for it>
+- Manual steps: <each failed check from its finding's steps; each could-not-run check from the
+  "Manual steps" of that run, or from `qa/plan.md` when no run reported it>
+- Created in the instance: <every record of every run, stopped ones included, as the reports
+  list them>
+- Screenshots: `qa/screenshots/run<n>/`
+
+## PR
+Title: <title>
+<purpose, behaviour change, changelog and test notes, then "Decisions", "Inventory" and "Checks">
+Attach: <screenshot paths>
+```
+
+The first sections follow `matomo-develop` section 6 and are summaries of the handoffs, with their
+paths. A section with nothing to say says `none`.
