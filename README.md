@@ -43,7 +43,8 @@ What to expect:
 - **Missing-skills warning.** Matomo's `AGENTS.md` still lists the old skill names, so an agent may
   warn that they are missing. Ignore it during the trial.
 - **Skill names.** Installed as a plugin, the skills are namespaced: `/matomo:matomo-develop`,
-  `/matomo:matomo-dev-review`, `/matomo:matomo-ci-review`, `/matomo:matomo-rules`.
+  `/matomo:matomo-dev-review`, `/matomo:matomo-ci-review`, `/matomo:matomo-orchestrate`,
+  `/matomo:matomo-qa`, `/matomo:matomo-rules`.
 
 To leave the trial, run `claude plugin marketplace remove matomo-agent-skills` (this also
 uninstalls the plugin) and reinstall the old skills from `main`.
@@ -68,7 +69,8 @@ When something went wrong, include:
 | `matomo-develop` | Writing or changing code, and fixing review findings: smallest change that works, planned against the callers, states and readers it affects, idiomatic, secure, reviewed independently with substantial fixes re-checked, checked and tested | release + quality + process rules | yes (ddev checks, builds, tests) |
 | `matomo-ci-review` | Unattended PR gate: would this break customers once released? Fails only on security or privacy defects, data loss, directly broken UI/UX/API, broken installs or upgrades, severely degraded performance; `incomplete` when it could not finish such a check | release rules; reports blocking and all security findings | read-only, never tests |
 | `matomo-dev-review` | Reviewing a branch/PR before merge: everything CI checks, plus engineering quality and whether the development guardrails were applied | release + quality + process rules | read-only (offers to run checks) |
-| `matomo-orchestrate` | Running a feature through sub-agents: the session plans with the user and manages, a research agent grounds the plan in the code, implementation, review and fix agents do the work with `matomo-develop` and `matomo-dev-review` in committed packages, review and fix rounds run until they converge or the plan is revised, and every step is recorded under `.ai-artefacts/` | whatever the dispatched skills apply | none itself; its agents do |
+| `matomo-orchestrate` | Running a feature through sub-agents: the session plans with the user and manages, a research agent grounds the plan in the code, implementation, review and fix agents do the work with `matomo-develop` and `matomo-dev-review` in committed packages, review and fix rounds run until they converge or the plan is revised, QA agents plan and run QA with `matomo-qa`, and every step and the hand-back are recorded under `.ai-artefacts/` | whatever the dispatched skills apply | none itself; its agents do |
+| `matomo-qa` | QA of a change from outside: a QA document with behaviour, permission matrix, setup and executable checks, then, with your grant, a run against the checkout's DDEV instance with temporary users, test data and screenshots, reporting pass, fail or could not run per check | severities and rule ids for failed checks | plan read-only; run uses the API, the console and a browser on the DDEV instance, never edits code or the environment |
 | `matomo-rules` | The shared rule library and plugin profiles the others use; ask it directly which rules apply where | — | profile resolver only |
 
 The entry skills never define rules of their own. `matomo-develop` and the two reviews read the
@@ -90,12 +92,14 @@ orchestrate .ai-artefacts/ticket.md          # a written requirement
 let's plan <feature> and orchestrate it      # plan first, then run
 ```
 
-The session should run on the strongest model; research runs on Sonnet, implementation, review and
-fixing on Opus (the table in `skills/matomo-orchestrate/SKILL.md`). Spec, briefs, ledgers and
-handoffs go to `.ai-artefacts/<feature>/` in the checkout, which git must ignore; a later session
-resumes a feature from them. The agents commit their work locally, on a feature branch, and
-nothing is pushed. Claude Code only: it needs sub-agents that start without the session's
-conversation.
+The session should run on the strongest model; research and QA planning run on Sonnet,
+implementation, review, fixing and QA runs on Opus (the table in
+`skills/matomo-orchestrate/SKILL.md`). QA runs against the checkout's DDEV instance only when you
+grant it; the password or token you give for it is never written to a file. Spec, briefs, ledgers,
+handoffs, QA documents and reports, and the final `handback.md` go to `.ai-artefacts/<feature>/`
+in the checkout, which git must ignore; a later session resumes a feature from them. The agents
+commit their work locally, on a feature branch, and nothing is pushed. Claude Code only: it needs
+sub-agents that start without the session's conversation.
 
 ## Plugin profiles
 
@@ -162,6 +166,8 @@ skills/
     references/          briefs for the independent review and the re-check of fixes
   matomo-orchestrate/    planning session that runs a feature through sub-agents
     references/          rules for dispatched agents, brief templates, artefact formats
+  matomo-qa/             QA plans, and QA runs on the checkout's DDEV instance
+    references/          QA document format, run procedure and report
   matomo-ci-review/      CI release gate
   matomo-dev-review/     developer review
   matomo-rules/

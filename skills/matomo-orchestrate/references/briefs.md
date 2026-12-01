@@ -2,8 +2,10 @@
 
 The orchestrator fills a template, writes it to `<feature-dir>/briefs/<id>.md` and dispatches an
 agent with the path. All paths in a brief are absolute. A brief points to the spec and the
-grounding by section and row; it does not copy them. `<skills>` is the directory that holds the
-`matomo-*` skill directories (the parent of this skill's directory).
+grounding by section and row; it does not copy them. The QA briefs are the exception: they carry
+the parts of the spec they need as text and point to nothing else but the QA outputs, since
+a QA agent, like a reviewer, works without the spec, the grounding, a plan or a handoff. `<skills>`
+is the directory that holds the `matomo-*` skill directories (the parent of this skill's directory).
 
 The review and the re-check have no template here: both briefs are in
 `<skills>/matomo-develop/references/review-brief.md`.
@@ -79,7 +81,9 @@ Read `<skills>/matomo-develop/SKILL.md` and follow it with these differences:
   orchestrator dispatches the independent review after your handoff.
 - **Section 5** as written. When it has passed, commit the package: one commit, or a few that
   each stand on their own. A check that ran before the last edit is run again first.
-- **Section 6**: the handoff file takes its place.
+- **Section 6**: the handoff file takes its place. Fill its "Unsure about or risky" and "Noticed,
+  not fixed" with what you met, and its "API and DB changes" from your diff: they go to the user
+  as what to review by hand, as defect reports and as the change's surface.
 
 Boundary: <what this package must not touch, and what later packages do>
 ```
@@ -91,10 +95,11 @@ Boundary: <what this package must not touch, and what later packages do>
 
 Feature directory: `<feature-dir>` · Checkout: `<root>` (branch `<branch>`)
 Rules: `<skills>/matomo-orchestrate/references/agent-rules.md`
-Report: `<feature-dir>/handoff/<pkg>-<review | recheck<n>>.md`
+Report: `<feature-dir>/<handoff/<pkg>-review.md | handoff/<pkg>-recheck<n>.md | qa/run<n>.md>`
 Earlier rounds: <report and fix handoff paths of this package, or none>
 Spec: `<feature-dir>/spec.md` — Requirement, Decided by the user, Out of scope
-Implementation: `<feature-dir>/handoff/<pkg>.md` (plan decisions and enumeration)
+Implementation: `<feature-dir>/handoff/<pkg>.md` (plan decisions and enumeration; for QA findings,
+every package's handoff)
 Grounding: `<feature-dir>/grounding.md`
 Output: `<feature-dir>/handoff/<id>.md`
 
@@ -112,6 +117,71 @@ Read `<skills>/matomo-develop/SKILL.md` and follow section 7 on every finding of
 - Run section 5 on the whole branch state, then commit each fix: a fixup of the commit that
   introduced the fixed lines, or a new commit when the fix adds behaviour or carries a decision
   that belongs in a message (section 7, last paragraph). Do not autosquash.
+- Fill the handoff's "Unsure about or risky", "Noticed, not fixed" and, from your fix range, "API
+  and DB changes" as an implement handoff does.
+
+<for a QA run report: "A finding names a check id and surface instead of `path:line`. Trace its
+steps and expected result to the code, and pin the defect with a test that fails without the fix;
+the instance is not yours to use.">
 
 <when continuing: the user's decisions on the open findings, in the user's words>
+```
+
+## QA plan
+
+```markdown
+# QA-plan — QA document for <feature>
+
+Feature directory: `<feature-dir>` · Checkout: `<root>` (branch `<branch>`)
+Range: `<base>...<head>`
+Rules: `<skills>/matomo-orchestrate/references/agent-rules.md`
+Output: `<feature-dir>/qa/plan.md`. It replaces the handoff.
+
+## Requirement
+<the Requirement section of spec.md, as text>
+
+## Decided by the user
+<that section of spec.md, as text, or none>
+
+## Out of scope
+<that section of spec.md, as text, or none>
+
+## How
+Read `<skills>/matomo-qa/SKILL.md` and follow plan mode on the range, with `<feature-dir>/qa/` as
+the output directory. Read-only: edit nothing in the checkout, commit nothing, and read nothing in
+the feature directory but this brief and your ledger.
+```
+
+## QA run
+
+```markdown
+# QA-run<n> — QA run <n> for <feature>
+
+Feature directory: `<feature-dir>` · Checkout: `<root>` (branch `<branch>`)
+Range: `<base>...<head>`
+Rules: `<skills>/matomo-orchestrate/references/agent-rules.md`
+Plan: `<feature-dir>/qa/plan.md` · Checks: <all | the ids>
+Instance: the DDEV project of `<root>` | of `<the Matomo checkout that loads the plugin>`
+Output: `<feature-dir>/qa/run<n>.md` and `<feature-dir>/qa/screenshots/run<n>/`. They replace the
+handoff; a run that does not start writes why to `<feature-dir>/handoff/QA-run<n>.md`.
+
+## Requirement
+<the Requirement section of spec.md, as text>
+
+## Decided by the user
+<that section of spec.md, as text, or none>
+
+## Out of scope
+<that section of spec.md, as text, or none>
+
+## Grant
+<the QA section of spec.md, as text>
+
+## How
+Read `<skills>/matomo-qa/SKILL.md` and follow run mode, with `<feature-dir>/qa/` as the output
+directory, on the checkout's DDEV instance, as run <n>. The superuser account and its token or
+password are in your dispatch prompt; a password, token or session value never goes into a file,
+your ledger, a report, a screenshot or a commit, while the account names the report lists are
+records, not secrets. Edit nothing in the checkout, commit nothing, and read nothing in the
+feature directory but this brief, your ledger and the plan.
 ```

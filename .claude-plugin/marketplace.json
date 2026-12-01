@@ -5,7 +5,7 @@
     {
       "name": "matomo",
       "source": "./",
-      "description": "Matomo development and review skills with a shared rule library and per-plugin profiles."
+      "description": "Matomo development, review and QA skills with a shared rule library and per-plugin profiles."
     }
   ]
 }
