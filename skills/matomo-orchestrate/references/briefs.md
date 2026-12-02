@@ -44,6 +44,36 @@ Facts with `path:line` only. No design, no recommendation, no dispositions: thos
 implementer's. What you did not find or did not search is said under "Not found / not searched".
 ```
 
+## Risk
+
+```markdown
+# <id> — risk pass for <feature>
+
+Feature directory: `<feature-dir>` · Checkout: `<root>` (branch `<branch>`)
+Rules: `<skills>/matomo-orchestrate/references/agent-rules.md`
+Output: `<feature-dir>/risk/<id>.md`, exactly the lines of the "Output" section of
+`<skills>/matomo-rules/references/risk-pass.md`. It replaces the handoff.
+
+## Change
+Intent: <the observable statement of the requirement, one line>
+<while planning:>
+Planned paths: <the paths the grounding's Code path and Surface name, and those the spec adds>
+Plan: `<feature-dir>/grounding.md` — Code path, Surface, Consumers, States, Readers<, and
+`<feature-dir>/spec.md` — Decided by the user, Packages, once written>
+Record: none
+<at hand-back:>
+Range: `<base>..<head>`
+Record: `<feature-dir>/handback.md`
+
+## How
+Read `<skills>/matomo-rules/references/risk-pass.md` and do what it asks of the risk sub-agent,
+with the input above. Gather the rest yourself: the components and target branch with
+`resolve_profile.py`, the JSON of `inventory.py` (`--planned <paths>` while planning, `--base
+<base> --head <head>` for a range), and the inventory rows — while planning, from the grounding's
+tables; for a range, from the inventories of `release-review.md` step 6. Classify before you open
+the record. Read-only: edit nothing in the checkout, run no tests or builds.
+```
+
 ## Implement
 
 ```markdown
@@ -76,9 +106,12 @@ Read `<skills>/matomo-develop/SKILL.md` and follow it with these differences:
   yourself only for what your design adds — a symbol, a value or a pattern the grounding could
   not know — and mark those rows as new. A question that is the user's goes into the handoff,
   not to a guess. Write the plan record as that section says.
+- **Risk**: do not run the risk pass. The risk lines of your plan are the areas of `## Risk` in
+  the spec that concern your files, and the items marked `now: <id>` are yours to write and run
+  (sections 3 and 5). The orchestrator compares the review's risk with the spec.
 - **Section 3** as written.
-- **Section 4**: do "Reconcile with the plan". Do not run the review and start no sub-agent: the
-  orchestrator dispatches the independent review after your handoff.
+- **Section 4**: do "Reconcile with the plan". Do not run the review or the risk pass, and start
+  no sub-agent: the orchestrator dispatches the independent review after your handoff.
 - **Section 5** as written. When it has passed, commit the package: one commit, or a few that
   each stand on their own. A check that ran before the last edit is run again first.
 - **Section 6**: the handoff file takes its place. Fill its "Unsure about or risky" and "Noticed,
@@ -117,12 +150,16 @@ Read `<skills>/matomo-develop/SKILL.md` and follow section 7 on every finding of
 - Run section 5 on the whole branch state, then commit each fix: a fixup of the commit that
   introduced the fixed lines, or a new commit when the fix adds behaviour or carries a decision
   that belongs in a message (section 7, last paragraph). Do not autosquash.
+- A `RISK-01` finding is a risk area the plan did not have: write and run the expected items the
+  brief marks `now` for it (section 5 step 6), and list each in the handoff's "Risk".
 - Fill the handoff's "Unsure about or risky", "Noticed, not fixed" and, from your fix range, "API
   and DB changes" as an implement handoff does.
 
 <for a QA run report: "A finding names a check id and surface instead of `path:line`. Trace its
 steps and expected result to the code, and pin the defect with a test that fails without the fix;
 the instance is not yours to use.">
+
+<for a `RISK-01` finding: its area with the expected items and which are `now`, from `## Risk`>
 
 <when continuing: the user's decisions on the open findings, in the user's words>
 ```
@@ -145,6 +182,10 @@ Output: `<feature-dir>/qa/plan.md`. It replaces the handoff.
 
 ## Out of scope
 <that section of spec.md, as text, or none>
+
+## Also cover
+<only when the orchestrator asks for it: each `QA:` risk item missing from `qa/plan.md`, as
+"<area>: <item>"; add a check for each, or list it as deferred or out of scope with the reason>
 
 ## How
 Read `<skills>/matomo-qa/SKILL.md` and follow plan mode on the range, with `<feature-dir>/qa/` as

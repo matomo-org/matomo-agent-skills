@@ -18,7 +18,7 @@ plugins at Matomo's quality bar.
 - Applies: release + quality + process rules.
 - Runs tools: read-only (offers to run checks).
 4. `matomo-orchestrate`
-- Running a feature through sub-agents: the session plans with the user and manages, a research agent grounds the plan in the code, implementation, review and fix agents do the work with `matomo-develop` and `matomo-dev-review` in committed packages, review and fix rounds run until they converge or the plan is revised, QA agents plan and run QA with `matomo-qa`, and every step and the hand-back are recorded under `.ai-artefacts/`.
+- Running a feature through sub-agents: the session plans with the user and manages, a research agent grounds the plan in the code, a risk agent classifies its risk for the spec and verifies the hand-back's Risk section, implementation, review and fix agents do the work with `matomo-develop` and `matomo-dev-review` in committed packages, review and fix rounds run until they converge or the plan is revised, QA agents plan and run QA with `matomo-qa`, and every step and the hand-back are recorded under `.ai-artefacts/`.
 - Applies: whatever the dispatched skills apply.
 - Runs tools: none itself; its agents do.
 5. `matomo-qa`
@@ -51,7 +51,8 @@ orchestrate .ai-artefacts/ticket.md          # a written requirement
 let's plan <feature> and orchestrate it      # plan first, then run
 ```
 
-The session should run on the strongest model; research and QA planning run on Sonnet,
+The session should run on the strongest model; research, risk classification and QA planning
+run on Sonnet,
 implementation, review, fixing and QA runs on Opus (the table in
 `skills/matomo-orchestrate/SKILL.md`). QA runs against the checkout's DDEV instance only when you
 grant it; the password or token you give for it is never written to a file. Spec, briefs, ledgers,

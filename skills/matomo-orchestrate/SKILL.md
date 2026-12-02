@@ -1,6 +1,6 @@
 ---
 name: matomo-orchestrate
-description: Orchestrated development of a Matomo core or plugin feature — the session plans the feature with the user and manages sub-agents, and does no code work itself. A research sub-agent grounds the plan in the code, implementation sub-agents build each work package with matomo-develop, an independent sub-agent reviews with matomo-dev-review, further ones fix the findings and re-check the fixes until the reviews converge or the plan is revised, QA sub-agents plan QA for the feature with matomo-qa and, with the user's grant, run it against the checkout's DDEV instance, and every step is recorded as spec, briefs, ledgers and handoffs under `.ai-artefacts/` so the work can be resumed and audited, ending in a stored hand-back with what to review by hand, API and DB changes, defects noticed, QA results and the PR text. Use when asked to orchestrate a ticket, spec or artefact file ("orchestrate .ai-artefacts/ticket.md"), to plan a feature and have sub-agents implement it, to continue or resume an orchestrated feature, or whenever the user wants planning and implementation split between an orchestrator and sub-agents in a Matomo checkout or plugin repository.
+description: Orchestrated development of a Matomo core or plugin feature — the session plans the feature with the user and manages sub-agents, and does no code work itself. A research sub-agent grounds the plan in the code, a risk sub-agent classifies the change's risk so that packages, tests and QA cover it and the user confirms high risk before any code is written, implementation sub-agents build each work package with matomo-develop, an independent sub-agent reviews with matomo-dev-review, further ones fix the findings and re-check the fixes until the reviews converge or the plan is revised, QA sub-agents plan QA for the feature with matomo-qa and, with the user's grant, run it against the checkout's DDEV instance, and every step is recorded as spec, briefs, ledgers and handoffs under `.ai-artefacts/` so the work can be resumed and audited, ending in a stored hand-back with what to review by hand, API and DB changes, the verified risk section, defects noticed, QA results and the PR text. Use when asked to orchestrate a ticket, spec or artefact file ("orchestrate .ai-artefacts/ticket.md"), to plan a feature and have sub-agents implement it, to continue or resume an orchestrated feature, or whenever the user wants planning and implementation split between an orchestrator and sub-agents in a Matomo checkout or plugin repository.
 ---
 
 # Matomo Orchestrate
@@ -36,6 +36,7 @@ you stay out of the code:
 | Role | Model | Does | Brief |
 | --- | --- | --- | --- |
 | Grounding | Sonnet | read-only research: profile, code path, precedents, enumeration rows, what the scope questions meet in the code | `references/briefs.md` § Grounding |
+| Risk | Sonnet | read-only: the risk pass of `matomo-rules` on the planned feature, or on its range at hand-back | `references/briefs.md` § Risk |
 | Implement | Opus | one work package: `matomo-develop` sections 2, 3, the reconcile of 4, and 5 | `references/briefs.md` § Implement |
 | Review | Opus | `matomo-dev-review`, all three passes, without the plan | `../matomo-develop/references/review-brief.md` |
 | Re-check | Opus | the findings of the round before and the fix range, without the plan | the same file, § Re-check brief |
@@ -84,12 +85,20 @@ Dispatch one grounding agent with the requirement. It writes `grounding.md`. For
 that spans unrelated areas, dispatch one per area in parallel, each with its own output file.
 
 Skip grounding only for a change that is trivial on its face (a string, a comment, a test): then
-one implement package follows, whose agent reviews inline as `matomo-develop` section 4 allows;
-its brief says so in place of the template's line on section 4.
+one implement package follows, whose agent reviews inline as `matomo-develop` section 4 allows
+and runs that skill's risk steps itself, inline (`matomo-rules/references/risk-pass.md`, "Without
+delegation"); its brief says so in place of the template's lines on risk and section 4. A `high`
+area makes it hand back `needs decision`, and the user confirms it as section 3 step 2 describes.
 
 ## 3. Spec
 
-1. From `grounding.md`, go through the scope questions of `matomo-develop` section 1 step 3 and
+1. **Classify the risk**, unless the change touches only comments, docblocks, log messages or
+   tests. Write `briefs/R<n>.md` from the risk template and dispatch; the agent writes
+   `risk/R<n>.md`, the area lines of `matomo-rules/references/risk-pass.md` "Output". A trigger
+   that cites code the grounding has no row for (an archiving or tracking path, a consumer, a
+   stored value) is a gap in the grounding: dispatch a follow-up grounding on it before the
+   questions, so that they can cite what it finds.
+2. From `grounding.md`, go through the scope questions of `matomo-develop` section 1 step 3 and
    the ambiguities of step 2. Ask the user everything the requirement does not answer, in one
    batch, each question with what grounding found (`path:line`). Record each answer in the user's
    words. When the change has behaviour a user, API client or operator can observe, the batch also
@@ -97,10 +106,18 @@ its brief says so in place of the template's line on section 4.
    tokens and data there, and for which runs: the first only, or the re-runs after fixes too. The
    answer goes to the `## QA` section of `spec.md`; a password or token given with it does not.
    When nothing else is to be asked, this question waits for the QA step.
-2. When an answer adds something to search for (another entry point, another stored value),
-   dispatch a follow-up grounding before writing the packages.
-3. Classify the change (trivial, standard, surface) by the table in `matomo-develop` section 2.
-4. Cut work packages (below) and write `spec.md`. When the feature was planned in this
+   The batch also carries the risk. For each `high` area: its triggers with `path:line`, its
+   expected tests and evidence, and which of them you propose to postpone and why — CI items run
+   on CI, `QA:` items go to the QA step, anything else with its reason. The user's answer is the
+   `RISK-02` confirmation for the whole feature; record it in `## Risk` of `spec.md` in the
+   user's words. Medium and low areas are listed for information, without a question.
+3. When an answer adds something to search for (another entry point, another stored value),
+   dispatch a follow-up grounding before writing the packages. When the answers or a follow-up
+   grounding change the paths or the surface the feature will touch, classify the risk again
+   (step 1); an area newly `high` goes to the user before the packages are cut.
+4. Classify the change (trivial, standard, surface) by the table in `matomo-develop` section 2.
+5. Cut work packages (below) and write `spec.md`, with every expected risk item assigned in
+   `## Risk`. When the feature was planned in this
    conversation, show the user the spec's path with a summary of packages and decisions, and wait
    for the go. When a file was named and no question is open, go on without a stop.
 
@@ -120,6 +137,10 @@ the same checkout, each brief building on the handoffs before it.
   do. Merge it into its neighbour.
 - **Too large** shows as: grounding areas that do not touch each other in one package, or a
   package whose acceptance list covers several independent behaviours. Split along those.
+- **Risk** shapes the cut too. A `high` area whose code can stand on its own (a `log_*`
+  migration, a change to the tracker, a new archiving query) gets a package of its own, so its
+  review rounds are not shared with low-risk work. Every risk item marked `now` is in the
+  acceptance list of the package that writes the code it covers.
 
 The cut is a plan, not a contract: section 5 revises it after every package.
 
@@ -153,6 +174,8 @@ of the review that follows.
    - every section 5 check is listed with its result and the commit it ran on, or as "could not
      run" with the reason;
    - every enumeration row has a disposition, and no `follow-up` goes beyond what the user agreed;
+   - every risk item assigned to the package has its test or evidence with the result, or is
+     postponed with a reason;
    - `git status --porcelain` is clean, and `git log <base>..HEAD` and `git diff --stat <base>`
      show the commits and files the handoff names.
 
@@ -163,7 +186,7 @@ of the review that follows.
    says: `<requirement>` from the spec, `<decisions>` from "Decided by the user", `<range>` the
    package's base commit. Add nothing from the spec, the grounding or a handoff. Write the
    returned report unchanged to `handoff/<pkg>-review.md` and enter its findings in the ledger's
-   findings table.
+   findings table. Then compare the report's `Risk` area lines with `## Risk` of `spec.md` (below).
 5. **Fix and re-check**, as the next section says, until the package is settled.
 
 ### Review rounds
@@ -187,6 +210,13 @@ package is settled after the fix:
 
 Write the report to `handoff/<pkg>-recheck<n>.md` and add its findings to the table, each with
 the relation the report gives it: new, recurring, or reversing an earlier fix.
+
+**Risk in a report.** The review and every re-check run the risk pass on what they read, without a
+record. An area in a report's `Risk` block that is not in `## Risk` of `spec.md`, or is there at a
+lower level, is entered in the findings table as `RISK-01`, with the area as its place, and goes to
+the next fix brief with its expected items; add the area to `## Risk` with its items assigned to
+that fix. An area newly at `high` goes to the user first (`RISK-02`), and no fix touches it until
+the answer is in `## Risk`.
 
 **After a re-check**, read the table across the rounds:
 
@@ -236,7 +266,11 @@ behaviour a user, API client or operator can observe; otherwise skip it and writ
 the ledger. Its outputs are in `<feature-dir>/qa/`.
 
 1. **Plan.** Write `briefs/QA-plan.md` and dispatch. The agent writes `qa/plan.md`, the QA
-   document with checks `Q1`, `Q2`, …, which is also the manual test plan.
+   document with checks `Q1`, `Q2`, …, which is also the manual test plan. Then check that each
+   `QA:` item of `## Risk` in `spec.md` is a check of `qa/plan.md`, or is listed there as deferred
+   or out of scope with a reason. Send the missing ones to the same agent as a message; when it is
+   no longer addressable, dispatch the QA plan again with them under "Also cover". Either way they
+   go as text, each as its area and its item, and nothing else from the spec's risk.
 2. **Run**, only when the `## QA` section of `spec.md` holds the user's grant for this run; when
    it does not cover this run, ask, and record the answer there. Ask the user for a superuser
    account of the checkout's DDEV instance with its token, its password, or both (`matomo-qa` says
@@ -288,6 +322,16 @@ its outcome, decisions with where each is recorded, enumeration and inventory ro
 Name what could not run, and every finding that was accepted and by whom. It also has these parts,
 each read from the artefacts its rows in `references/artefacts.md` name:
 
+- **Risk**: the section in the form of `matomo-rules/references/risk-pass.md` "The Risk section",
+  from `## Risk` of `spec.md` with each item's outcome from the handoffs and QA: done with its
+  result, or postponed with its reason. Then verify it: dispatch a risk pass `R<n>` over the
+  feature's range with `handback.md` as its record. Correct the section to the pass's area lines
+  and its `differs` and `RISK-04` lines; an area at `high` that the user has not confirmed goes to
+  the user. A `RISK-03` candidate that a local test or measurement can still cover goes to a fix
+  package (`F`, or a new one after a one-package feature) and the pass runs again after it; one
+  that cannot stays postponed with its reason. Skipped, with `Overall: none listed`, when the
+  feature changed only comments, docblocks, log messages or tests.
+
 - **Review manually**: each place a handoff names as unsure or risky, each rejected or
   user-accepted finding, each mechanism a fix added, each QA check that could not run — with
   `path:line` or the check id, and one line why.
@@ -296,8 +340,8 @@ each read from the artefacts its rows in `references/artefacts.md` name:
 - **QA**: each check's result from its latest run and the verdict over those results, the failed
   and could-not-run checks as manual steps, what every run created in the instance, and the
   screenshot paths; or `qa/plan.md` as the manual test plan, or why QA was skipped.
-- **PR**: a title, the description in the form `matomo-develop` section 6 offers, and which
-  screenshots to attach.
+- **PR**: a title, the description in the form `matomo-develop` section 6 offers, with the
+  verified Risk section, and which screenshots to attach.
 
 Give the user a short summary with the path of `handback.md`. List the commits, and offer the
 autosquash cleanup when there are fixups. Close the ledger with an entry whose `Next` is `none`.
@@ -313,6 +357,8 @@ autosquash cleanup when there are fixups. Close the ledger with an entry whose `
   read the code meanwhile.
 - An agent's final report is a pointer. Read the handoff file it names; accept nothing the file
   does not carry.
+- A risk agent receives the grounding and the spec while planning, and only the range and the
+  hand-back as its record at the end: it classifies before it reads the record.
 - A reviewer never receives the spec, the grounding, a plan or a handoff, in any round. What a
   re-check learns about the fixes is the outcome line per finding and nothing more.
 - Nor does a QA agent: its brief carries the requirement, "Decided by the user", "Out of scope"

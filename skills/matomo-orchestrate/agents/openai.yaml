@@ -1,4 +1,4 @@
 interface:
   display_name: "Matomo Orchestrate"
-  short_description: "Plan a Matomo feature and run it through research, implementation, review, fix and QA sub-agents, recorded as spec, briefs, ledgers and handoffs, with a stored hand-back"
-  default_prompt: "Use $matomo-orchestrate to orchestrate this Matomo feature: ground it in the code with a research sub-agent, agree the spec with me, then dispatch implementation, independent review, fixing and QA to sub-agents, do no code work yourself, record every step under .ai-artefacts, and write the hand-back there."
+  short_description: "Plan a Matomo feature and run it through research, risk, implementation, review, fix and QA sub-agents, recorded as spec, briefs, ledgers and handoffs, with a stored hand-back"
+  default_prompt: "Use $matomo-orchestrate to orchestrate this Matomo feature: ground it in the code with a research sub-agent, classify its risk with a risk sub-agent, agree the spec and any high risk with me, then dispatch implementation, independent review, fixing and QA to sub-agents, do no code work yourself, record every step under .ai-artefacts, and write the hand-back there with a verified risk section."

@@ -8,6 +8,7 @@ Nothing in it is committed; the code is.
   spec.md                   the agreed requirement, decisions and packages   (orchestrator)
   ledger.md                 status and every dispatch, result and answer     (orchestrator)
   grounding.md              what the code shows, with path:line              (grounding agent)
+  risk/R<n>.md              a risk pass's area lines                         (risk agent)
   briefs/<id>.md            one per dispatch                                 (orchestrator)
   ledger/<id>.md            the agent's steps, for resuming                  (agent)
   handoff/<id>.md           the agent's result                               (agent)
@@ -19,11 +20,11 @@ Nothing in it is committed; the code is.
   handback.md               the hand-back to the user                        (orchestrator)
 ```
 
-Ids: `G1`, `G2` for grounding; `P1`, `P2` for packages; `F` for the review of the whole feature
+Ids: `G1`, `G2` for grounding; `R1`, `R2` for risk passes; `P1`, `P2` for packages; `F` for the review of the whole feature
 and its fixes; `P1-fix1`, `P1-fix2` for the fix rounds of a package; `QA-plan` for the QA document,
 `QA-run1`, `QA-run2` for the QA runs, `QA-fix1`, `QA-fix2` for the fixes of their findings and of
 the re-checks of those fixes, `QA-recheck1` for those re-checks. The number of a new grounding,
-fix, re-check or QA run is one above the highest of its kind in `briefs/`, or in `handoff/` for a
+risk pass, fix, re-check or QA run is one above the highest of its kind in `briefs/`, or in `handoff/` for a
 re-check, never counted from rounds, so no two briefs or reports share a number. A package's
 number comes from the packages table of `spec.md`; a re-planned package gets the next one there.
 A review or re-check has no brief file and no ledger: its prompt is the filled brief of
@@ -55,6 +56,13 @@ Observable: <what is true after the change that is not now>
 - Run against the checkout's DDEV instance — "<the user's grant in their words, and the runs it
   covers>" (<date>) | not granted | not asked: <no observable behaviour> | to ask at the QA step
 
+## Risk
+`risk/R<n>.md` · Overall: <high | medium | low | none listed | not classified: comments, docblocks,
+log messages or tests only>
+- <area>: <level> — <triggers with `path:line`>
+  - <item> — <now: <package id> | postpone: runs on CI | postpone: QA step | postpone: <reason>>
+  - Confirmed by the user: "<the user's words>" (<date>)        (high areas only)
+
 ## Grounding
 `grounding.md` · <components with their php/matomo envelope, variants, disabled rules>
 
@@ -71,6 +79,10 @@ Observable: <what is true after the change that is not now>
 is not one; it lives in the agent's plan and in the handoff's "Decisions". The lines here are what
 the review receives as `<decisions>`.
 
+"Risk" holds the latest classification, with the areas reviews added (`SKILL.md`, "Review
+rounds"), and is where every expected item is assigned. A confirmation is the user's words, like a
+line of "Decided by the user", but it is not one: it never reaches a reviewer as a decision.
+
 "QA" records the grant and nothing else: never a password, token or session value, which reach the
 QA run agent in its dispatch prompt only.
 
@@ -82,6 +94,7 @@ QA run agent in its dispatch prompt only.
 | Step | Agent | Status | Artefact |
 | --- | --- | --- | --- |
 | G1 grounding | sonnet | done | grounding.md |
+| R1 risk | sonnet | done: medium | risk/R1.md |
 | P1 implement | opus | done `<base>..<head>` | handoff/P1.md |
 | P1 review | opus | Changes required | handoff/P1-review.md |
 | P1 fix 1 | opus | running, base `<sha>` | briefs/P1-fix1.md |
@@ -179,6 +192,10 @@ rows added beyond the grounding marked as new>
 - <API method, event, config, table or column, from your diff> — <added | changed | removed> —
   `<path:line>` | none
 
+## Risk
+- <area>: <item> — <done: result, with dataset and environment for a measurement | postponed:
+  reason>
+
 ## Findings                                   (fix handoff only)
 - <finding> — <fixed in `<sha>`: how | rejected: evidence | for the user to decide>
 
@@ -228,6 +245,10 @@ Checkout: `<root>` · branch `<branch>` · `<base>..<head>`
 - <API method, event, config, table or column, from the "API and DB changes" of the implement and
   fix handoffs, merged to the state at head> — <added | changed | removed> — `<path:line>`
 
+## Risk
+<the section of `matomo-rules/references/risk-pass.md` "The Risk section", from `## Risk` of
+spec.md and the handoffs' "Risk", as verified by the final risk pass `risk/R<n>.md`>
+
 ## Noticed, not fixed
 - `<path:line>` | `<check id>` — <what is wrong, how it shows> — <why the feature did not need
   it fixed; from each handoff's "Noticed, not fixed", each `known defect` under "Known defects"
@@ -247,7 +268,8 @@ not run: <reason>; `qa/plan.md` is the manual test plan | skipped: <reason>
 
 ## PR
 Title: <title>
-<purpose, behaviour change, changelog and test notes, then "Decisions", "Inventory" and "Checks">
+<purpose, behaviour change, changelog and test notes, then "Decisions", "Inventory", "Risk" and
+"Checks">
 Attach: <screenshot paths>
 ```
 
