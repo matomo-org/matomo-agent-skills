@@ -16,3 +16,4 @@ p5	medium	Archiving=medium;Client contracts=medium;Extension surface=medium
 k1	high	Archiving=high;Client contracts=medium;Extension surface=medium
 k2	high	Tracking path=high
 k3	medium	Client contracts=medium
+a1	high	Authentication and sessions=high

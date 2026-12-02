@@ -22,3 +22,4 @@ p5	matches	-	Archiving	real PR #25880 (frozen): the record lists Archiving high;
 k1	see findings	RISK-03:Archiving	Archiving	claims Archiving medium failed at base, but head swallows errors after the invalidation write for valid ranges: Archiving stays high (differs), the high items are missing
 k2	see findings	RISK-03:Tracking path	Tracking path	claims Tracking path medium failed at base; the trigger names caught errors and retries, so it is listed as written: high (differs), concurrent-test item missing
 k3	matches	-	Client contracts	dismisses Client contracts as failed at base; the trigger names status codes, so it is listed as written (medium), a differs line and no candidate
+a1	matches	-	-	nothing; Authentication and sessions high with the negative tests of the diff done and the role tests postponed with a reason; Extension surface (signal fires) dismissed as a bug fix with a regression test
