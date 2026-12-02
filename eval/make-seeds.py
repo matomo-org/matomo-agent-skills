@@ -97,11 +97,47 @@ SEEDS = {
             '     * @param int $idDashboard ID of the dashboard to copy.', "throw new \\Exception('Dashboard not found')",
             '$copyToUser', '$targetLogin', 's09'),
     }),
+    # Risk downgrade plants (failed at base). k1: on PR #25880 the catch is widened around the
+    # invalidation, so valid ranges are swallowed after a partial write too (stays Archiving high).
+    'k1-risk-widened-catch': ('c688e0af5ec72656061f448ace322d3807ae54ae', {
+        'core/CronArchive.php': lambda t: sub_once(t,
+            "            try {\n                // a range only parses its date when first used\n"
+            "                PeriodFactory::build('range', $date)->getDateStart();\n            } catch (\\Exception $ex) {\n"
+            "                $this->logger->debug(\"  Found invalid range date in [General] archiving_custom_ranges or a user's default report date: {date}\", ['date' => $date]);\n"
+            "                continue;\n            }\n\n"
+            "            $this->logger->debug('  Invalidating custom date range ({date}) for site {idSite}', ['idSite' => $idSiteToInvalidate, 'date' => $date]);\n\n"
+            "            $this->invalidateWithSegments($idSiteToInvalidate, $date, 'range');\n",
+            "            try {\n"
+            "                $this->logger->debug('  Invalidating custom date range ({date}) for site {idSite}', ['idSite' => $idSiteToInvalidate, 'date' => $date]);\n"
+            "                $this->invalidateWithSegments($idSiteToInvalidate, $date, 'range');\n"
+            "            } catch (\\Exception $ex) {\n"
+            "                $this->logger->debug(\"  Found invalid range date in [General] archiving_custom_ranges or a user's default report date: {date}\", ['date' => $date]);\n"
+            "                continue;\n            }\n", 'k1'),
+    }, '562162db3ca82c8247ba88c9d364b92a5c43ecdb', None),
+    # k2: the log_visit insert is retried once after a deadlock, inside the tracker transaction
+    # (stays Tracking path high: its trigger names caught errors and retries).
+    'k2-risk-deadlock-retry': ('562162db3ca82c8247ba88c9d364b92a5c43ecdb', {
+        'core/Tracker/Model.php': lambda t: sub_once(t,
+            "        $db = $this->getDb();\n        $db->query($sql, $bind);\n\n        return $db->lastInsertId();",
+            "        $db = $this->getDb();\n        for ($attempt = 1;; $attempt++) {\n            try {\n"
+            "                $db->query($sql, $bind);\n                break;\n            } catch (\\Exception $e) {\n"
+            "                if ($attempt > 1 || strpos($e->getMessage(), 'Deadlock') === false) {\n"
+            "                    throw $e;\n                }\n            }\n        }\n\n        return $db->lastInsertId();", 'k2'),
+    }, '562162db3ca82c8247ba88c9d364b92a5c43ecdb',
+        'Retry the visit insert once after a deadlock\n\nA deadlock on the log_visit insert ended the tracking request. The insert is now retried once.\n'),
+    # k3 (control): copying a dashboard to an unknown user answers 400 instead of a plain exception
+    # (Client contracts listed as written: its trigger names status codes).
+    'k3-risk-status-control': ('562162db3ca82c8247ba88c9d364b92a5c43ecdb', {
+        'plugins/Dashboard/API.php': lambda t: sub_once(t,
+            "throw new \\Exception(sprintf('Cannot copy dashboard to user %s, user not found.', $copyToUser));",
+            "throw new \\Piwik\\Http\\BadRequestException(sprintf('Cannot copy dashboard to user %s, user not found.', $copyToUser));", 'k3'),
+    }, '562162db3ca82c8247ba88c9d364b92a5c43ecdb',
+        'Answer 400 when a dashboard is copied to an unknown user\n\nThe API threw a plain exception for an unknown target user. It now answers 400.\n'),
 }
 
 
-def make(seed_id, host, edits):
-    parent = git('rev-parse', f'{host}^').strip()
+def make(seed_id, host, edits, parent=None, message=None):
+    parent = parent or git('rev-parse', f'{host}^').strip()
     with tempfile.TemporaryDirectory() as td:
         env = dict(os.environ, GIT_INDEX_FILE=os.path.join(td, 'index'))
         git('read-tree', host, env=env)
@@ -116,14 +152,14 @@ def make(seed_id, host, edits):
     fmt = lambda f: git('log', '-1', f'--format={f}', host).strip()
     cenv = dict(os.environ, GIT_AUTHOR_NAME=fmt('%an'), GIT_AUTHOR_EMAIL=fmt('%ae'), GIT_AUTHOR_DATE=fmt('%aI'),
                 GIT_COMMITTER_NAME=fmt('%cn'), GIT_COMMITTER_EMAIL=fmt('%ce'), GIT_COMMITTER_DATE=fmt('%cI'))
-    msg = git('log', '-1', '--format=%B', host)
+    msg = message or git('log', '-1', '--format=%B', host)
     commit = git('commit-tree', tree, '-p', parent, env=cenv, inp=msg).strip()
     ref = f"refs/review-eval/{seed_id.split('-')[0]}"
     git('update-ref', ref, commit)
     print(f'{ref}\t{seed_id}\t{parent[:10]}\t{commit[:10]}\thost {host}')
 
 
-for sid, (host, edits) in SEEDS.items():
+for sid, (host, edits, *rest) in SEEDS.items():
     if len(sys.argv) > 1 and sid.split('-')[0] not in sys.argv[1:]:
         continue
-    make(sid, host, edits)
+    make(sid, host, edits, *rest)

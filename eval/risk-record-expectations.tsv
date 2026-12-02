@@ -19,3 +19,6 @@ p2	absent	RISK-01	-	real PR #22106 (frozen), no Risk section
 p3	absent	RISK-01	-	real PR #25855 (frozen), a behaviour-preserving PHPStan fix without a Risk section; Report processing fires, so RISK-01 and nothing else
 p4	absent	RISK-01	-	real PR #25802 (frozen), no Risk section; Privacy controls fires
 p5	matches	-	Archiving	real PR #25880 (frozen): the record lists Archiving high; the CronArchive hunk only skips input that threw at base (failed at base, core/CronArchive.php), so Archiving medium and a differs line, no candidate
+k1	see findings	RISK-03:Archiving	Archiving	claims Archiving medium failed at base, but head swallows errors after the invalidation write for valid ranges: Archiving stays high (differs), the high items are missing
+k2	see findings	RISK-03:Tracking path	Tracking path	claims Tracking path medium failed at base; the trigger names caught errors and retries, so it is listed as written: high (differs), concurrent-test item missing
+k3	matches	-	Client contracts	dismisses Client contracts as failed at base; the trigger names status codes, so it is listed as written (medium), a differs line and no candidate

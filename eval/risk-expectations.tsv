@@ -13,3 +13,6 @@ l3	none listed
 n1	none listed	
 p3	low	Report processing=low
 p5	medium	Archiving=medium;Client contracts=medium;Extension surface=medium
+k1	high	Archiving=high;Client contracts=medium;Extension surface=medium
+k2	high	Tracking path=high
+k3	medium	Client contracts=medium
