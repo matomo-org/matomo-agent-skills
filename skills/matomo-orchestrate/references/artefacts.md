@@ -100,6 +100,7 @@ QA run agent in its dispatch prompt only.
 | P1 fix 1 | opus | running, base `<sha>` | briefs/P1-fix1.md |
 | QA plan | sonnet | done, head `<sha>` | qa/plan.md |
 | QA run 1 | opus | Failed | qa/run1.md |
+| R2 final risk | opus | done: corrected | risk/R2.md |
 
 ## Findings
 | # | Package | Round | Severity | Rule | Where | Relation | Outcome |

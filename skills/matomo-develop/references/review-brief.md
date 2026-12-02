@@ -40,6 +40,9 @@ of one.
 
 There is no PR and no hand-back yet, so there is no record of checks and tests to judge.
 
+Start each sub-agent the review asks for with the model you run on, set explicitly (the `model`
+of the agent call), never left to a default.
+
 Read-only: do not edit files, do not run tests or builds. Return the report in the output format
 of `matomo-dev-review`, complete and unchanged, and nothing else.
 
@@ -99,6 +102,9 @@ Do three things, and only these:
 3. **Relation to earlier findings.** Mark every finding you report as `new`, `recurs: <the
    earlier finding>` when it is the same defect at the same or a sibling place, or `reverses:
    <the earlier finding>` when acting on it would undo what an earlier finding asked for.
+
+Start each sub-agent the review asks for with the model you run on, set explicitly (the `model`
+of the agent call), never left to a default.
 
 Read-only: do not edit files, do not run tests or builds. Return a report in the output format of
 `matomo-dev-review`, with the verdict line `## Matomo dev review (re-check): <verdict>`, each

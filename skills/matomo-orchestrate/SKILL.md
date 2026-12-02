@@ -13,6 +13,10 @@ them.
 Needs an agent that can start sub-agents without this conversation and choose their model. Where
 that is missing, use `matomo-develop` in the session instead.
 
+The session runs on the model the user selected: Fable when it is selected, otherwise the default.
+That model is for the orchestrator alone. Every sub-agent runs on the lower model the table below
+gives its role, never on the session's.
+
 ## The orchestrator's role
 
 You are the orchestrator. Your context has to last the whole feature, and the review is worth
@@ -36,7 +40,8 @@ you stay out of the code:
 | Role | Model | Does | Brief |
 | --- | --- | --- | --- |
 | Grounding | Sonnet | read-only research: profile, code path, precedents, enumeration rows, what the scope questions meet in the code | `references/briefs.md` § Grounding |
-| Risk | Sonnet | read-only: the risk pass of `matomo-rules` on the planned feature, or on its range at hand-back | `references/briefs.md` § Risk |
+| Risk | Sonnet | read-only: the risk pass of `matomo-rules` on the planned feature | `references/briefs.md` § Risk |
+| Final risk | Opus | read-only: the risk pass over the feature's range, checking the hand-back's Risk section that goes into the PR | `references/briefs.md` § Risk |
 | Implement | Opus | one work package: `matomo-develop` sections 2, 3, the reconcile of 4, and 5 | `references/briefs.md` § Implement |
 | Review | Opus | `matomo-dev-review`, all three passes, without the plan | `../matomo-develop/references/review-brief.md` |
 | Re-check | Opus | the findings of the round before and the fix range, without the plan | the same file, § Re-check brief |
@@ -44,8 +49,14 @@ you stay out of the code:
 | QA plan | Sonnet | read-only: `matomo-qa` plan mode on the feature, without the implementer's plan | `references/briefs.md` § QA plan |
 | QA run | Opus | `matomo-qa` run mode on the checkout's DDEV instance, without the implementer's plan | `references/briefs.md` § QA run |
 
-Every sub-agent starts fresh, never as a fork of this conversation, with the model of the table.
-Change a model here, not per dispatch.
+Every sub-agent starts fresh, never as a fork of this conversation, with the model of the table,
+set explicitly on every dispatch (the `model` of the agent call, `sonnet` or `opus`). An agent
+started without one takes a configured default or the session's model, and the ledger would
+record a model it did not run on. Change a model here, not per dispatch.
+
+The sub-agents a step starts itself — a review's or re-check's security, stored-state, behaviour,
+slice, risk, high-risk and verification passes — run on that step's model, Opus: its brief tells
+it to pass its own model on to each of them.
 
 ## Artefacts
 
@@ -324,7 +335,7 @@ each read from the artefacts its rows in `references/artefacts.md` name:
 
 - **Risk**: the section in the form of `matomo-rules/references/risk-pass.md` "The Risk section",
   from `## Risk` of `spec.md` with each item's outcome from the handoffs and QA: done with its
-  result, or postponed with its reason. Then verify it: dispatch a risk pass `R<n>` over the
+  result, or postponed with its reason. Then verify it: dispatch a final risk pass `R<n>` (role Final risk) over the
   feature's range with `handback.md` as its record. Correct the section to the pass's area lines
   and its `differs` and `RISK-04` lines; an area at `high` that the user has not confirmed goes to
   the user. A `RISK-03` candidate that a local test or measurement can still cover goes to a fix

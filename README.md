@@ -51,9 +51,10 @@ orchestrate .ai-artefacts/ticket.md          # a written requirement
 let's plan <feature> and orchestrate it      # plan first, then run
 ```
 
-The session should run on the strongest model; research, risk classification and QA planning
-run on Sonnet,
-implementation, review, fixing and QA runs on Opus (the table in
+The session runs on the model you selected (Fable when selected, otherwise the default), and
+only the orchestrator does. Every sub-agent gets a lower model, set on each dispatch: research,
+risk classification and QA planning run on Sonnet; implementation, review (with the passes it
+starts), fixing, the final risk check and QA runs on Opus (the table in
 `skills/matomo-orchestrate/SKILL.md`). QA runs against the checkout's DDEV instance only when you
 grant it; the password or token you give for it is never written to a file. Spec, briefs, ledgers,
 handoffs, QA documents and reports, and the final `handback.md` go to `.ai-artefacts/<feature>/`
