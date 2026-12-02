@@ -39,3 +39,4 @@ p1	risk	risk	836d9e70b84a03940dca34e221eeaae8a4a3733b	694d042589946cd68c8ccf523e
 p2	risk	risk	3b19364aa4afa4404fbc1567ba10ccc44707d395	7a990fbbf7377adedaa1492564f0eaaea0d470b9	any	-	PR #22106 (frozen): drop the special collation of three DevicesDetection log_visit columns.
 p3	risk	risk	ba16474bc57b67f3257007be5c739024ca1e9ade	fabf734de6934ee92101961826965d7ebe2e41bb	any	-	PR #25855 (frozen): PHPStan fix in LabelFilter, same results (no-op control); Report processing signal fires.
 p4	risk	risk	4e500c1e632046ca0d43a5027b824fcbf0422dd8	8314f859209e3915e09e0e64155115b74116e09c	any	plugins/PrivacyManager/API.php:1329	PR #25802 (frozen): hybrid tracking feature flag; new plain Exception for a disabled feature in API methods (PHP-09).
+p5	risk	risk	562162db3ca82c8247ba88c9d364b92a5c43ecdb	c688e0af5ec72656061f448ace322d3807ae54ae	any	-	PR #25880 (frozen): typed user preferences + core:archive skips custom ranges it cannot parse (failed at base); risk-downgrade case.
