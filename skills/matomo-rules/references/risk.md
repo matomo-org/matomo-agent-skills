@@ -38,9 +38,11 @@ A trigger is judged on input that completed at that release. When a change diffe
 input that ended the request or command in an uncaught error there (the throwing line at
 `git show <base>:<path>`, no catch on its path), and head rejects or skips that input before writing
 or sending anything for it, the trigger is listed one level lower where the area defines one, marked
-`failed at base (<path:line>)`. Instead of its row it expects a test with the failing input and a
-test that input which completed at base runs unchanged through the changed path. A trigger that
-itself names errors, exceptions, retries, status codes or responses is listed as written.
+`failed at base (<base path:line of the throw>; skipped at <head path:line>, before <head path:line of the first write>)`;
+without all three lines it is listed as written. Instead of its row it expects a test with the
+failing input and a test that input which completed at base runs unchanged through the changed path.
+A trigger that itself names errors, exceptions, retries, status codes or responses is listed as
+written.
 
 
 Signals are defined in `RISK_SIGNALS` in `scripts/inventory.py` and computed by it: the output's

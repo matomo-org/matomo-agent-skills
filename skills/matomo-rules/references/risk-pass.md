@@ -55,9 +55,8 @@ Candidates:
 
 - Items are the "Expected tests and evidence" cells of the rows whose triggers the line names
   (`references/risk.md`, Classifying), quoted and split at `;`, keeping the parts whose condition
-  the change meets; "State it" adds no item. A `failed at base` trigger carries the base `path:line`
-  of the throw and the two items `references/risk.md` gives it; without that line it is listed as
-  written.
+  the change meets; "State it" adds no item. A `failed at base` trigger carries the three lines of
+  its mark and the two items `references/risk.md` gives it.
   `<status>` is `done` or `postponed` as the record says, `missing` when it says neither; without a
   record it is left out. `missing` alone is not a finding.
 - `differs`, `unverified` and `Candidates` need a record; lines with nothing to say are left out
