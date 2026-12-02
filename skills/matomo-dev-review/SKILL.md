@@ -27,9 +27,10 @@ the resolver's reason.
 
 Run the risk pass (`matomo-rules/references/risk-pass.md`) first, once the rows are enumerated
 (`release-review.md` step 6), with the PR or hand-back as its record. A changed file is `deep` when
-an area listed `high` cites it in a trigger or has it in its `risk_signals` `files` (`inventory.py`),
-`standard` when an area listed `medium` does, and `light` otherwise, also under `Overall: none
-listed`. When the risk pass ran inline, every file is `standard`.
+an area listed `high` cites it in a trigger or has it in its `risk_signals` `files`
+(`inventory.py`), `standard` when an area listed `medium` does, and `light` otherwise, also under
+`Overall: none listed`. A file a `failed at base` trigger cites is at least `standard`. When the
+risk pass ran inline, every file is `standard`.
 
 | Depth | Pass 1 | Pass 2 | Verified (step 8) |
 | --- | --- | --- | --- |

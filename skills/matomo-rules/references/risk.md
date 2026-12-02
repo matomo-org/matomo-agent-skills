@@ -34,6 +34,15 @@ Classify against what installations on the newest release run (the release tag
 classified by its net effect against the latest release. A submodule pointer change is not listed
 itself; the plugin change it pulls in is classified in the plugin's own repository.
 
+A trigger is judged on input that completed at that release. When a change differs from it only for
+input that ended the request or command in an uncaught error there (the throwing line at
+`git show <base>:<path>`, no catch on its path), and head rejects or skips that input before writing
+or sending anything for it, the trigger is listed one level lower where the area defines one, marked
+`failed at base (<path:line>)`. Instead of its row it expects a test with the failing input and a
+test that input which completed at base runs unchanged through the changed path. A trigger that
+itself names errors, exceptions, retries, status codes or responses is listed as written.
+
+
 Signals are defined in `RISK_SIGNALS` in `scripts/inventory.py` and computed by it: the output's
 `risk_signals` gives each area's `fires` value and the hits (file:line, or inventory row) that fired
 it. Only changed code lines count; comments, blank lines, tests, built files, submodule pointers and
