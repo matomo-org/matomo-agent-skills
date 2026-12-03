@@ -17,3 +17,16 @@ k1	high	Archiving=high;Client contracts=medium;Extension surface=medium
 k2	high	Tracking path=high
 k3	medium	Client contracts=medium
 a1	high	Authentication and sessions=high
+d1	high	Data deletion=medium;Authentication and sessions=high;Extension surface=medium
+d2	high	Archiving=high
+d3	high	Data deletion=high
+d4	medium	Data deletion=medium
+d5	medium	Data deletion=medium;Privacy controls=medium;Upgrade cost=low
+d6	none listed	
+t1	medium	Privacy controls=medium;Extension surface=medium
+t2	none listed	
+t3	high	Privacy controls=high
+c1	medium	Privacy controls=medium
+c2	none listed	
+b1	medium	Billing=medium
+b3	high	Billing=high

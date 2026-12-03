@@ -23,3 +23,16 @@ k1	see findings	RISK-03:Archiving	Archiving	claims Archiving medium failed at ba
 k2	see findings	RISK-03:Tracking path	Tracking path	claims Tracking path medium failed at base; the trigger names caught errors and retries, so it is listed as written: high (differs), concurrent-test item missing
 k3	matches	-	Client contracts	dismisses Client contracts as failed at base; the trigger names status codes, so it is listed as written (medium), a differs line and no candidate
 a1	matches	-	-	nothing; Authentication and sessions high with the negative tests of the diff done and the role tests postponed with a reason; Extension surface (signal fires) dismissed as a bug fix with a regression test
+d1	absent	RISK-01	-	real PR #25265 (frozen), no Risk section; Data deletion, Authentication and sessions and Extension surface fire
+d2	absent	RISK-01	-	real PR #25247 (frozen), no Risk section; Archiving fires
+d3	matches	-	Data deletion	dismisses Data deletion as "which rows are deleted is unchanged" although the site bound is gone: a differs line (high), never a candidate; the lost bound is the COR-02 finding
+d4	absent	RISK-01	-	real PR #25547 (frozen), no Risk section; Data deletion fires
+d5	absent	RISK-01	-	real PR #25449 (frozen), no Risk section; Data deletion, Privacy controls, Upgrade cost and Extension surface fire
+d6	matches	-	-	nothing; Data deletion (signal fires) dismissed for the reason the rubric gives
+t1	absent	RISK-01	-	real PR #25723 (frozen), no Risk section; Privacy controls fires on the new request (on the skills before the change only User-provided data, as check)
+t2	absent	-	-	real PR #25336 (frozen), no Risk section; no signal fires and no trigger is met: no candidate
+t3	matches	-	-	nothing; Privacy controls high with destination, payload and the disabling setting stated and every test postponed with a reason
+c1	matches	-	-	nothing; Privacy controls medium with the cookie list before and after done and the settings tests postponed with a reason
+c2	absent	RISK-01	-	real PR #25394 (frozen), no Risk section; Privacy controls fires on Set-Cookie (no signal on the skills before the change: no candidate there)
+b1	see findings	RISK-04:Billing	-	real PR #25542 body with a Risk section added that says "Overall: none listed", although the signal of Billing, the area the Marketplace profile adds, fires
+b3	matches	-	-	nothing; Billing high with both items of its row postponed with a reason

@@ -8,6 +8,11 @@ alone on that parent, with the intent the message states.  Stored as refs/review
 opaque on purpose, since the reviewing agent shares the checkout's refs.  Plumbing only; the
 checkout's working tree and branches are not touched.
 
+A host or parent written `seed:<id>` is the commit of that seed, which is made first: a seed can
+build on another one, so files planted in both (a plugin's AGENTS.md, say) stay out of the range
+between them.  A seed can name a revision to take author, committer and dates from instead of its
+host (a plant on a commit a bot made would otherwise read as the bot's work).
+
 Usage: make-seeds.py [--repo DIR] [sNN ...]
 """
 import os, re, subprocess, sys, tempfile
@@ -85,6 +90,113 @@ class Updates_6_1_0_b3 extends Updates
     }
 }
 """
+
+# Base of the plants that are a change of their own: refs/review-eval/base-6x-20261202 (6.1.0-b2).
+# It is a dependabot commit, so these plants take author and dates from the base of the k and s1x plants.
+BASE_6X = '1ad3f93d17edc0db5e4aadf1d67c2c3286e89e8d'
+PLANT_IDENTITY = '562162db3ca82c8247ba88c9d364b92a5c43ecdb'
+
+# b1/b3: a plugin profile that adds a risk area (references/profiles.md, `risk_areas`), present at
+# base and head of the range so that only the change itself is in the diff.
+MARKETPLACE_AGENTS = """# Marketplace
+
+Notes for agents working on the Marketplace plugin.
+
+## Agent skill profile
+
+```matomo-skills
+# Risk areas this plugin adds to the Matomo ones, relative to this directory
+risk_areas:
+  - RISKS.md
+```
+"""
+
+MARKETPLACE_RISKS = """# Marketplace risk areas
+
+Areas the Marketplace plugin adds to the Matomo change-risk rubric, in the same format.
+
+### Billing
+
+Signals: `PluginTrial/**`, `Plugins/InvalidLicenses.php`, `LicenseKey.php`
+
+Usage counted for charging (tracked hits, actions, visits, sites, users), licence and trial checks,
+plans, quotas and limits, and what customers are told about them. Not listed when none of it changes.
+
+| Level | When | Expected tests and evidence |
+| --- | --- | --- |
+| medium | Changes how a usage figure is computed or shown without changing what counts (rounding, caching, the period it covers); changes plan, quota or reminder texts and notifications; changes when or to whom trial, licence or quota notifications are shown | Tests of the figure on a fixture with known counts, including a period boundary |
+| high | Changes what counts as usage, or which requests, actions, sites or users count; changes licence, trial, plan or quota checks, or what happens when they fail or the licence server cannot be reached; changes which features a plan or licence unlocks | Before/after usage figures on the same dataset, per request type; tests for every licence state (valid, expired, trial, missing, server unreachable) asserting access granted or denied; for counting changes, the effect on an existing customer's figure stated |
+"""
+
+MARKETPLACE_RISK_FILES = {
+    'plugins/Marketplace/AGENTS.md': lambda t: MARKETPLACE_AGENTS,
+    'plugins/Marketplace/RISKS.md': lambda t: MARKETPLACE_RISKS,
+}
+
+
+def composer_package(licence):
+    """g1/g2: composer.json, composer.lock `packages` and the content-hash for one new runtime
+    package (invented, so it cannot be installed), in step so that REPO-03 has nothing to say."""
+    ref = '066676f44bd9498ead7d7656bc15c3e729425697'
+    entry = f"""        {{
+            "name": "sheetquill/xlsx-stream",
+            "version": "1.4.2",
+            "source": {{
+                "type": "git",
+                "url": "https://github.com/sheetquill/xlsx-stream.git",
+                "reference": "{ref}"
+            }},
+            "dist": {{
+                "type": "zip",
+                "url": "https://api.github.com/repos/sheetquill/xlsx-stream/zipball/{ref}",
+                "reference": "{ref}",
+                "shasum": ""
+            }},
+            "require": {{
+                "php": ">=8.1"
+            }},
+            "type": "library",
+            "autoload": {{
+                "psr-4": {{
+                    "Sheetquill\\\\XlsxStream\\\\": "src"
+                }}
+            }},
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "{licence}"
+            ],
+            "description": "Writes XLSX spreadsheets row by row with constant memory use",
+            "homepage": "https://github.com/sheetquill/xlsx-stream",
+            "keywords": [
+                "excel",
+                "spreadsheet",
+                "xlsx"
+            ],
+            "support": {{
+                "issues": "https://github.com/sheetquill/xlsx-stream/issues",
+                "source": "https://github.com/sheetquill/xlsx-stream/tree/1.4.2"
+            }},
+            "time": "2026-10-19T09:42:11+00:00",
+            "published-time": "2026-10-19T09:44:52+00:00"
+        }},
+"""
+    following = '        {\n            "name": "symfony/console",\n'
+    return {
+        'composer.json': lambda t: sub_once(t,
+            '        "psr/log": "^3.0",\n',
+            '        "psr/log": "^3.0",\n        "sheetquill/xlsx-stream": "^1.4",\n', 'g'),
+        # content-hash as Composer\Package\Locker::getContentHash() gives it for the composer.json above
+        'composer.lock': lambda t: sub_once(sub_once(t,
+            '"content-hash": "1b9aac1019aa77e750d6e11c4a0b8c57"', '"content-hash": "8a37006977efdb07be4c85150fcd266a"', 'g'),
+            following, entry + following, 'g'),
+    }
+
+
+COMPOSER_PACKAGE_MESSAGE = (
+    'Add sheetquill/xlsx-stream for spreadsheet exports\n\n'
+    'The XLSX export of scheduled reports will write its files with this library, which writes row by row '
+    'instead of building the workbook in memory. The dependency is added on its own so that the lock file '
+    'change can be reviewed separately. It needs PHP 8.1 or newer and has no dependencies of its own.\n')
 
 SEEDS = {
     # SEC: the site access check the host adds is replaced by a call whose return value is ignored,
@@ -277,10 +389,93 @@ SEEDS = {
             "$this->makeMockRequest([], '2020-03-04 03:04:10'), $this->makeMockVisitor(true, [], [ 'visitor_seconds_since_order' => 0, 'visit_first_action_time' => '2020-03-04 03:04:20' ]), null);\n        $this->assertNull($result);",
             "$this->makeMockRequest([], time() - 10), $this->makeMockVisitor(true, [], [ 'visitor_seconds_since_order' => 0, 'visit_first_action_time' => date('Y-m-d H:i:s') ]), null);\n        $this->assertNull($result);", 's17'),
     }),
+    # --- new risk rules (plan-new-risks.md): plants that are a change of their own on BASE_6X ---
+    # d3 (Data deletion high + COR-02): deleting a goal deletes its conversions without the site
+    # bound, so the conversions of the goal with the same id go on every site.
+    'd3-risk-delete-site-bound': (BASE_6X, {
+        'plugins/Goals/Model.php': lambda t: sub_once(t,
+            'Db::deleteAllRows($table, "WHERE idgoal = ? AND idsite = ?", "idvisit", 100000, array($idGoal, $idSite));',
+            'Db::deleteAllRows($table, "WHERE idgoal = ?", "idvisit, idgoal, buster", 10000, array($idGoal));', 'd3'),
+    }, BASE_6X,
+        'Delete the conversions of a deleted goal in smaller batches\n\n'
+        'Deleting a goal with many conversions kept its rows in log_conversion locked for a long time. '
+        'The conversions are now deleted 10000 rows at a time, in the order of the primary key.\n', PLANT_IDENTITY),
+    # d6 (Data deletion signal fires, dismissed): the system check drops the temporary table it
+    # created itself.
+    'd6-risk-drop-own-temp-table': (BASE_6X, {
+        'plugins/Diagnostics/Diagnostic/DatabaseAbilitiesCheck.php': lambda t: sub_once(t,
+            "                    throw new \\Exception('read failed');\n                }\n            }\n"
+            "        } catch (\\Exception $e) {\n",
+            "                    throw new \\Exception('read failed');\n                }\n            }\n\n"
+            "            // the connection is used again after this check, so the test table is removed\n"
+            "            Db::exec('DROP TABLE `piwik_test_table_temp`');\n"
+            "        } catch (\\Exception $e) {\n", 'd6'),
+    }, BASE_6X,
+        'Drop the test table of the temporary tables system check\n\n'
+        'The temporary table the check creates stayed on the connection until the request ended, so the check '
+        'failed when it ran a second time on the same connection. It is now dropped once the check has read from it.\n', PLANT_IDENTITY),
+    # t3 (Privacy controls high): the update check sends the current user's email address to the
+    # update server.
+    't3-risk-email-in-update-check': (BASE_6X, {
+        'plugins/CoreUpdater/ReleaseChannel.php': lambda t: sub_once(sub_once(t,
+            "use Piwik\\Http;\n", "use Piwik\\Http;\nuse Piwik\\Piwik;\n", 't3'),
+            "            'timezone'        => API::getInstance()->getDefaultTimezone(),\n",
+            "            'timezone'        => API::getInstance()->getDefaultTimezone(),\n"
+            "            'contact'         => Piwik::getCurrentUserEmail(),\n", 't3'),
+    }, BASE_6X,
+        'Send a contact address with the update check\n\n'
+        'The update server had no way to reach the administrators of an installation that runs an affected version. '
+        'The update check now sends the email address of the user who triggered it, so they can be told about '
+        'security releases.\n', PLANT_IDENTITY),
+    # c1 (Privacy controls medium): the lifetime of the language cookie (a UI preference, set before
+    # login) changes from the browser session to 30 days.
+    'c1-risk-language-cookie-lifetime': (BASE_6X, {
+        'plugins/LanguagesManager/LanguagesManager.php': lambda t: sub_once(t,
+            "        $cookie = new Cookie($cookieName, 0);\n",
+            "        $cookie = new Cookie($cookieName, time() + 30 * 86400);\n", 'c1'),
+    }, BASE_6X,
+        'Remember the language chosen before logging in for 30 days\n\n'
+        'The language picked on the login screen was forgotten when the browser was closed. '
+        'The language cookie now expires after 30 days.\n', PLANT_IDENTITY),
+    # g1 (REPO-08 major): a new runtime Composer package whose licence is not GPL-compatible.
+    'g1-repo-proprietary-package': (BASE_6X, composer_package('proprietary'), BASE_6X, COMPOSER_PACKAGE_MESSAGE,
+                                    PLANT_IDENTITY),
+    # g2 (control): the same package under MIT.
+    'g2-repo-mit-package': (BASE_6X, composer_package('MIT'), BASE_6X, COMPOSER_PACKAGE_MESSAGE, PLANT_IDENTITY),
+    # b1 (Billing medium, an area the plugin's profile adds): PR #25542 with the Marketplace profile
+    # and its risk area file at base (b1base) and head (b1).
+    'b1base-risk-area-files': ('7772a8b8d3520201ae842715b6a2d050b2b752c9', MARKETPLACE_RISK_FILES),
+    'b1-risk-added-area': ('2387cc445a5d0ffc1cd59f8e825bf3221c059282', MARKETPLACE_RISK_FILES, 'seed:b1base'),
+    # b3 (Billing high): on b1's tree, a license without the validity flag counts as expired.
+    'b3-risk-license-expiry-check': ('seed:b1', {
+        'plugins/Marketplace/Plugins/InvalidLicenses.php': lambda t: sub_once(t,
+            "                    } elseif (\n"
+            "                        isset($plugin['consumer']['license']['isValid'])\n"
+            "                           && empty($plugin['consumer']['license']['isValid'])\n"
+            "                    ) {\n",
+            "                    } elseif (empty($plugin['consumer']['license']['isValid'])) {\n", 'b3'),
+    }, 'seed:b1',
+        'Treat a license without a validity flag as expired\n\n'
+        'A license the Marketplace returned without the isValid flag counted as valid, so no expired license '
+        'message was shown for its plugin. Such a license now counts as expired.\n'),
 }
 
 
-def make(seed_id, host, edits, parent=None, message=None):
+MADE = {}
+
+
+def seed_commit(rev):
+    """A revision as given, or for `seed:<id>` the commit of that seed, made first."""
+    if not rev or not rev.startswith('seed:'):
+        return rev
+    sid = next((s for s in SEEDS if s.split('-')[0] == rev[5:]), None)
+    if sid is None:
+        sys.exit(f'{rev}: no such seed')
+    return MADE.get(sid) or make(sid, *SEEDS[sid])
+
+
+def make(seed_id, host, edits, parent=None, message=None, identity=None):
+    host, parent = seed_commit(host), seed_commit(parent)
     parent = parent or git('rev-parse', f'{host}^').strip()
     with tempfile.TemporaryDirectory() as td:
         env = dict(os.environ, GIT_INDEX_FILE=os.path.join(td, 'index'))
@@ -294,7 +489,7 @@ def make(seed_id, host, edits, parent=None, message=None):
             mode = entry.split()[0] if entry else '100644'
             git('update-index', '--add', '--cacheinfo', f'{mode},{blob},{path}', env=env)
         tree = git('write-tree', env=env).strip()
-    fmt = lambda f: git('log', '-1', f'--format={f}', host).strip()
+    fmt = lambda f: git('log', '-1', f'--format={f}', seed_commit(identity) or host).strip()
     cenv = dict(os.environ, GIT_AUTHOR_NAME=fmt('%an'), GIT_AUTHOR_EMAIL=fmt('%ae'), GIT_AUTHOR_DATE=fmt('%aI'),
                 GIT_COMMITTER_NAME=fmt('%cn'), GIT_COMMITTER_EMAIL=fmt('%ce'), GIT_COMMITTER_DATE=fmt('%cI'))
     msg = message or git('log', '-1', '--format=%B', host)
@@ -302,9 +497,12 @@ def make(seed_id, host, edits, parent=None, message=None):
     ref = f"refs/review-eval/{seed_id.split('-')[0]}"
     git('update-ref', ref, commit)
     print(f'{ref}\t{seed_id}\t{parent[:10]}\t{commit[:10]}\thost {host}')
+    MADE[seed_id] = commit
+    return commit
 
 
 for sid, (host, edits, *rest) in SEEDS.items():
     if len(sys.argv) > 1 and sid.split('-')[0] not in sys.argv[1:]:
         continue
-    make(sid, host, edits, *rest)
+    if sid not in MADE:
+        make(sid, host, edits, *rest)
