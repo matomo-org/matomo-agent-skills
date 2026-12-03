@@ -68,8 +68,11 @@ Use this skill when the task involves one or more of:
 - Caught by the action itself and rendered with `ResponseBuilder::getResponseException()`: no status code and no log either way, so this rule does not apply.
 - Invalid or missing input: `Piwik\Http\BadRequestException` (400).
 - Unknown item, such as a goal or report: `Piwik\Exception\ThingNotFoundException` (404), thrown after the access check. When the caller must not learn whether the item exists, follow `matomo-security-rules` instead.
+- Unknown website: `Piwik\Exception\UnexpectedWebsiteFoundException` (400), which `new Site($idSite)` already throws. Like the 404, it comes after the access check.
 - Missing access: the access checks of `matomo-security-rules`, which throw `Piwik\NoAccessException` (401). In a controller action, the `Login` plugin handles it and usually shows the login page.
-- When no existing exception fits, add a small exception class that implements `HttpCodeException` instead of falling back to a plain exception.
+- A refusal the code makes itself, outside those access checks, such as a disabled feature: `Piwik\Exception\NoPrivilegesException`. Pass 403 when the action is forbidden for this user. Its default 401 is for a user who must confirm their identity again. It does not lead to the login page, and it does not replace an access check.
+- An error page that then redirects, in a controller action only: `Piwik\Exception\RedirectException` (400 by default).
+- When no core exception fits, add a small exception class that implements `HttpCodeException` instead of falling back to a plain exception. Do not copy one that core already has. Give it the 4xx code that fits, not always 400, as `plugins/Goals/Recommendations/ScanAlreadyRunningException.php` does with 429.
 - Keep a plain exception for server-side failures the caller cannot fix.
 - The rule covers every caller-error exception that a touched API method or action lets reach the caller, including those thrown by the plugin classes it delegates to (rule 1).
 - Exceptions raised by core code are not findings. A missing or invalid parameter of an API method's signature already gives a 400 (`API\Proxy`). In a controller action, a missing parameter read with a `Request` getter of rule 3 still gives a 500.
