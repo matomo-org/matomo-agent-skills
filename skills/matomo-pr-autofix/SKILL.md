@@ -113,14 +113,20 @@ Extract:
 
 GitHub does not run `pull_request` workflows for a commit pushed while the PR has a merge conflict. Only external app checks (for example `Aikido`) report on that commit, and the results of earlier commits stay visible, so the PR can look green while nothing ran on its head.
 
-When a pushed commit has no run, check for a conflict before re-pushing or rerunning. This needs Git 2.38 or later:
+When a pushed commit has no run, check for a conflict before re-pushing or rerunning. Compare against `HEAD`, the PR head checked out locally, as `origin/<head>` does not exist for a fork PR. This needs Git 2.38 or later:
 
 ```bash
-git fetch origin <base> <head> --no-recurse-submodules
-git merge-tree --write-tree --name-only "origin/<base>" "origin/<head>" | grep '^CONFLICT'
+git fetch origin <base> --no-recurse-submodules
+git merge-tree --write-tree --name-only "origin/<base>" HEAD
 ```
 
-Any output means the PR is conflicted. Resolving the conflict is what brings CI back. Trust `git merge-tree` over the API's `mergeable` field, which is often `UNKNOWN` or stale right after a push. Draft status is not a cause: draft PRs get CI.
+- Exit code 0: no conflict.
+- Exit code 1 with `CONFLICT` lines: the PR is conflicted, and the output lists the files.
+- Any other result, such as "not something we can merge", which also exits with 1: the check failed. Do not read it as "no conflict".
+
+Trust `git merge-tree` over the API's `mergeable` field, which is often `UNKNOWN` or stale right after a push. Draft status is not a cause: draft PRs get CI.
+
+Only resolving the conflict brings CI back, and that needs a merge commit or a rebase with a force-push. Do not resolve it: stop and tell the user which files conflict.
 
 Re-read `baseRefName` at each iteration. When a PR's base branch is merged or deleted, GitHub retargets the PR, which can make it conflicted without any new push.
 
@@ -328,6 +334,7 @@ Stop when:
 3. Artifacts are missing or inaccessible.
 4. The loop reaches 5 push/rerun iterations.
 5. The only remaining failures are explicitly ignored unrelated failures, which are reported with signatures and run URLs.
+6. The PR has a merge conflict (see "When No Run Exists for the Head Commit").
 
 Pending submodule follow-up PRs do not block declaring the loop done, but must be reported and noted in the PR description.
 
