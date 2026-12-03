@@ -38,7 +38,9 @@ purpose. Unrelated pointer bumps ship other teams' unreleased work. A move whose
 only update tests or expected files for the change is intended; when those commits cannot be read,
 a description or commit message saying so is enough.
 
-Check: `git diff --raw <range> | awk '$1 ~ /160000/ || $2 ~ /160000/'`
+Check: `git diff --raw <range> | awk '$1 ~ /160000/ || $2 ~ /160000/'`; for each moved path,
+`git log --format=%B <range> | grep -n -i -e submodule -e '<name>'` (`<name>` = the path's last
+segment), and its commits when present: `git -C <path> log --oneline <old>..<new>`
 
 ### REPO-05 · Generated artefacts are rebuilt
 `release` `blocking`
