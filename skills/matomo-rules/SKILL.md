@@ -52,7 +52,7 @@ skill defines *what* the rules are and *which apply where*.
 | `frontend` | UI | Vue-first direction, no new jQuery, accessibility |
 | `tests` | TEST | expected-output changes, regression tests, coverage level, flakiness |
 | `docs` | DOC | developer changelog, API/event docblocks, user docs, plugin releases, comments |
-| `repo` | REPO | conflict markers, leftovers, lockstep, submodules, generated artefacts |
+| `repo` | REPO | conflict markers, leftovers, lockstep, submodules, generated artefacts, third-party licences |
 | `process` | DEV | minimal change, no drive-bys, precedent, checks and tests actually run, self-review claims true |
 | `risk` | RISK | change risk classified while planning, high risk confirmed, extra tests and evidence done or listed, Risk section true |
 

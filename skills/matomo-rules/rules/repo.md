@@ -62,3 +62,16 @@ Check: `git diff --summary <range> | grep 'mode change'`
 Added lines carry no `TODO`, `FIXME` or `XXX` without an issue link, and no commented-out code.
 
 Check: `git diff <range> -- . ':!**/vue/dist/**' ':!*.min.js' | grep -nE '^\+.*\b(TODO|FIXME|XXX)\b'`
+
+### REPO-08 · Third-party code that ships has a compatible licence
+`release` `major`
+
+New or updated third-party code that ships (Composer `packages`, non-dev npm packages, code under
+`libs/`, fonts) carries a licence compatible with the component's own (`plugin.json` `license`;
+core: GPL-3.0-or-later), stated in the package metadata or, for files, in `LEGALNOTICE`. A licence
+that changes in an update counts as new.
+
+Check: `git diff <range> -- composer.lock | grep -nE -A1 '^@@|^\+ {12}"name"|^[+ ] {12}"license"'`
+with `git show <head>:composer.lock | grep -n '"packages-dev"'` (hunks below that line are dev)
+Check: `git diff <range> -- ':(glob)**/package-lock.json' ':(exclude,glob)**/tests/**' | grep -nE '^\+ {4}"node_modules/|^\+ {6}"(license|dev)"'`
+Check: `git diff --name-status --diff-filter=AM <range> -- 'libs/' '*.woff' '*.woff2' '*.ttf' '*.otf' LEGALNOTICE`
