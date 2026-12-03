@@ -414,11 +414,12 @@ RISK_SIGNALS = [
     ]),
     ('Privacy controls', None, [
         {'name': 'privacy plugin', 'paths': ['plugins/PrivacyManager/**']},
-        {'name': 'consent, opt-out, identification, anonymisation or retention code',
+        {'name': 'consent, opt-out, identification, anonymisation, retention, outgoing request or cookie code',
          'in': ['**/*.php', '**/*.js', '**/*.ts', '**/*.vue'],
          'lines': r'[Cc]onsent|[Oo]pt_?[Oo]ut|DoNotTrack|\bDNT\b|[Aa]nonymi[sz]|[Cc]onfig_?[Ii]d\b|DataSubjects|'
                   r'[Rr]etention|deleteLogsOlderThan|delete_logs|LogDataPurger|userIdSalt|[Cc]ookieless|'
-                  r'disableCookies'},
+                  r'disableCookies|Http::(sendHttpRequest|sendHttpRequestBy|fetchRemoteFile|downloadChunk)\(|'
+                  r'curl_init|\bsetCookie\(|document\.cookie|\bsetcookie\(|\bnew Cookie\(|Set-Cookie'},
     ]),
     ('Data deletion', None, [
         {'name': 'delete, truncate or drop statements and calls', 'in': ['**/*.php'], 'lines':

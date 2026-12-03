@@ -179,14 +179,16 @@ A fix for a private report writes its own hostile values (`SEC-12`).
 
 Consent, opt-out and Do Not Track (server side and in the JS tracker), compliance policies, visitor
 identification (`config_id`, visitor id, user-id hashing, cookies, cookieless tracking),
-anonymisation, GDPR erasure and export, retention deletion. Whether new personal data is covered at
-all is `SEC-11`'s; the tests that prove it are this area's. Not listed when no personal data is added
-and no consent, identification, anonymisation, erasure, export or retention behaviour changes.
+anonymisation, GDPR erasure and export, retention deletion, and data sent from an installation to
+any host other than itself. Whether new personal data is covered at all is `SEC-11`'s; the tests
+that prove it are this area's. Not listed when no personal data is added, no consent,
+identification, anonymisation, erasure, export or retention behaviour changes, and what is sent to
+third parties is unchanged or reduced.
 
 | Level | When | Expected tests and evidence |
 | --- | --- | --- |
-| medium | A new field, report or export holding personal data; a new code path that applies an existing control without changing what it decides | Tests with the relevant setting on and off (anonymisation, DNT, opt-out), asserting what is stored, and that erasure and export reach it |
-| high | Changes to what consent, opt-out or DNT decide; to visitor identification; to anonymisation; to GDPR erasure or export; to retention deletion or when it runs; to compliance policies | Tests across the combinations of relevant settings (consent required yes/no × given, not given or withdrawn; opt-out; DNT; anonymisation level; compliance policy) asserting what is stored; for deletion and erasure, only the targeted subject's data is gone and others' is intact; JS tracker changes tested in `tests/javascript` |
+| medium | A new field, report or export holding personal data; a new code path that applies an existing control without changing what it decides; a new outgoing request to a third party, or new data in an existing one, that carries no visitor or user data (site URLs, versions, counts); adding or renaming a cookie that does not identify visitors or carry a session, or changing its lifetime, domain or path | Tests with the relevant setting on and off (anonymisation, DNT, opt-out), asserting what is stored, and that erasure and export reach it; for outgoing requests, the destination and the complete payload stated, the setting that disables the request and its default, and a test that nothing is sent when it is disabled; for cookies, the cookie list (name, lifetime, scope) before and after |
+| high | Changes to what consent, opt-out or DNT decide; to visitor identification; to anonymisation; to GDPR erasure or export; to retention deletion or when it runs; to compliance policies; sending new visitor or user data, or data that identifies an installation's users, to a third party | Tests across the combinations of relevant settings (consent required yes/no × given, not given or withdrawn; opt-out; DNT; anonymisation level; compliance policy) asserting what is stored; for deletion and erasure, only the targeted subject's data is gone and others' is intact; JS tracker changes tested in `tests/javascript`; for data sent to a third party, the medium items and the consent or setting that permits it, with a test that it is not sent without it |
 
 ### Data deletion
 

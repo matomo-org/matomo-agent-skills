@@ -215,6 +215,25 @@ for t in ['$c = $r->getConsent();', 'if ($optOut) {}', '$dnt = new DoNotTrackHea
     wrap = 'function f() {\n  %s\n}\n' if path.endswith('.js') else PHP_CLASS
     b, c = change_line(path, '$x = 1;' if wrap == PHP_CLASS else 'var x = 1;', t, wrap)
     check(f'privacy {t[:40]}', run(b, c)[0], expect=[('Privacy controls', 'consent, opt-out')])
+# Privacy: outgoing requests and cookies
+for path, t in [('plugins/Foo/Model.php', '$r = Http::sendHttpRequest($url, 10);'),
+                ('plugins/Foo/Model.php', "$r = Http::sendHttpRequestBy('curl', $url, 10);"),
+                ('plugins/Foo/Model.php', '$ok = Http::fetchRemoteFile($url, $destination);'),
+                ('plugins/Foo/Model.php', '$r = Http::downloadChunk($url, $out, true);'),
+                ('plugins/Foo/Model.php', '$ch = curl_init($url);'),
+                ('plugins/Foo/Model.php', "setcookie('foo', '1', time() + 3600);"),
+                ('plugins/Foo/Model.php', "$cookie = new Cookie('foo');"),
+                ('plugins/Foo/Model.php', "Common::sendHeader('Set-Cookie: foo=1; Path=/');"),
+                ('js/piwik.js', "setCookie('foo', 1, 3600, '/');"),
+                ('plugins/Foo/javascripts/ui.js', "document.cookie = 'foo=1';")]:
+    wrap = 'function f() {\n  %s\n}\n' if path.endswith('.js') else PHP_CLASS
+    b, c = change_line(path, '$x = 1;' if wrap == PHP_CLASS else 'var x = 1;', t, wrap)
+    check(f'privacy {t[:40]}', run(b, c)[0], expect=[('Privacy controls', 'outgoing request or cookie')])
+for t in ['$r = $this->sendRequest($url);', '$c = $this->getCookieName();', '$v = $_COOKIE[$name];']:
+    b, c = change_line('plugins/Foo/Model.php', '$x = 1;', t)
+    check(f'privacy negative {t[:40]}', run(b, c)[0], absent=['Privacy controls'])
+b, c = change_line('plugins/Foo/tests/Unit/HttpTest.php', '$x = 1;', '$r = Http::sendHttpRequest($url, 10);')
+check('outgoing request in a test fires nothing', run(b, c)[0], absent=['Privacy controls'])
 b, c = change_line('plugins/Foo/Model.php', '$x = 1;', '$c = $this->getConfigIdentifier();')
 check('privacy: configIdentifier is not config id', run(b, c)[0], absent=[('Privacy controls', 'consent')])
 
