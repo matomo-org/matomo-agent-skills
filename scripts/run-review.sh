@@ -77,7 +77,7 @@ skill='' base='' head='' label='' model='' repo='' budget='' pr_record=''
 agent=claude
 skills=$(dirname "$script_dir")
 out_root=/data/matomo/review-runs
-default_budget=10
+default_budget=15
 keep_worktree=0 dry_run=0 use_vendor=1
 vendor_cache=/data/matomo/review-vendor
 

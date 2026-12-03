@@ -76,7 +76,7 @@ corpus=$skills_repo/eval/corpus.tsv
 repo=/data/matomo/core/6.x-dev
 out_root=/data/matomo/review-runs
 cycle='' reps=3 jobs=3 agents=claude,codex skill_list=ci-review,dev-review cases='' tiers=''
-claude_model=claude-opus-5-5 codex_model=gpt-6.1-sol budget=10
+claude_model=claude-opus-5-5 codex_model=gpt-6.1-sol budget=15
 dry_run=0 wait_on_quota=0 codex_headroom=90 recheck_quota=0 skills_branch=review-rebuild
 
 while (( $# )); do
