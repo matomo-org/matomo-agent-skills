@@ -14,8 +14,9 @@ import collections, json, re, sys
 from pathlib import Path
 
 AREAS = ['Tracking path', 'Archiving', 'Live-data reporting', 'Report processing',
-         'Authentication and sessions', 'User-provided data', 'Privacy controls', 'Upgrade cost',
-         'Extension surface', 'Client contracts', 'Direct core dependency use', 'Dependency updates']
+         'Authentication and sessions', 'User-provided data', 'Privacy controls', 'Data deletion',
+         'Upgrade cost', 'Extension surface', 'Client contracts', 'Direct core dependency use',
+         'Dependency updates']
 KNOWN = {a.lower(): a for a in AREAS}
 LEVELS = ('low', 'medium', 'high')
 AREA_LINE = re.compile(r'^-\s+\**\s*([A-Za-z][A-Za-z /-]*?)\s*(?:\([^)]*\))?\s*\**\s*:\s*\**\s*(.*)$')
@@ -85,6 +86,8 @@ def main():
         cid, overall, areas = (line.split('\t') + ['', ''])[:3]
         listed = dict(p.split('=', 1) for p in areas.split(';') if '=' in p)
         expected[cid] = (overall.strip().lower(), listed)
+        # areas a case's own profile adds (risk_areas) are known once an expectation names them
+        KNOWN.update({a.strip().lower(): a.strip() for a in listed if a.strip().lower() not in KNOWN})
 
     out = ['# Risk classification', '',
            'Listed areas only (dismissed areas are not compared). *Agree*: runs whose listed set equals '
