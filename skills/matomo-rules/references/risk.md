@@ -41,8 +41,8 @@ or sending anything for it, the trigger is listed one level lower where the area
 `failed at base (<base path:line of the throw>; skipped at <head path:line>, before <head path:line of the first write>)`;
 without all three lines it is listed as written. Instead of its row it expects a test with the
 failing input and a test that input which completed at base runs unchanged through the changed path.
-A trigger that itself names errors, exceptions, retries, status codes or responses is listed as
-written.
+A trigger about error handling itself (catching errors or exceptions, retrying failed work, status
+codes or responses) is listed as written.
 
 
 Signals are defined in `RISK_SIGNALS` in `scripts/inventory.py` and computed by it: the output's
