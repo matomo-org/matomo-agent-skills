@@ -204,6 +204,20 @@ Expected screenshots are Git LFS-tracked; a normal push should carry the LFS obj
 After syncing, keep only screenshots that correspond to confirmed related failures.
 Do not revert pre-existing user changes.
 
+### Check Synced Files Before Using Them
+
+When DDEV syncs the project files with Mutagen (the default on macOS and on Windows without WSL2), files written inside the container reach the host with a delay. A `git status` or checksum read right after `development:sync-system-test-processed` or `tests:sync-ui-screenshots` can then show only part of the changes. Before checking or staging the synced files, always run:
+
+```bash
+ddev mutagen sync
+```
+
+Without Mutagen, the command only prints a warning.
+
+Then check that each expected file or screenshot you synced has changed. Do not compare the number of changed files with the number of failures: a submodule shows as one line in `git status`, whatever number of files changed inside it. For a file inside a submodule, run `git status --short` in the submodule. If a synced file has not changed, run its sync command again. If it still has not changed, stop and ask.
+
+Before committing an expected file or screenshot, also check that it shows intended behaviour. One that shows an error page (for example a CSRF failure or an exception screen) makes the check green but hides a real defect, unless the test expects that error (for example the `CoreUpdater.API.ErrorMessage*` expected files). Do not commit an unexpected error page. If the PR causes the error, fix the cause. Otherwise stop and ask.
+
 ### Submodule-Located Expected Files and Screenshots
 
 Some plugins are git submodules (for example `CustomAlerts`, `TagManager`, `AnonymousPiwikUsageMeasurement`). When a sync writes expected files or screenshots inside a submodule working tree, those changes cannot ride along on the core PR through the gitlink alone — the submodule needs its own commit and push, and the core PR must then advance the gitlink pointer.
@@ -301,6 +315,8 @@ gh run rerun <run-id> --failed
 ```
 
 A rerun reuses the same run id; re-watch that id rather than looking for a new run.
+
+A screenshot that was synced and pushed, then fails again on the next run, is not flaky yet. Check that the pushed branch has the synced file (`git diff @{u} -- <path>` prints nothing when it does; run it in the submodule for a submodule file) and that its LFS object was uploaded (see UI Screenshots). If both hold and CI produces a different image on each run, stop and ask. Do not sync it again or record it as ignored.
 
 Track unrelated failures by workflow, job, suite or test name, and failure signature.
 If the same unrelated failure appears three consecutive times, record it as ignored with run URLs.
