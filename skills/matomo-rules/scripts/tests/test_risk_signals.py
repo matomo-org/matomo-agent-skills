@@ -501,6 +501,69 @@ check('uninstall() in a test fires nothing',
       run({'plugins/Foo/tests/Fixtures/Foo.php': base['plugins/Foo/Foo.php']},
           {'plugins/Foo/tests/Fixtures/Foo.php': plugin_setup % ('$a = 1;', '$b = 2;')})[0], absent=['Data deletion'])
 
+# Areas a profile adds (`risk_areas`): the root's apply to every change, a plugin's to changes in that plugin
+def added(sig):
+    return {a['area']: a['fires'] for a in sig if a.get('added')}
+
+
+RISKS = ('### %s\n\nSignals: %s\n\nScope.\n\n| Level | When | Expected tests and evidence |\n| --- | --- | --- |\n'
+         '| medium | Changes it | A test |\n')
+PROFILE = '```matomo-skills\nrisk_areas:\n  - RISKS.md\n```\n'
+root_area = {'AGENTS.md': PROFILE, 'RISKS.md': RISKS % ('Billing', '`core/Usage.php`, `plugins/*/Licensing/**`')}
+plugin_area = {'plugins/Foo/AGENTS.md': PROFILE, 'plugins/Foo/RISKS.md': RISKS % ('Quotas', '`Limits/**`')}
+
+
+def php(*paths):
+    return {p: '<?php\n$x = 1;\n' for p in paths}, {p: '<?php\n$x = 2;\n' for p in paths}
+
+
+b, c = php('core/Usage.php')
+fired, sig = run({**root_area, **b}, c)
+check('added area: signal hit', fired, expect=[('Billing', 'Signals paths')])
+billing = next(a for a in sig if a['area'] == 'Billing')
+results.append((billing.get('added') is True and billing['defined_in'] == 'RISKS.md'
+                and billing['files'] == ['core/Usage.php'], 'added area is marked added, with its file',
+                ['not marked'], fired))
+results.append(([a['area'] for a in sig][:-1] == [a for a, _, _ in inv.RISK_SIGNALS],
+                'added areas follow the core areas', ['order'], fired))
+b, c = php('core/Other.php', 'plugins/Foo/tests/Licensing/XTest.php')
+fired, sig = run({**root_area, **b}, c)
+results.append((added(sig) == {'Billing': False}, 'added area: listed without a hit, tests do not fire',
+                [str(added(sig))], fired))
+b, c = php('plugins/Foo/Licensing/Check.php', 'plugins/Foo/Limits/Quota.php')
+fired, sig = run({**root_area, **plugin_area, **b}, c)
+results.append((added(sig) == {'Billing': True, 'Quotas': True}, 'root and plugin areas add up', [str(added(sig))],
+                fired))
+quotas = next(a for a in sig if a['area'] == 'Quotas')
+results.append((quotas['defined_in'] == 'plugins/Foo/RISKS.md' and quotas['files'] == ['plugins/Foo/Limits/Quota.php'],
+                "plugin area: globs relative to the plugin's AGENTS.md", [str(quotas)], fired))
+b, c = php('plugins/Bar/Limits/Quota.php', 'Limits/Quota.php')
+fired, sig = run({**plugin_area, **b}, c)
+results.append((added(sig) == {}, 'plugin area does not apply to another plugin or to core', [str(added(sig))], fired))
+b, c = php('plugins/Foo/API.php', 'plugins/Bar/Limits/Quota.php')
+fired, sig = run({**plugin_area, **b}, c)
+results.append((added(sig) == {'Quotas': False}, "plugin area does not fire on another plugin's files",
+                [str(added(sig))], fired))
+b, c = php('Licensing/Check.php', 'Limits/Quota.php')
+fired, sig = run({'plugin.json': '{"name": "Foo"}', 'AGENTS.md': PROFILE, 'RISKS.md': RISKS % ('Quotas', '`Limits/**`'),
+                  **b}, c, root_sub='plugins/Foo',
+                 extra={'core/Version.php': '<?php\n', **root_area})
+results.append((added(sig) == {'Billing': True, 'Quotas': True}, 'plugin repository: root and own areas',
+                [str(added(sig))], fired))
+b, c = php('core/Usage.php')
+fired, sig = run({**root_area, 'RISKS.md': RISKS % ('archiving', '`core/Usage.php`') + RISKS % ('Billing', '`core/**`'),
+                  **b}, c)
+results.append((added(sig) == {'Billing': True} and [a['area'] for a in sig].count('Archiving') == 1,
+                'area named like a core area is left out', [str(added(sig))], fired))
+fired, sig = run({**root_area, 'RISKS.md': '### Billing\n\nNo signals.\n', **b}, c)
+results.append((added(sig) == {}, 'invalid risk area file is left out', [str(added(sig))], fired))
+with tempfile.TemporaryDirectory() as d:
+    os.makedirs(os.path.join(d, 'core'))
+    write(d, {**root_area, **plugin_area})
+    sig = inv.risk_signals(d, None, None, None, ['plugins/Foo/Limits/Quota.php', 'core/Usage.php'])
+    results.append((added(sig) == {'Billing': True, 'Quotas': True}, 'added areas in planned mode', [str(added(sig))],
+                    {}))
+
 # files: every changed file of a fired area, untruncated and without line numbers
 many = {f'plugins/Foo/RecordBuilders/R{i}.php': '<?php\n$x = %d;\n' % i for i in range(inv.HIT_LIMIT + 2)}
 fired, sig = run({k: '<?php\n' for k in many}, many)

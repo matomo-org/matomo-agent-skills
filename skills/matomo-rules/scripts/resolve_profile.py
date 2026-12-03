@@ -3,7 +3,8 @@
 
 Maps every changed path to its owning component (Matomo core or a plugin), derives the
 component's PHP / Matomo version envelope, applies `matomo-skills` blocks from AGENTS.md, and
-lists the rule files an agent has to read. See references/profiles.md for the contract.
+lists the rule files an agent has to read and the files of added risk areas. See
+references/profiles.md for the contract.
 
 Exit codes: 0 ok, 1 invalid profile (details in output and on stderr), 2 usage/environment error,
 3 the root is neither a Matomo checkout nor a plugin repository (`out_of_scope` in the output).
@@ -20,15 +21,19 @@ import sys
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RULES_DIR = os.path.join(SKILL_DIR, "rules")
 VARIANTS_DIR = os.path.join(SKILL_DIR, "variants")
+RISK_FILE = os.path.join(SKILL_DIR, "references", "risk.md")
 
 # Minimum PHP per Matomo major, used when a plugin declares no `require.php`.
 PHP_MIN_BY_MATOMO_MAJOR = {3: "5.5.9", 4: "7.2.5", 5: "7.2.5", 6: "8.1.0"}
 
-PROFILE_KEYS = {"php", "matomo", "variants", "exclude", "rules"}
+PROFILE_KEYS = {"php", "matomo", "variants", "exclude", "rules", "risk_areas"}
 RULE_HEADING = re.compile(r"^### ([A-Z][A-Z0-9]*-[A-Z]?\d+) · (.+)$")
 TAG = re.compile(r"`([a-z]+)`")
 TIERS = {"release", "quality", "process"}
 SEVERITIES = {"blocking", "major", "minor"}
+AREA_TABLE = re.compile(r"^\|\s*Level\s*\|\s*When\s*\|\s*Expected tests and evidence\s*\|\s*$",
+                        re.M)
+AREA_LEVEL = re.compile(r"^\|\s*(low|medium|high)\s*\|", re.M)
 
 
 class ProfileError(Exception):
@@ -145,9 +150,78 @@ def parse_profile_block(text, path):
     for key in ("variants", "exclude"):
         if key in profile and not isinstance(profile[key], dict):
             raise ProfileError(f"{path}: {key} must be a map")
-    if "rules" in profile and not isinstance(profile["rules"], list):
-        raise ProfileError(f"{path}: rules must be a list")
+    for key in ("rules", "risk_areas"):
+        if key in profile and not isinstance(profile[key], list):
+            raise ProfileError(f"{path}: {key} must be a list")
     return profile
+
+
+# ---------------------------------------------------------------------------- risk areas
+
+def area_sections(text):
+    """(name, body) per `### <name>` heading; a body ends at the next heading of level 1 to 3."""
+    parts = re.split(r"^(#{1,3}) +(.+?)\s*$", text, flags=re.M)
+    return [(parts[i + 1], parts[i + 2]) for i in range(1, len(parts), 3) if parts[i] == "###"]
+
+
+def core_risk_areas():
+    """The area names of references/risk.md (`## Areas`)."""
+    areas = re.search(r"^## Areas$(.*?)(?=^## |\Z)", read(RISK_FILE), re.M | re.S)
+    return [name for name, _ in area_sections(areas.group(1) if areas else "")]
+
+
+def parse_risk_areas(path):
+    """The areas a `risk_areas` file adds: every `### <name>` heading is one, in the area format of
+    references/risk.md plus a `Signals:` line of path globs. Other text in the file is ignored."""
+    areas = []
+    for name, body in area_sections(read(path)):
+        signals = re.search(r"^Signals:(.*)$", body, re.M)
+        if not signals:
+            raise ProfileError(f"{path}: risk area {name!r} needs a Signals line")
+        globs = re.findall(r"`([^`]+)`", signals.group(1)) \
+            or [g.strip() for g in signals.group(1).split(",") if g.strip()]
+        if not globs:
+            raise ProfileError(f"{path}: risk area {name!r} has an empty Signals line")
+        table = AREA_TABLE.search(body)
+        if not table or not AREA_LEVEL.search(body, table.end()):
+            raise ProfileError(f"{path}: risk area {name!r} needs a level table")
+        areas.append({"area": name, "signals": globs})
+    if not areas:
+        raise ProfileError(f"{path}: no risk area (`### <name>` heading)")
+    return areas
+
+
+def added_risk_areas(layers, errors):
+    """The areas the `risk_areas` files of `layers` add, as [{area, signals, file, base}], and the
+    files read.
+
+    `layers` is [(directory of the AGENTS.md naming the files, files)], the Matomo root's first: the
+    layers add up. `base` is that directory; the `signals` globs are relative to it. A name that
+    equals, ignoring case, a core area or an area added before it is an error and is left out.
+    """
+    areas, files = [], []
+    seen = {name.lower(): RISK_FILE for name in core_risk_areas()}
+    for base, rels in layers:
+        for rel in rels:
+            path = os.path.normpath(os.path.join(base, rel))
+            if not os.path.isfile(path):
+                errors.append(f"{base}: risk area file not found: {rel}")
+                continue
+            try:
+                found = parse_risk_areas(path)
+            except ProfileError as exc:
+                errors.append(str(exc))
+                continue
+            files.append(path)
+            for area in found:
+                key = area["area"].lower()
+                if key in seen:
+                    errors.append(f"{path}: risk area {area['area']!r} already defined in "
+                                  f"{seen[key]}")
+                    continue
+                seen[key] = path
+                areas.append(dict(area, file=path, base=base))
+    return areas, files
 
 
 # ---------------------------------------------------------------------------- versions
@@ -352,6 +426,9 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
         errors.append(comp["profile_error"])
     profile = dict(root_profile[0] or {}) if root_profile else {}
     sources = [root_profile[1]] if root_profile and root_profile[1] else []
+    # Unlike the other keys, `risk_areas` adds up: each layer's files, relative to its AGENTS.md.
+    risk_layers = [(os.path.dirname(sources[0]), profile.pop("risk_areas", None) or [])] \
+        if sources else []
     if comp["kind"] != "core" and comp.get("abs_root") and os.path.isdir(comp["abs_root"]):
         try:
             own, own_path = agents_profile(comp["abs_root"])
@@ -360,6 +437,7 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
             errors.append(str(exc))
             own, own_path = None, None
         if own:
+            risk_layers.append((comp["abs_root"], own.pop("risk_areas", None) or []))
             profile.update(own)
             sources.append(own_path)
 
@@ -413,6 +491,13 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
         else:
             disabled[rule_id] = reason
 
+    risk = {}
+    if not tiers or "process" in tiers:  # the risk rules are process rules: a release run skips them
+        found = []
+        _, risk_files = added_risk_areas(risk_layers, found)
+        errors.extend(e for e in found if e not in errors)
+        risk = {"risk_area_files": risk_files}
+
     return {
         "name": comp["name"],
         "kind": comp["kind"],
@@ -427,6 +512,7 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
         "rule_files": [sets[s]["path"] for s in active_sets],
         "variant_files": variant_files,
         "local_rule_files": local_files,
+        **risk,
         "disabled": dict(sorted(disabled.items())),
     }
 

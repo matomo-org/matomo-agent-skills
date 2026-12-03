@@ -23,6 +23,8 @@ rubric cites) and `release-review.md` section 0, and:
 - the rows of the four inventories (`release-review.md` step 6), with their answer lines when they
   exist; while planning, the plan's rows and mechanisms;
 - the resolver's components and the target branch;
+- the added risk areas the resolver reports (`risk_area_files`, `references/profiles.md`), read like
+  the areas of `references/risk.md`;
 - the record, by reference, so the pass classifies before it reads it: `record: PR <n>`;
   `record: <file>`, a PR description or hand-back saved outside the checkout (or the line
   `no Risk section`); or `record: none`.

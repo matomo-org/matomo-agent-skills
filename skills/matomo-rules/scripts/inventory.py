@@ -14,7 +14,8 @@ includes or renders the template, or imports or mounts the component. A method o
 lists what calls it by its HTTP API name (`'<Plugin>.<method>'`), such as a Vue store's request.
 The same range always yields the same rows; the review answers the questions per row and may add
 rows the patterns miss, but never drops one without saying why.
-`risk_signals` lists every area of references/risk.md with whether its signal fires (`RISK_SIGNALS`).
+`risk_signals` lists every area of references/risk.md with whether its signal fires (`RISK_SIGNALS`),
+then the areas the profiles add (`risk_areas`, references/profiles.md), marked `"added": true`.
 
     python3 inventory.py --root <repo> --base <base-sha> --head <head-sha>
     python3 inventory.py --root <repo> --base <base-sha>          # working tree (matomo-develop)
@@ -31,6 +32,9 @@ import os
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import resolve_profile  # noqa: E402  (sibling script: profile parsing and added risk areas)
 
 EXCLUDE = ['*/tests/*', 'tests/*', '*/vue/dist/*', 'vue/dist/*', '*.min.js', '*.spec.ts', '*/libs/*', 'libs/*',
            'vendor/*', 'node_modules/*']
@@ -349,6 +353,7 @@ def inventory(root, base, head):
 # Only changed code lines count, so a change to comments or blank lines alone fires nothing. A file under
 # a tests directory matches only a `paths` glob starting with `tests/`. An area marked `check` is judged
 # by the agent from the hits. tests/test_risk_signals.py covers every match: extend it with any change here.
+# Areas a profile adds are not listed here: `added_areas` reads them, each with one `paths` signal.
 LOG_TABLE_QUERY = (r'\blog_(visit|link_visit_action|conversion|conversion_item|action)\b|\bLogAggregator\b|'
                    r'getLogAggregator\(|\bRawLogDao\b|\bLogQueryBuilder\b|->getSelectQuery\(')
 TRACKING_PATHS = ['**/Tracker/**', '**/Tracker.php', '**/Columns/*.php', 'core/Plugin/Dimension/**', 'piwik.php',
@@ -603,6 +608,34 @@ def api_tagged(path, lines, line):
     return False
 
 
+def added_areas(root, plugin, paths):
+    """Areas the profiles add (`risk_areas`, references/profiles.md), read through the resolver's functions, as
+    (area, file, scope, globs). The Matomo root's areas apply to every change (scope ''), a plugin's to the
+    changes in it (scope `plugins/<Name>/`); the globs are relative to the scope. Invalid files and clashing
+    names are left out: the resolver reports them."""
+    core = os.path.abspath(os.path.join(root, '..', '..')) if plugin else root
+
+    def layer(directory):
+        try:
+            profile, _ = resolve_profile.agents_profile(directory)
+        except resolve_profile.ProfileError:
+            profile = None
+        return directory, (profile or {}).get('risk_areas') or []
+
+    root_layer = [layer(core)] if not plugin or resolve_profile.is_core_checkout(core) else []
+    names = [plugin] if plugin else sorted({p.split('/')[1] for p in paths
+                                            if p.startswith('plugins/') and p.count('/') >= 2})
+    areas = []
+    for name in names or [None]:
+        own = [layer(root if plugin else os.path.join(root, 'plugins', name))] if name else []
+        for area in resolve_profile.added_risk_areas(root_layer + own, [])[0]:
+            scope = f'plugins/{name}/' if own and area['base'] == own[0][0] else ''
+            entry = (area['area'], area['file'], scope, area['signals'])
+            if entry not in areas:
+                areas.append(entry)
+    return areas
+
+
 def risk_signals(root, base, head, rows, planned=None):
     """Per risk area: whether its signal fires (true, false or "check") and what fired it.
 
@@ -652,8 +685,8 @@ def risk_signals(root, base, head, rows, planned=None):
             cache[(path, sign)] = read_at(root, head if sign == '+' else merge_base, path).splitlines()
         return cache[(path, sign)]
 
-    def path_hit(path, sig):
-        full = prefix + path
+    def path_hit(path, sig, full=None):
+        full = prefix + path if full is None else full
         if sig.get('not') and matches(full, sig['not']):
             return False
         globs = sig['paths']
@@ -720,6 +753,13 @@ def risk_signals(root, base, head, rows, planned=None):
         hit_files = sorted({re.sub(r':\d+$', '', f.replace(' (removed)', '').split(' ')[-1])
                             for h in hits for f in h.pop('all')})
         out.append({'area': area, 'fires': (mode or True) if hits else False, 'hits': hits, 'files': hit_files})
+    for area, file, scope, globs in added_areas(root, plugin, [prefix + p for p in files]):
+        found = [(p, ln) for p, ln in sorted(files.items()) if (prefix + p).startswith(scope)
+                 and path_hit(p, {'paths': globs}, (prefix + p)[len(scope):])]
+        at = [f'{p}:{ln}' if ln else p for p, ln in found]
+        hits = [{'signal': 'Signals paths', 'at': at[:HIT_LIMIT], 'count': len(at)}] if at else []
+        out.append({'area': area, 'fires': bool(hits), 'hits': hits, 'files': [p for p, _ in found],
+                    'added': True, 'defined_in': os.path.relpath(file, root)})
     return out
 
 

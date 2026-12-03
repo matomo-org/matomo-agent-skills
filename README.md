@@ -102,6 +102,8 @@ exclude:
   CSS-05: Legacy nesting kept until the UI redesign (#123)
 rules:
   - .agents/matomo-rules.md     # plugin-local rules, same format as the core ones
+risk_areas:
+  - .agents/risk-areas.md       # additional risk areas, same format as the core ones plus signals
 ```
 ````
 

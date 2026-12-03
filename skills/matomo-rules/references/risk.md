@@ -81,6 +81,12 @@ covers it, otherwise release QA.
 
 ## Areas
 
+A component's profile may add areas (`risk_areas` in `references/profiles.md`). They are classified
+like the areas below and recorded the same way. They add to these areas and never change, lower or
+replace one. An added area's signal is the `Signals:` line under its heading, a list of path globs;
+`risk_signals` lists it marked `added`. Areas a plugin adds apply to changes in that plugin; areas
+the repository root's profile adds apply to every change.
+
 ### Tracking path
 
 Code on the tracking request path: tracker, dimension hooks (`onNewVisit`, `onNewAction`, ...),

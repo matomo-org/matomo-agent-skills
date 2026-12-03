@@ -10,7 +10,7 @@ falls back to the layer before it, and ultimately to the Matomo core rules in `r
    `require.php` inherits the PHP minimum of the lowest Matomo version it supports.
 3. **`matomo-skills` blocks in `AGENTS.md`** — the Matomo root `AGENTS.md` block applies to every
    component in the checkout; a `plugins/<Plugin>/AGENTS.md` block applies to that plugin and
-   overrides the root block key by key.
+   overrides the root block key by key (`risk_areas` adds up instead).
 
 Run the resolver instead of doing this by hand:
 
@@ -22,10 +22,11 @@ python3 <skill-dir>/scripts/resolve_profile.py ... --tiers release              
 ```
 
 `<skill-dir>` is this skill's directory. The output is JSON: per component, its kind, versioning,
-whether core ships it, version envelope, the rule files to read, variant files, plugin-local rule files, and the rule IDs
-that are disabled with their reason. It exits `1` with a message when a profile is invalid (unknown
-key, unknown variant, exclusion of a `locked` rule), and `2` on usage errors. Treat exit `1` as a
-finding against the profile itself; continue with core defaults for that component.
+whether core ships it, version envelope, the rule files to read, variant files, plugin-local rule
+files, the files of added risk areas, and the rule IDs that are disabled with their reason. It
+exits `1` with a message when a profile is invalid (unknown key, unknown variant, exclusion of a
+`locked` rule), and `2` on usage errors. Treat exit `1` as a finding against the profile itself;
+continue with core defaults for that component.
 
 Exit `3` (`out_of_scope` in the output) means the root is neither a Matomo checkout nor a plugin
 repository, such as a CI-tooling repository. The Matomo skills do not apply there: say so and stop,
@@ -82,6 +83,10 @@ exclude:
 # Plugin-local rules, relative to the plugin root, in rule-format.md format
 rules:
   - .agents/matomo-rules.md
+
+# Additional risk areas, relative to this AGENTS.md
+risk_areas:
+  - .agents/risk-areas.md
 ```
 ````
 
@@ -94,8 +99,33 @@ Keys:
 | `variants` | Map of `set` → variant name. Must match a file in `variants/` with that `set` and `variant`. |
 | `exclude` | Map of rule ID → reason. Locked rules cannot be excluded. |
 | `rules` | List of plugin-local rule files. They may `replaces:` non-locked rules. |
+| `risk_areas` | List of files of additional risk areas, relative to the `AGENTS.md` naming them. Root and plugin entries add up. |
 
 Nothing else is accepted, so a typo fails loudly rather than silently doing nothing.
+
+## Added risk areas
+
+A `risk_areas` file adds areas to those of `references/risk.md`, in the same format plus a
+`Signals:` line under the heading:
+
+```markdown
+### <Area>
+
+Signals: `<glob>`, `<glob>`
+
+<What the area covers, and when it is not listed.>
+
+| Level | When | Expected tests and evidence |
+| --- | --- | --- |
+| medium | <trigger> | <tests and evidence> |
+```
+
+Every `###` heading in the file is an area; other text is ignored. The globs are relative to the
+directory of the `AGENTS.md` naming the file (`**/` spans directories) and are evaluated like the
+path signals of `RISK_SIGNALS`. An area without a `Signals:` line or a level table, and a name
+that equals a core area or an area of the other layer, ignoring case, is a profile error. The
+resolver lists the files as `risk_area_files`; with `--tiers release` it neither checks nor lists
+them.
 
 ## How the entry skills use a profile
 

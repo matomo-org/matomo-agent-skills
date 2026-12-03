@@ -29,7 +29,8 @@ skill defines *what* the rules are and *which apply where*.
 - `references/release-review.md` — the shared release review procedure (CI review, dev review pass 1).
 - `references/tooling.md` — ddev commands for checks, tests, builds, updates.
 - `references/api-doc-templates.md` — PHPDoc templates for public API parameters.
-- `scripts/resolve_profile.py` — changed paths → components → rule files, variants, exclusions.
+- `scripts/resolve_profile.py` — changed paths → components → rule files, variants, exclusions,
+  added risk areas.
 - `scripts/inventory.py` — the change's input, sink, stored-state and behaviour rows with head file lines,
   and the risk signals that fire (`references/risk.md`).
 
@@ -65,6 +66,7 @@ Variants shipped: `vue: composition-api`.
    (add `--tiers release` to list only sets with release rules).
 2. For each component, read its `rule_files`, then `variant_files`, then `local_rule_files`.
    Skip IDs in `disabled`. Keep only the rules whose tier the entry skill applies.
+   `risk_area_files` are the risk pass's (`references/risk-pass.md`).
 3. Also load a set the globs did not select when the diff content shows its signal:
    - SQL, `Db::`, `createTable`, `ALTER TABLE`, `install()`/`uninstall()` anywhere → `migrations`,
      `performance`.
