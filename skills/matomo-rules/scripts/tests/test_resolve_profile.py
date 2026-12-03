@@ -33,7 +33,7 @@ def resolve(files, paths, *args, root=''):
         for path, content in {'core/Version.php': VERSION, **files}.items():
             full = os.path.join(d, path)
             os.makedirs(os.path.dirname(full), exist_ok=True)
-            with open(full, 'w') as fh:
+            with open(full, 'wb' if isinstance(content, bytes) else 'w') as fh:
                 fh.write(content)
         for cmd in (['init', '-q'], ['add', '-A'],
                     ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'x']):
@@ -106,6 +106,9 @@ check('plugin repository inside a checkout', resolve(LAYERS, ['API.php'], root='
       files={'Foo': ['RISKS.md', 'plugins/Foo/docs/RISKS.md']})
 check('plugin file alone', resolve({**LAYERS, 'AGENTS.md': '# none\n'}, ['plugins/Foo/API.php', 'core/Piwik.php']),
       files={'Foo': ['plugins/Foo/docs/RISKS.md'], 'core': []})
+
+check('unreadable (non-UTF-8) file is a profile error', resolve({**ROOT, 'RISKS.md': b'### Foo \xff\n'}, ['core/Piwik.php']),
+      1, 'codec', files={'core': []})
 
 # a release run accepts the key but neither validates nor reports it
 check('--tiers release: not validated, not reported',
