@@ -187,9 +187,9 @@ Consent, opt-out and Do Not Track (server side and in the JS tracker), complianc
 identification (`config_id`, visitor id, user-id hashing, cookies, cookieless tracking),
 anonymisation, GDPR erasure and export, retention deletion, and data sent from an installation to
 any host other than itself. Whether new personal data is covered at all is `SEC-11`'s; the tests
-that prove it are this area's. Not listed when no personal data is added, no consent,
-identification, anonymisation, erasure, export or retention behaviour changes, and what is sent to
-third parties is unchanged or reduced.
+that prove it are this area's. Not listed when no personal data is added, no consent, identification, anonymisation, erasure,
+export or retention behaviour changes, no cookie is added, renamed or changed in lifetime, domain or
+path, and what is sent to third parties is unchanged or reduced.
 
 | Level | When | Expected tests and evidence |
 | --- | --- | --- |

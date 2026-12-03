@@ -212,6 +212,9 @@ def added_risk_areas(layers, errors):
             except ProfileError as exc:
                 errors.append(str(exc))
                 continue
+            except (OSError, ValueError) as exc:
+                errors.append(f"{path}: {exc}")
+                continue
             files.append(path)
             for area in found:
                 key = area["area"].lower()

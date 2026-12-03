@@ -122,10 +122,10 @@ Signals: `<glob>`, `<glob>`
 
 Every `###` heading in the file is an area; other text is ignored. The globs are relative to the
 directory of the `AGENTS.md` naming the file (`**/` spans directories) and are evaluated like the
-path signals of `RISK_SIGNALS`. An area without a `Signals:` line or a level table, and a name
-that equals a core area or an area of the other layer, ignoring case, is a profile error. The
-resolver lists the files as `risk_area_files`; with `--tiers release` it neither checks nor lists
-them.
+path signals of `RISK_SIGNALS`. An area without a `Signals:` line or a level table, and a name that
+equals a core area or an area of the other layer, ignoring case, is a profile error. The resolver
+lists the files as `risk_area_files`; without the `process` tier (`--tiers`) it neither checks nor
+lists them.
 
 ## How the entry skills use a profile
 

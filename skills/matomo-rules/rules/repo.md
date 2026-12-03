@@ -71,7 +71,7 @@ New or updated third-party code that ships (Composer `packages`, non-dev npm pac
 core: GPL-3.0-or-later), stated in the package metadata or, for files, in `LEGALNOTICE`. A licence
 that changes in an update counts as new.
 
-Check: `git diff <range> -- composer.lock | grep -nE -A1 '^@@|^\+ {12}"name"|^[+ ] {12}"license"'`
+Check: `git diff <range> -- composer.lock | grep -nE -A2 '^@@|^\+ {12}"name"|^[+ ] {12}"license"'`
 with `git show <head>:composer.lock | grep -n '"packages-dev"'` (hunks below that line are dev)
 Check: `git diff <range> -- ':(glob)**/package-lock.json' ':(exclude,glob)**/tests/**' | grep -nE '^\+ {4}"node_modules/|^\+ {6}"(license|dev)"'`
 Check: `git diff --name-status --diff-filter=AM <range> -- 'libs/' '*.woff' '*.woff2' '*.ttf' '*.otf' LEGALNOTICE`

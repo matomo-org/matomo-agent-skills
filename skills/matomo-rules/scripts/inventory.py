@@ -618,7 +618,7 @@ def added_areas(root, plugin, paths):
     def layer(directory):
         try:
             profile, _ = resolve_profile.agents_profile(directory)
-        except resolve_profile.ProfileError:
+        except (resolve_profile.ProfileError, OSError, ValueError):
             profile = None
         return directory, (profile or {}).get('risk_areas') or []
 
@@ -703,8 +703,10 @@ def risk_signals(root, base, head, rows, planned=None):
         if sig.get('vendor'):
             return bool(vendor_re) and path.endswith('.php') and bool(vendor_re.search(text))
         if sig.get('function'):
+            if not matches(full, sig['in']):
+                return False
             name, _, _ = enclosing_function(path, lines_of(path, sign), line)
-            return matches(full, sig['in']) and name == sig['function']
+            return name == sig['function']
         if sig.get('listener'):
             if not path.endswith('.php'):
                 return False
