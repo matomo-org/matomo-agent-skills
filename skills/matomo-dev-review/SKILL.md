@@ -30,7 +30,9 @@ Run the risk pass (`matomo-rules/references/risk-pass.md`) first, once the rows 
 an area listed `high` cites it in a trigger or has it in its `risk_signals` `files`
 (`inventory.py`), `standard` when an area listed `medium` does, and `light` otherwise, also under
 `Overall: none listed`. A file a `failed at base` trigger cites is at least `standard`. When the
-risk pass ran inline, every file is `standard`.
+risk pass ran inline, every file is `standard`. The high-risk sub-agent, like the risk pass, runs
+inline only without a delegation tool, never for budget, cost or time, even when the review then
+exceeds its budget.
 
 | Depth | Pass 1 | Pass 2 | Verified (step 8) |
 | --- | --- | --- | --- |

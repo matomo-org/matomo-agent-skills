@@ -75,10 +75,11 @@ Candidates:
 
 ## Without delegation
 
-Run the same steps inline, reading `references/risk.md`: in `matomo-dev-review` first, elsewhere
-after the other passes (while planning: after the plan's inventories). `matomo-dev-review` says so
-in its Passes line (`risk inline: <reason>`), `matomo-develop` in the hand-back's self-review
-result.
+Only when no delegation tool exists: budget, cost or time is never a reason to run the pass inline
+or to stop it, even when the review then exceeds its budget. Run the same steps inline, reading
+`references/risk.md`: in `matomo-dev-review` first, elsewhere after the other passes (while
+planning: after the plan's inventories). `matomo-dev-review` says so in its Passes line
+(`risk inline: <reason>`), `matomo-develop` in the hand-back's self-review result.
 
 ## The Risk section
 

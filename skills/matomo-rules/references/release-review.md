@@ -103,11 +103,12 @@ the report says.
 
 The verification sub-agent runs whenever step 8 has a candidate to verify, at any size: none is
 reported without it, and the context that raised a candidate never verifies it. Budget, cost or time
-is never a reason to verify inline, only a missing delegation tool is: the verifier gets every
-candidate step 8 selects once the last pass has returned, before the report is drafted. Without
-delegation, verify inline in a separate step after all candidates are collected and say so in the
-Verification line (`inline: <reason>`); a candidate is never withheld because no verifier sub-agent
-was available. The inventories are what drives recall, not where they run.
+is never a reason to verify inline, even when the review then exceeds its budget; only a missing
+delegation tool is: the verifier gets every candidate step 8 selects once the last pass has
+returned, before the report is drafted. Without delegation, verify inline in a separate step after
+all candidates are collected and say so in the Verification line (`inline: <reason>`); a candidate
+is never withheld because no verifier sub-agent was available. The inventories are what drives
+recall, not where they run.
 
 Sub-agents are only used where the agent can delegate; otherwise run the same step inline, the
 security pass first and on its own, then the stored-state and behaviour passes, still writing every
