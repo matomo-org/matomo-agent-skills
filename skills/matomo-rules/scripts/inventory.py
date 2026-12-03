@@ -341,6 +341,7 @@ def inventory(root, base, head):
 #             `removed`: only removed lines
 #   contains: a changed code file (matching `in`, not `outside`) whose content matches the pattern
 #   rows:     inventory rows of these kinds on added lines
+#   function: a changed code line inside a function of this name, in files matching `in`
 #   api:      a changed code line in a PHP function or class whose docblock carries `@api`
 #   listener: a changed code line registering a listener for an event matching the pattern, or inside a
 #             method the same file registers for one
@@ -418,6 +419,11 @@ RISK_SIGNALS = [
          'lines': r'[Cc]onsent|[Oo]pt_?[Oo]ut|DoNotTrack|\bDNT\b|[Aa]nonymi[sz]|[Cc]onfig_?[Ii]d\b|DataSubjects|'
                   r'[Rr]etention|deleteLogsOlderThan|delete_logs|LogDataPurger|userIdSalt|[Cc]ookieless|'
                   r'disableCookies'},
+    ]),
+    ('Data deletion', None, [
+        {'name': 'delete, truncate or drop statements and calls', 'in': ['**/*.php'], 'lines':
+            r'\b(DELETE\s+FROM|TRUNCATE|DROP\s+TABLE)\b|Option::delete(Like)?\(|deleteAllRows\(|Db::drop\w*\('},
+        {'name': 'plugin uninstall', 'in': ['**/*.php'], 'function': 'uninstall'},
     ]),
     ('Upgrade cost', None, [
         {'name': 'update files', 'paths': UPDATE_PATHS},
@@ -662,6 +668,9 @@ def risk_signals(root, base, head, rows, planned=None):
             return path.endswith('.php') and path in tagged_files(sign) and api_tagged(path, lines_of(path, sign), line)
         if sig.get('vendor'):
             return bool(vendor_re) and path.endswith('.php') and bool(vendor_re.search(text))
+        if sig.get('function'):
+            name, _, _ = enclosing_function(path, lines_of(path, sign), line)
+            return matches(full, sig['in']) and name == sig['function']
         if sig.get('listener'):
             if not path.endswith('.php'):
                 return False
@@ -701,7 +710,7 @@ def risk_signals(root, base, head, rows, planned=None):
                 found += [f"{r['id']} {r['path']}:{r['line']}" for table in ('inputs', 'sinks', 'stored')
                           for r in rows[table] if r['kind'] in sig['rows'] and r['via'] == 'added-line'
                           and not matches(r['path'], SIGNAL_TESTS)]
-            if planned is None and any(k in sig for k in ('lines', 'api', 'vendor', 'listener')):
+            if planned is None and any(k in sig for k in ('lines', 'function', 'api', 'vendor', 'listener')):
                 found += [f'{p}:{ln}' + (' (removed)' if s == '-' else '') for p, s, ln, t in code
                           if line_hit(sig, p, s, ln, t)]
             found = list(dict.fromkeys(found))

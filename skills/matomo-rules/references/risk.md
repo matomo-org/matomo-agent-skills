@@ -188,6 +188,22 @@ and no consent, identification, anonymisation, erasure, export or retention beha
 | medium | A new field, report or export holding personal data; a new code path that applies an existing control without changing what it decides | Tests with the relevant setting on and off (anonymisation, DNT, opt-out), asserting what is stored, and that erasure and export reach it |
 | high | Changes to what consent, opt-out or DNT decide; to visitor identification; to anonymisation; to GDPR erasure or export; to retention deletion or when it runs; to compliance policies | Tests across the combinations of relevant settings (consent required yes/no × given, not given or withdrawn; opt-out; DNT; anonymisation level; compliance policy) asserting what is stored; for deletion and erasure, only the targeted subject's data is gone and others' is intact; JS tracker changes tested in `tests/javascript` |
 
+### Data deletion
+
+Code that deletes stored rows or tables, or overwrites rows in bulk: what deleting a site, user,
+goal, segment, report or similar entity also removes; console commands, scheduled tasks and updates
+that delete or rewrite rows; plugin uninstall. A statement is bulk when it is not bound to one
+entity the caller names. Retention deletion and GDPR erasure are Privacy controls'; archive purging
+is Archiving's; the runtime of a delete or rewrite in an update is Upgrade cost's, what it removes
+is classified here. Deleting more than the operation was asked to is also a `COR-02` finding. Not
+listed when which rows are deleted is unchanged, or only rows the same operation created are deleted
+(temporary tables, its own cache entries, the rollback of its own insert).
+
+| Level | When | Expected tests and evidence |
+| --- | --- | --- |
+| medium | Changes what deleting one configuration entity removes; a new delete, or a changed condition of one, bound to one entity, on tables that scale with configuration (sites, users, goals, segments, options) | A test that deletes one entity and asserts its dependent data is gone and the same data of another entity, site and user is intact |
+| high | Deletes or bulk-overwrites rows in `log_*`, archive or other tables that grow with traffic, outside the paths Privacy controls and Archiving cover; a bulk delete or overwrite on configuration tables; dropping or truncating a table | The test above at the scale of the operation, with neighbouring sites, periods and users asserted intact; for console commands, whether the command confirms or offers a dry run, and its test; the rows a typical run removes, counted on a realistic dataset; QA: how the data is recovered from a backup |
+
 ### Upgrade cost
 
 Update files, and a log dimension's `$columnType`, which core's updater applies with `ALTER TABLE`

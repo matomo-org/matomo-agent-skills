@@ -447,6 +447,41 @@ fired = run(b, c)[0]
 check('invalidation in an update file is Upgrade cost, not Archiving', fired,
       expect=[('Upgrade cost', 'update files')], absent=[('Archiving', 'invalidation')])
 
+# Data deletion: delete statements and calls (update files too), and changed lines inside uninstall()
+for t in ['$sql = "DELETE FROM " . $table . " WHERE idsite = ?";', "Db::query('TRUNCATE TABLE ' . $table);",
+          "Db::exec('DROP TABLE IF EXISTS `' . $table . '`');", "Option::delete('Foo.setting');",
+          "Option::deleteLike('Foo.%');", '$this->dao->deleteAllRows();', "Db::dropTables(['foo']);",
+          'Db::dropAllTables();']:
+    b, c = change_line('plugins/Foo/Model.php', '$x = 1;', t)
+    check(f'data deletion {t[:40]}', run(b, c)[0], expect=[('Data deletion', 'delete, truncate or drop')])
+b, c = change_line('plugins/Foo/Model.php', '$sql = "DELETE FROM t WHERE idsite = ?";', '$sql = "DELETE FROM t";')
+check('data deletion: changed delete condition', run(b, c)[0], expect=[('Data deletion', 'delete, truncate or drop')])
+b, c = change_line('core/Updates/6.0.0.php', '$x = 1;', "Option::deleteLike('Foo.%');")
+check('delete in an update file fires Data deletion too', run(b, c)[0],
+      expect=[('Data deletion', 'delete, truncate or drop'), ('Upgrade cost', 'update files')])
+for t in ['$this->delete($idGoal);', '$model->deleteGoal($idSite, $idGoal);', '$isDeleted = true;']:
+    b, c = change_line('plugins/Foo/Model.php', '$x = 1;', t)
+    check(f'data deletion negative {t[:40]}', run(b, c)[0], absent=['Data deletion'])
+b, c = change_line('plugins/Foo/tests/Integration/ModelTest.php', '$x = 1;', "Db::query('DELETE FROM t');")
+check('delete in a test fires nothing', run(b, c)[0], absent=['Data deletion'])
+plugin_setup = ('<?php\nclass Foo extends \\Piwik\\Plugin\n{\n    public function install()\n    {\n'
+                '        %s\n    }\n\n    public function uninstall()\n    {\n        %s\n    }\n}\n')
+base = {'plugins/Foo/Foo.php': plugin_setup % ('$a = 1;', '$b = 1;')}
+check('changed line inside uninstall()',
+      run(base, {'plugins/Foo/Foo.php': plugin_setup % ('$a = 1;', '$b = 2;')})[0],
+      expect=[('Data deletion', 'plugin uninstall')])
+check('changed line inside install() does not fire',
+      run(base, {'plugins/Foo/Foo.php': plugin_setup % ('$a = 2;', '$b = 1;')})[0], absent=['Data deletion'])
+check('new uninstall() fires',
+      run({'plugins/Foo/Foo.php': '<?php\nclass Foo extends \\Piwik\\Plugin\n{\n}\n'}, base)[0],
+      expect=[('Data deletion', 'plugin uninstall')])
+check('removed uninstall() fires',
+      run(base, {'plugins/Foo/Foo.php': '<?php\nclass Foo extends \\Piwik\\Plugin\n{\n}\n'})[0],
+      expect=[('Data deletion', 'plugin uninstall')])
+check('uninstall() in a test fires nothing',
+      run({'plugins/Foo/tests/Fixtures/Foo.php': base['plugins/Foo/Foo.php']},
+          {'plugins/Foo/tests/Fixtures/Foo.php': plugin_setup % ('$a = 1;', '$b = 2;')})[0], absent=['Data deletion'])
+
 # files: every changed file of a fired area, untruncated and without line numbers
 many = {f'plugins/Foo/RecordBuilders/R{i}.php': '<?php\n$x = %d;\n' % i for i in range(inv.HIT_LIMIT + 2)}
 fired, sig = run({k: '<?php\n' for k in many}, many)
