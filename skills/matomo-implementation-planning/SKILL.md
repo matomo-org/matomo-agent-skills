@@ -190,6 +190,7 @@ Classify the intended change, then treat each matched rule set as a planning req
 1. New or changed public API method:
 - new or modified methods in `plugins/<Plugin>/API.php`
 - changed request-facing parameters or public return shapes
+- new exceptions for caller errors in `plugins/<Plugin>/API.php` methods or `plugins/<Plugin>/Controller.php` actions
 - Apply `matomo-api-development-rules` for the contract, `matomo-documentation` for how it is expressed in PHPDoc, and `matomo-security-rules` for access control.
 
 2. Request handling, permissions, SQL, or secrets:

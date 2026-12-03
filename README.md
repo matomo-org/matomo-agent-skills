@@ -26,10 +26,10 @@
 - Prefers `Request::fromRequest()`, `Request::fromGet()`, and `Request::fromPost()` for new request parsing code, and treats helper-returned values as untrusted until validated for the destination sink.
 - Use when reviewing or authoring security-sensitive changes in plugin API classes, controllers, request parsing, SQL-building code, token/auth flows, or fixes based on private vulnerability reports.
 6. `matomo-api-development-rules`
-- Applies Matomo plugin API guardrails for `API.php` method design, request-facing parameter contracts, return-value consistency, and API-layer delegation.
+- Applies Matomo plugin API guardrails for `API.php` method design, request-facing parameter contracts, return-value consistency, caller-error exceptions, and API-layer delegation.
 - Owns the API contract itself; use `matomo-documentation` for how that contract is expressed in PHPDoc.
 - Use `matomo-plugin-architecture` for broader plugin structure, event registration, and cross-plugin boundary rules.
-- Use when reviewing or authoring changes in `plugins/*/API.php` or closely related public API flows.
+- Use when reviewing or authoring changes in `plugins/*/API.php`, exceptions thrown by `plugins/*/Controller.php` actions, or closely related public API flows.
 7. `matomo-plugin-architecture`
 - Applies Matomo plugin architecture rules for layer separation, event registration, utility reuse, plugin structure, and cross-plugin boundaries.
 - Use when reviewing or authoring structural plugin changes that go beyond a single API contract or framework sink.
@@ -169,5 +169,5 @@ When a skill needs a default Matomo dev branch baseline, use the shared `tracked
 Security and framework skills intentionally split ownership:
 - `matomo-security-rules` owns cross-cutting security invariants.
 - `matomo-twig-development-rules` and `matomo-vue-development-rules` own framework-specific raw-output sink handling.
-- `matomo-api-development-rules` owns API-layer design and request-facing contracts, while deferring access control and token policy to `matomo-security-rules`.
+- `matomo-api-development-rules` owns API-layer design and request-facing contracts, including the HTTP error codes of caller-error exceptions in API methods and controller actions, while deferring access control and token policy to `matomo-security-rules`.
 - `matomo-css-development-rules` owns component CSS/Less authoring and the SFC `<style>`-block existence policy, while `matomo-vue-development-rules` owns SFC block mechanics and the Vue build.

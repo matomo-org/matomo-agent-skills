@@ -26,6 +26,7 @@ Use this skill when the task involves one or more of:
 1. API access control:
 - Every externally callable public method in `plugins/*/API.php` must enforce an appropriate `Piwik::checkUserHas*Access()` call or capability check before reading protected data or mutating state.
 - If a public API method has `@ignore`, treat it as internal for this rule.
+- When the caller must not learn whether an item exists, refuse an unknown item and a forbidden one with the same exception, code and message, as `plugins/PrivacyManager/API.php` does for visits with `Piwik\Exception\NoPrivilegesException` and code 403. `Access::checkUserHasViewAccess()` already does this for sites.
 
 2. Access level appropriateness:
 - Read-only operations should use view-level checks.
