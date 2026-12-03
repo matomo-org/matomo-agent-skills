@@ -113,11 +113,11 @@ Extract:
 
 GitHub does not run `pull_request` workflows for a commit pushed while the PR has a merge conflict. Only external app checks (for example `Aikido`) report on that commit, and the results of earlier commits stay visible, so the PR can look green while nothing ran on its head.
 
-When a pushed commit has no run, check for a conflict before re-pushing or rerunning. Compare against `HEAD`, the PR head checked out locally, as `origin/<head>` does not exist for a fork PR. This needs Git 2.38 or later:
+When a pushed commit has no run, check for a conflict before re-pushing or rerunning. Compare against `HEAD`, the PR head checked out locally, as `origin/<head>` does not exist for a fork PR. Fetch the base from the PR's repository URL, as `origin` can be a fork with an outdated base branch. This needs Git 2.38 or later:
 
 ```bash
-git fetch origin <base> --no-recurse-submodules
-git merge-tree --write-tree --name-only "origin/<base>" HEAD
+git fetch "https://github.com/<owner>/<repo>.git" <base> --no-recurse-submodules
+git merge-tree --write-tree --name-only FETCH_HEAD HEAD
 ```
 
 - Exit code 0: no conflict.
@@ -351,6 +351,7 @@ Report:
 7. Remaining ignored failures with run URLs and signatures.
 8. Uncertain or blocked failures, if any.
 9. Pending submodule follow-up PRs not yet opened.
+10. A merge conflict that stops CI, with the conflicted files.
 
 ## Review Routing
 
