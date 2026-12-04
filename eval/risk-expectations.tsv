@@ -27,10 +27,10 @@ t1	medium	Privacy controls=medium;Extension surface=medium
 t2	none listed	
 t3	high	Privacy controls=high
 c1	medium	Privacy controls=medium
-c2	none listed	
+c2	low	Authentication and sessions=low
 b1	medium	Billing=medium
 b3	high	Billing=high
-x1	high	Extension surface=high
+x1	none listed	
 x2	medium	Client contracts=medium
 x3	medium	Authentication and sessions=medium
 x4	medium	Authentication and sessions=medium;Client contracts=medium
