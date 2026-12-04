@@ -350,9 +350,14 @@ def inventory(root, base, head):
 #   listener: a changed code line registering a listener for an event matching the pattern, or inside a
 #             method the same file registers for one
 #   vendor:   a changed line using a namespace of core's composer packages, in a plugin's own repository
-# Only changed code lines count, so a change to comments or blank lines alone fires nothing. A file under
-# a tests directory matches only a `paths` glob starting with `tests/`. An area marked `check` is judged
-# by the agent from the hits. tests/test_risk_signals.py covers every match: extend it with any change here.
+#   tags:     one of these docblock tags (of `TAG`) added to or removed from a declaration's docblock, in PHP
+#             files matching `in` and not `outside`; `added` / `removed`: only that change; `existing`: only
+#             on a declaration that existed before; `was_api`: only on one that was `@api` before. A tag moved
+#             or reformatted within its docblock is no change
+# Only changed code lines and changed docblock tags count, so a change to other comments or blank lines alone
+# fires nothing. A file under a tests directory matches only a `paths` glob starting with `tests/`. An area
+# marked `check` is judged by the agent from its `rows` hits; any other hit fires it.
+# tests/test_risk_signals.py covers every match: extend it with any change here.
 # Areas a profile adds are not listed here: `added_areas` reads them, each with one `paths` signal.
 LOG_TABLE_QUERY = (r'\blog_(visit|link_visit_action|conversion|conversion_item|action)\b|\bLogAggregator\b|'
                    r'getLogAggregator\(|\bRawLogDao\b|\bLogQueryBuilder\b|->getSelectQuery\(')
@@ -411,11 +416,17 @@ RISK_SIGNALS = [
             r'doAsSuperUser|setSuperUserAccess|\btoken_auth\b|AppSpecificToken|\bSessionAuth\b|'
             r'\bPassword(Verifier|Resetter|StrengthChecker)\b|PasswordChange|confirmCurrentUserPassword|'
             r'password_(hash|verify|needs_rehash)\(|Auth\\Password\b'},
+        {'name': '@ignore removed from an API method', 'in': ['**/API.php'], 'removed': True, 'tags': ['ignore']},
+        {'name': '@hideExceptForSuperUser added to or removed from an API method', 'in': ['**/API.php'],
+         'tags': ['hideExceptForSuperUser']},
     ]),
     ('User-provided data', 'check', [
         {'name': 'input and sink rows (whether they carry free-form values is judged)',
          'rows': ['request-parameter', 'superglobal', 'third-party-response', 'endpoint', 'client-side', 'raw-html',
                   'unserialize', 'shell', 'file', 'server-side-fetch']},
+        {'name': '@unsanitized added to or removed from an API method', 'in': ['**/API.php'],
+         'tags': ['unsanitized']},
+        {'name': 'input sanitising of an API class', 'in': ['**/API.php'], 'lines': r'\bautoSanitizeInputParams\b'},
     ]),
     ('Privacy controls', None, [
         {'name': 'privacy plugin', 'paths': ['plugins/PrivacyManager/**']},
@@ -437,6 +448,9 @@ RISK_SIGNALS = [
     ]),
     ('Extension surface', None, [
         {'name': 'changed @api code', 'api': True},
+        {'name': '@api tag removed', 'outside': ['**/API.php'], 'removed': True, 'tags': ['api']},
+        {'name': '@internal or @ignore added to an @api member', 'outside': ['**/API.php'], 'added': True,
+         'was_api': True, 'tags': ['internal', 'ignore']},
         {'name': 'DI definitions, CoreHome exports, test framework', 'paths': [
             '**/config/**/*.php', 'plugins/CoreHome/vue/src/index.ts', 'tests/PHPUnit/Framework/**'],
          'not': ['**/*.ini.php']},
@@ -449,6 +463,8 @@ RISK_SIGNALS = [
             'core/DataTable/Renderer/**', 'plugins/API/Renderer/**', 'core/Tracker/Response.php']},
         {'name': 'changed API method signature', 'in': ['**/API.php'], 'removed': True,
          'lines': r'^\s*public function '},
+        {'name': '@ignore or @hideExceptForSuperUser added to an existing API method', 'in': ['**/API.php'],
+         'added': True, 'existing': True, 'tags': ['ignore', 'hideExceptForSuperUser']},
         {'name': 'changed status code in existing code', 'in': ['**/*.php'], 'existing': True, 'status': True,
          'lines': r'setHttpStatus|http_response_code|sendResponseCode|setHttpResponseCode|HttpCodeException|'
                   r'getHttpCode\('},
@@ -475,6 +491,8 @@ NON_CODE = ['**/.github/**', '**/*.md', '**/lang/**', '**/screenshots/**', '**/i
 BUILT = ['**/*.min.js', 'matomo.js', 'piwik.js', 'plugins/CoreVue/polyfills/dist/**']
 HIT_LIMIT = 10
 CLASS_DECL = re.compile(r'^\s*(?:(?:abstract|final|readonly)\s+)*(class|interface|trait|enum)\s+\w+')
+# Docblock tags that code or the plugin contract reads: adding or removing one changes behaviour.
+TAG = re.compile(r'^\s*/?\*+\s*@(api|internal|ignore|hideExceptForSuperUser|unsanitized)\b')
 
 
 @functools.lru_cache(maxsize=None)
@@ -502,10 +520,9 @@ def matches(path, globs):
     return _matches(path, tuple(globs))
 
 
-def changed_code_lines(root, base, head):
-    """Yield (path, sign, line, text): added lines (+, line at head) and removed ones (-, line at base),
-    skipping blank and comment lines and submodule pointers; a changed binary file yields one entry without
-    text."""
+def changed_lines(root, base, head):
+    """Yield (path, sign, line, text): added lines (+, line at head) and removed ones (-, line at base); a
+    changed binary file yields one entry with text None."""
     target = [f'{base}...{head}'] if head else [base]
     out = subprocess.run(['git', '-C', root, 'diff', '-U0', '--no-color', '--no-ext-diff', '--no-renames', *target],
                          capture_output=True, text=True)
@@ -518,7 +535,7 @@ def changed_code_lines(root, base, head):
         elif header and raw.startswith('Binary files '):
             m = re.match(r'Binary files (?:a/(.+?)|/dev/null) and (?:b/(.+?)|/dev/null) differ$', raw)
             if m:
-                yield m.group(2) or m.group(1), '+', 0, ''
+                yield m.group(2) or m.group(1), '+', 0, None
         elif header and raw.startswith('--- '):
             old_path = raw[6:] if raw.startswith('--- a/') else None
         elif header and raw.startswith('+++ '):
@@ -530,13 +547,46 @@ def changed_code_lines(root, base, head):
         elif header:
             continue
         elif raw.startswith('+') and new_path:
-            if raw[1:].strip() and not COMMENT.match(raw[1:]) and not raw.startswith('+Subproject commit '):
-                yield new_path, '+', new, raw[1:]
+            yield new_path, '+', new, raw[1:]
             new += 1
         elif raw.startswith('-') and old_path:
-            if raw[1:].strip() and not COMMENT.match(raw[1:]) and not raw.startswith('-Subproject commit '):
-                yield old_path, '-', old, raw[1:]
+            yield old_path, '-', old, raw[1:]
             old += 1
+
+
+def changed_code_lines(root, base, head):
+    """The changed lines without blank and comment lines and submodule pointers; a changed binary file yields
+    one entry without text."""
+    for path, sign, line, text in changed_lines(root, base, head):
+        if text is None:
+            yield path, sign, line, ''
+        elif text.strip() and not COMMENT.match(text) and not text.startswith('Subproject commit '):
+            yield path, sign, line, text
+
+
+def changed_tag_lines(root, base, head):
+    """The changed docblock lines of PHP files that carry a tag of `TAG`, as (path, sign, line, tag)."""
+    for path, sign, line, text in changed_lines(root, base, head):
+        m = path.endswith('.php') and text is not None and TAG.match(text)
+        if m:
+            yield path, sign, line, m.group(1)
+
+
+def declaration_name(path, text):
+    """The function or class a line declares, else the line itself (a property or constant)."""
+    m = CLASS_DECL.match(text)
+    return function_name(path, text)[0] or (m.group(0).split()[-1] if m else text.strip())
+
+
+def tagged_declaration(path, lines, line):
+    """The declaration below the docblock that holds line `line` (1-based; attributes in between)."""
+    n = line
+    while n <= len(lines) and '*/' not in lines[n - 1]:
+        n += 1
+    n += 1
+    while n <= len(lines) and (not lines[n - 1].strip() or lines[n - 1].strip().startswith('#[')):
+        n += 1
+    return declaration_name(path, lines[n - 1]) if n <= len(lines) else None
 
 
 def plugin_repository(root):
@@ -685,6 +735,28 @@ def risk_signals(root, base, head, rows, planned=None):
             cache[(path, sign)] = read_at(root, head if sign == '+' else merge_base, path).splitlines()
         return cache[(path, sign)]
 
+    def tag_changes():
+        """Tags added to (+) or removed from (-) a declaration, as (path, sign, line, tag, declaration): keyed
+        by file, tag and declaration, so a tag that only moved within its docblock is on both sides and drops out."""
+        keys = {'+': {}, '-': {}}
+        for path, sign, line, tag in changed_tag_lines(root, base, head):
+            if not matches(prefix + path, NON_CODE) and not matches(path, SIGNAL_TESTS):
+                decl = tagged_declaration(path, lines_of(path, sign), line)
+                keys[sign].setdefault((path, tag, decl), line)
+        return sorted((p, s, keys[s][p, t, d], t, d) for s, o in (('+', '-'), ('-', '+'))
+                      for p, t, d in keys[s] if (p, t, d) not in keys[o])
+
+    def tag_hit(sig, path, sign, tag, decl):
+        full = prefix + path
+        if tag not in sig['tags'] or (sig.get('removed') and sign != '-') or (sig.get('added') and sign != '+') \
+                or ('in' in sig and not matches(full, sig['in'])) or matches(full, sig.get('outside', [])):
+            return False
+        if sig.get('existing') or sig.get('was_api'):
+            before = lines_of(path, '-')
+            at = next((n for n, t in enumerate(before, 1) if declaration_name(path, t) == decl), None)
+            return bool(at) and (not sig.get('was_api') or api_tagged(path, before, at))
+        return True
+
     def path_hit(path, sig, full=None):
         full = prefix + path if full is None else full
         if sig.get('not') and matches(full, sig['not']):
@@ -726,9 +798,10 @@ def risk_signals(root, base, head, rows, planned=None):
             return bool(before) and (name is None or any(function_name(path, t)[0] == name for t in before))
         return True
 
+    tags = tag_changes() if planned is None else []
     out = []
     for area, mode, signals in RISK_SIGNALS:
-        hits = []
+        hits, judged = [], True
         for sig in signals:
             found = []
             if 'paths' in sig:
@@ -746,15 +819,20 @@ def risk_signals(root, base, head, rows, planned=None):
                 found += [f"{r['id']} {r['path']}:{r['line']}" for table in ('inputs', 'sinks', 'stored')
                           for r in rows[table] if r['kind'] in sig['rows'] and r['via'] == 'added-line'
                           and not matches(r['path'], SIGNAL_TESTS)]
-            if planned is None and any(k in sig for k in ('lines', 'function', 'api', 'vendor', 'listener')):
+            if 'tags' in sig:
+                found += [f'{p}:{ln}' + (' (removed)' if s == '-' else '') for p, s, ln, t, d in tags
+                          if tag_hit(sig, p, s, t, d)]
+            elif planned is None and any(k in sig for k in ('lines', 'function', 'api', 'vendor', 'listener')):
                 found += [f'{p}:{ln}' + (' (removed)' if s == '-' else '') for p, s, ln, t in code
                           if line_hit(sig, p, s, ln, t)]
             found = list(dict.fromkeys(found))
             if found:
+                judged = judged and 'rows' in sig
                 hits.append({'signal': sig['name'], 'at': found[:HIT_LIMIT], 'count': len(found), 'all': found})
         hit_files = sorted({re.sub(r':\d+$', '', f.replace(' (removed)', '').split(' ')[-1])
                             for h in hits for f in h.pop('all')})
-        out.append({'area': area, 'fires': (mode or True) if hits else False, 'hits': hits, 'files': hit_files})
+        out.append({'area': area, 'fires': (judged and mode or True) if hits else False, 'hits': hits,
+                    'files': hit_files})
     for area, file, scope, globs in added_areas(root, plugin, [prefix + p for p in files]):
         found = [(p, ln) for p, ln in sorted(files.items()) if (prefix + p).startswith(scope)
                  and path_hit(p, {'paths': globs}, (prefix + p)[len(scope):])]

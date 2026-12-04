@@ -27,7 +27,8 @@ per tracking request), `MIG-10` (a column dropped, renamed or retyped outside a 
 Triggers that describe such changes apply where the rules allow them: in a major
 release, on the deprecation path `DEP-01` allows, or for the part a rule leaves open.
 
-A change to comments, docblocks, log messages or tests only is not listed in any area.
+A change to comments, docblocks, log messages or tests only is not listed in any area, unless it
+adds or removes a docblock tag that code or the plugin contract reads (the `tags` signals).
 
 Classify against what installations on the newest release run (the release tag
 `rules/deprecation.md` selects). Work that tag does not contain is unreleased: a follow-up to it or a revert of it is
@@ -47,12 +48,13 @@ codes or responses) is listed as written.
 
 Signals are defined in `RISK_SIGNALS` in `scripts/inventory.py` and computed by it: the output's
 `risk_signals` gives each area's `fires` value and the hits (file:line, or inventory row) that fired
-it. Only changed code lines count; comments, blank lines, tests, built files, submodule pointers and
-files that are not code fire nothing, so the same range always fires the same areas.
+it. Only changed code lines and changed docblock tags count; other comments, blank lines, tests,
+built files, submodule pointers and files that are not code fire nothing, so the same range always
+fires the same areas.
 
 - `fires: true` — the area is addressed: listed or dismissed.
-- `fires: "check"` (user-provided data) — addressed when one of its rows carries a free-form value
-  (the area's definition below); otherwise nothing is written.
+- `fires: "check"` (user-provided data, row hits only) — addressed when one of its rows carries a
+  free-form value (the area's definition below); otherwise nothing is written.
 - `fires: false` — nothing is written unless the change meets one of the area's triggers.
 
 While planning, before a diff exists, run `inventory.py --root <root> --planned <paths>`: only path
@@ -177,7 +179,7 @@ is `high` whatever the input.
 | --- | --- | --- |
 | low | Free-form input from authenticated users about their own data, reaching only bound SQL and the default escaping (Twig autoescape, Vue mustache) | State it |
 | medium | Free-form input stored and later shown to other users; reaching formats with their own encoding (exports, email reports, XML or JSON renderers, tooltips, graphs); regex, pattern, segment or filter expressions | Tests that send a hostile value (markup, script, formula prefix, quotes, multibyte, very long) through to each output it reaches, asserting it is encoded or rejected |
-| high | Free-form input from anonymous or tracking requests reaching UI, exports or admin views; changes to raw-HTML sinks or the sanitising layer (`vueSanitize`, escaping helpers, renderers, `@unsanitized`); parsers for uploaded or imported files; free-form input reaching a server-side fetch, file path, shell command or `unserialize` | The same tests end to end, from the lowest-privilege origin to every view (a UI test asserting through the DOM that the payload is inert, each export or email renderer); size and complexity limits tested for parsers and regexes; state which outputs were covered |
+| high | Free-form input from anonymous or tracking requests reaching UI, exports or admin views; changes to raw-HTML sinks or the sanitising layer (`vueSanitize`, escaping helpers, renderers, `@unsanitized`, an API class's `autoSanitizeInputParams`); parsers for uploaded or imported files; free-form input reaching a server-side fetch, file path, shell command or `unserialize` | The same tests end to end, from the lowest-privilege origin to every view (a UI test asserting through the DOM that the payload is inert, each export or email renderer); size and complexity limits tested for parsers and regexes; state which outputs were covered |
 
 A fix for a private report writes its own hostile values (`SEC-12`).
 
@@ -245,7 +247,7 @@ response the generic `API.*` events carry is classified under Client contracts o
 | Level | When | Expected tests and evidence |
 | --- | --- | --- |
 | medium | Behaviour plugins observe changes while signatures stay compatible: other return values or payload contents within the documented type, a hook fired in additional situations, a new public method on an `@api` class plugins extend (name clash), a changed value or meaning of an existing template variable or CoreHome export | Why existing callers, subclasses and listeners keep working under the documented contract |
-| high | Anything that can break plugin code when it loads or is called: removed, renamed or `final` members; changed signatures or types, including new parameters or native types on `@api` methods plugins may override; methods added to `@api` interfaces; a hook no longer fired where it was, or fired at a different point or in a different order (archiving order, multi-site archives, archive-blocking hooks); a contract change in a service plugins replace through DI | What plugins must change; CI: the suites of the plugins the CI checks out; tests through the path the change opens (for example a hook altering the site set) |
+| high | Anything that can break plugin code when it loads or is called: removed, renamed or `final` members, including surface removed by a tag (`@api` removed; `@internal` or `@ignore` added); changed signatures or types, including new parameters or native types on `@api` methods plugins may override; methods added to `@api` interfaces; a hook no longer fired where it was, or fired at a different point or in a different order (archiving order, multi-site archives, archive-blocking hooks); a contract change in a service plugins replace through DI | What plugins must change; CI: the suites of the plugins the CI checks out; tests through the path the change opens (for example a hook altering the site set) |
 
 ### Client contracts
 
@@ -263,7 +265,7 @@ passes a value that is now rejected.
 
 | Level | When | Expected tests and evidence |
 | --- | --- | --- |
-| medium | Over HTTP, a method or parameter rejects a form that worked before (numeric strings, lists, `all`, legacy aliases); a direct PHP caller of an API class in the repository, outside tests, passes a value now rejected; HTTP API (`module=API`) errors change status code (for example 200 with an error body becomes 4xx; controller and widget pages are not listed); additive changes to shared output (keys or columns every report or every method returns); the format or unit of an existing value changes (dates, numbers, rounding), unless a stated bug fix with a regression test corrects it | The forms that worked before, citing how the proxy handles them; tests that the forms meant to keep working still do; each affected direct caller (path:line) with its fix (`Request::processRequest()` or a corrected argument); for status codes, which known clients judge by status; for new columns, consumers reading CSV by position (scheduled reports); for a changed format or unit, which known clients parse the value |
+| medium | Over HTTP, a method or parameter rejects a form that worked before (numeric strings, lists, `all`, legacy aliases); an HTTP API method no longer callable for some or all users (`@ignore`, `@hideExceptForSuperUser`); a direct PHP caller of an API class in the repository, outside tests, passes a value now rejected; HTTP API (`module=API`) errors change status code (for example 200 with an error body becomes 4xx; controller and widget pages are not listed); additive changes to shared output (keys or columns every report or every method returns); the format or unit of an existing value changes (dates, numbers, rounding), unless a stated bug fix with a regression test corrects it | The forms that worked before, citing how the proxy handles them; tests that the forms meant to keep working still do; each affected direct caller (path:line) with its fix (`Request::processRequest()` or a corrected argument); for status codes, which known clients judge by status; for new columns, consumers reading CSV by position (scheduled reports); for a changed format or unit, which known clients parse the value |
 | high | Tracker status codes or responses; authentication sources (`token_auth` via GET or POST, session, `force_api_session`); trusted host or proxy handling; rejecting a previously working form across all methods or all tracking requests; removing, renaming or re-typing keys in an existing response format | QA: for tracker responses, what the log importer, the PHP and JS trackers' retries and tracker-proxy now do with each status, and what clients receive when QueuedTracking answers before processing; system tests across output formats and a bulk request; for host or proxy handling, an upgrade note and a test of the config that could lock admins out |
 
 ### Direct core dependency use

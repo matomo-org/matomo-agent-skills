@@ -501,6 +501,84 @@ check('uninstall() in a test fires nothing',
       run({'plugins/Foo/tests/Fixtures/Foo.php': base['plugins/Foo/Foo.php']},
           {'plugins/Foo/tests/Fixtures/Foo.php': plugin_setup % ('$a = 1;', '$b = 2;')})[0], absent=['Data deletion'])
 
+# Docblock tags: added or removed tags fire, per area; moved tags, code comments and tests do not
+def tagged(tags, name='a', body='return 1;', class_tags=''):
+    doc = ''.join(f'     * {t}\n' for t in tags)
+    return (f'<?php\n/**\n * Foo.\n{class_tags} */\nclass C\n{{\n    /**\n     * Does it.\n{doc}     */\n'
+            f'    public function {name}()\n    {{\n        {body}\n    }}\n}}\n')
+
+
+def tags(path, before, after):
+    return run({path: before}, {path: after})
+
+
+API, CORE = 'plugins/Foo/API.php', 'core/C.php'
+TAG_AREAS = ['Extension surface', 'Client contracts', 'Authentication and sessions', 'User-provided data']
+check('@api removed from a method', tags(CORE, tagged(['@api']), tagged([]))[0],
+      expect=[('Extension surface', '@api tag removed')])
+check('@api removed from a class', tags(CORE, tagged([], class_tags=' * @api\n'), tagged([]))[0],
+      expect=[('Extension surface', '@api tag removed')])
+check('@api removed in API.php is not extension surface', tags(API, tagged(['@api']), tagged([]))[0],
+      absent=[('Extension surface', '@api tag removed')])
+for tag in ['@internal', '@ignore']:
+    check(f'{tag} added to an @api method', tags(CORE, tagged(['@api']), tagged(['@api', tag]))[0],
+          expect=[('Extension surface', '@internal or @ignore added')])
+    check(f'{tag} added to a method of an @api class',
+          tags(CORE, tagged([], class_tags=' * @api\n'), tagged([tag], class_tags=' * @api\n'))[0],
+          expect=[('Extension surface', '@internal or @ignore added')])
+    check(f'{tag} added to an untagged method', tags(CORE, tagged([]), tagged([tag]))[0], absent=TAG_AREAS)
+check('@internal on a new method', tags(CORE, '<?php\nclass C\n{\n}\n', tagged(['@api', '@internal']))[0],
+      absent=[('Extension surface', '@internal or @ignore added')])
+for tag in ['@ignore', '@hideExceptForSuperUser']:
+    check(f'{tag} added to an existing API method', tags(API, tagged([]), tagged([tag]))[0],
+          expect=[('Client contracts', 'added to an existing API method')])
+    check(f'{tag} on a new API method', tags(API, tagged([]), tagged([tag], name='b'))[0],
+          absent=[('Client contracts', 'added to an existing API method')])
+    check(f'{tag} removed is no client contract', tags(API, tagged([tag]), tagged([]))[0],
+          absent=[('Client contracts', 'added to an existing API method')])
+check('@ignore removed from an API method', tags(API, tagged(['@ignore']), tagged([]))[0],
+      expect=[('Authentication and sessions', '@ignore removed')])
+check('@ignore added is no authentication change', tags(API, tagged([]), tagged(['@ignore']))[0],
+      absent=['Authentication and sessions'])
+check('@hideExceptForSuperUser added', tags(API, tagged([]), tagged(['@hideExceptForSuperUser']))[0],
+      expect=[('Authentication and sessions', '@hideExceptForSuperUser')])
+check('@hideExceptForSuperUser removed', tags(API, tagged(['@hideExceptForSuperUser']), tagged([]))[0],
+      expect=[('Authentication and sessions', '@hideExceptForSuperUser')])
+check('@ignore removed outside API.php', tags(CORE, tagged(['@ignore']), tagged([]))[0], absent=TAG_AREAS)
+for before, after, what in [([], ['@unsanitized'], 'added'), (['@unsanitized'], [], 'removed')]:
+    fired, sig = tags(API, tagged(before), tagged(after))
+    check(f'@unsanitized {what}', fired, expect=[('User-provided data', '@unsanitized')])
+    results.append((next(a['fires'] for a in sig if a['area'] == 'User-provided data') is True,
+                    f'@unsanitized {what} fires without a row to judge', ['fires != True'], fired))
+check('@unsanitized outside API.php', tags(CORE, tagged([]), tagged(['@unsanitized']))[0], absent=TAG_AREAS)
+api_class = '<?php\nclass API extends \\Piwik\\Plugin\\API\n{\n    %s\n}\n'
+fired, sig = tags(API, api_class % '', api_class % 'protected $autoSanitizeInputParams = false;')
+check('autoSanitizeInputParams turned off', fired, expect=[('User-provided data', 'input sanitising')])
+results.append((next(a['fires'] for a in sig if a['area'] == 'User-provided data') is True,
+                'autoSanitizeInputParams fires without a row to judge', ['fires != True'], fired))
+check('autoSanitizeInputParams outside API.php',
+      tags(CORE, api_class % '', api_class % 'protected $autoSanitizeInputParams = false;')[0],
+      absent=['User-provided data'])
+for tag in ['@api', '@internal', '@ignore', '@hideExceptForSuperUser', '@unsanitized']:
+    for p in [API, CORE]:
+        check(f'{tag} moved within its docblock ({p})',
+              tags(p, tagged([tag, '@return int']), tagged(['@return int', '', tag + ' since 5.0']))[0],
+              absent=TAG_AREAS)
+check('// @api comment is no tag', tags(CORE, tagged([], body='// @api\n        return 1;'), tagged([]))[0],
+      absent=TAG_AREAS)
+check('tags mentioned in docblock text are no tags',
+      tags(API, tagged(['Not @ignore, not @unsanitized.']), tagged([]))[0], absent=TAG_AREAS)
+check('@hide and @deprecated are not read', tags(API, tagged([]), tagged(['@hide', '@deprecated']))[0],
+      absent=TAG_AREAS)
+for p in ['plugins/Foo/tests/Fixtures/API.php', 'tests/PHPUnit/Framework/Mock/API.php']:
+    for before, after in [(['@api', '@ignore'], []), ([], ['@ignore', '@hideExceptForSuperUser', '@unsanitized'])]:
+        check(f'tags changed in a test file {p}', tags(p, tagged(before), tagged(after))[0], absent=TAG_AREAS)
+fired, sig = tags(API, tagged(['@ignore']), tagged([]))
+auth = next(a for a in sig if a['area'] == 'Authentication and sessions')
+results.append((auth['hits'][0]['at'] == [f'{API}:9 (removed)'] and auth['files'] == [API],
+                'tag hit names the tag line and its file', [str(auth)], fired))
+results.append(('Authentication and sessions' not in planned([API]), 'tags are not evaluated while planning', [], {}))
+
 # Areas a profile adds (`risk_areas`): the root's apply to every change, a plugin's to changes in that plugin
 def added(sig):
     return {a['area']: a['fires'] for a in sig if a.get('added')}
