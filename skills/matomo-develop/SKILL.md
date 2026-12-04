@@ -40,9 +40,9 @@ Write a short plan before the first edit: files to touch and why, per file. Chec
   PHP and core API availability for the component (`PHP-01`, `PHP-02`).
 
 A change is trivial when it touches only comments or docblocks, or applies a review comment as
-worded, and changes no behaviour, signature or stored data. Adding, removing or moving `@hide`,
-`@ignore` or `@unsanitized` in an API docblock changes behaviour (`core/API/Proxy.php` reads them)
-and is never trivial. Its plan is one line naming the change and its source (`Apply review comment <link>: fix @return of Foo::bar`), plus the risk lines below, and step 1 reduces to
+worded, and changes no behaviour, signature or stored data. Adding or removing a docblock tag that code or the plugin contract reads (`@api`, `@internal`,
+`@ignore`, `@hideExceptForSuperUser`, `@unsanitized`) changes behaviour and is never trivial; moving
+one within its docblock changes nothing. Its plan is one line naming the change and its source (`Apply review comment <link>: fix @return of Foo::bar`), plus the risk lines below, and step 1 reduces to
 reading the rule set for the lines touched (`docs.md` for a docblock). For a change that adds public surface, inputs, sinks or
 stored state, the plan also carries the inventories of `matomo-rules/references/release-review.md`
 step 6: list each row the change will create or touch — including every existing function, template
@@ -52,8 +52,8 @@ you will use ("`Piwik::checkUserHasWriteAccess($idSite)`", "rejected with an exc
 parameter", "reached by `PrivacyManager.deleteDataSubjects`"). A question you cannot answer from
 precedent is an ambiguity under `DEV-04`: settle it before the first edit.
 
-Every plan also classifies the change's risk (`RISK-01`), a trivial one too unless it touches only
-comments, docblocks, log messages or tests: run the risk pass
+Every plan also classifies the change's risk (`RISK-01`), a trivial one too unless it touches only comments, docblocks, log messages or tests (and adds or
+removes no tag that code or the plugin contract reads): run the risk pass
 (`matomo-rules/references/risk-pass.md`) with the planned paths, the plan and `record: none`, and take
 its area lines into the plan, each expected item marked "now" or "postpone: <reason>". When any area
 is `high`, show the user the areas, the planned tests and evidence, and what you propose to postpone,

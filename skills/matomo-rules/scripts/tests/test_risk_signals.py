@@ -536,6 +536,12 @@ for tag in ['@ignore', '@hideExceptForSuperUser']:
           absent=[('Client contracts', 'added to an existing API method')])
     check(f'{tag} removed is no client contract', tags(API, tagged([tag]), tagged([]))[0],
           absent=[('Client contracts', 'added to an existing API method')])
+EMPTY = '<?php\n/**\n * Foo.\n */\nclass C\n{\n}\n'
+for tag, area in [('@ignore', 'Authentication and sessions'), ('@hideExceptForSuperUser', 'Authentication and sessions'),
+                  ('@unsanitized', 'User-provided data')]:
+    check(f'API method deleted with its {tag}', tags(API, tagged([tag]), EMPTY)[0], absent=[(area, tag)])
+check('@api method deleted is no removed tag', tags(CORE, tagged(['@api']), EMPTY)[0],
+      absent=[('Extension surface', '@api tag removed')])
 check('@ignore removed from an API method', tags(API, tagged(['@ignore']), tagged([]))[0],
       expect=[('Authentication and sessions', '@ignore removed')])
 check('@ignore added is no authentication change', tags(API, tagged([]), tagged(['@ignore']))[0],

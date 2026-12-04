@@ -416,8 +416,8 @@ RISK_SIGNALS = [
             r'doAsSuperUser|setSuperUserAccess|\btoken_auth\b|AppSpecificToken|\bSessionAuth\b|'
             r'\bPassword(Verifier|Resetter|StrengthChecker)\b|PasswordChange|confirmCurrentUserPassword|'
             r'password_(hash|verify|needs_rehash)\(|Auth\\Password\b'},
-        {'name': '@ignore removed from an API method', 'in': ['**/API.php'], 'removed': True, 'tags': ['ignore']},
-        {'name': '@hideExceptForSuperUser added to or removed from an API method', 'in': ['**/API.php'],
+        {'name': '@ignore removed from an API method or class', 'in': ['**/API.php'], 'removed': True, 'tags': ['ignore']},
+        {'name': '@hideExceptForSuperUser added to or removed from an API method or class', 'in': ['**/API.php'],
          'tags': ['hideExceptForSuperUser']},
     ]),
     ('User-provided data', 'check', [
@@ -426,7 +426,7 @@ RISK_SIGNALS = [
                   'unserialize', 'shell', 'file', 'server-side-fetch']},
         {'name': '@unsanitized added to or removed from an API method', 'in': ['**/API.php'],
          'tags': ['unsanitized']},
-        {'name': 'input sanitising of an API class', 'in': ['**/API.php'], 'lines': r'\bautoSanitizeInputParams\b'},
+        {'name': 'input sanitising of an API class', 'in': ['**/API.php'], 'lines': r'\$autoSanitizeInputParams\b'},
     ]),
     ('Privacy controls', None, [
         {'name': 'privacy plugin', 'paths': ['plugins/PrivacyManager/**']},
@@ -463,7 +463,7 @@ RISK_SIGNALS = [
             'core/DataTable/Renderer/**', 'plugins/API/Renderer/**', 'core/Tracker/Response.php']},
         {'name': 'changed API method signature', 'in': ['**/API.php'], 'removed': True,
          'lines': r'^\s*public function '},
-        {'name': '@ignore or @hideExceptForSuperUser added to an existing API method', 'in': ['**/API.php'],
+        {'name': '@ignore or @hideExceptForSuperUser added to an existing API method or class', 'in': ['**/API.php'],
          'added': True, 'existing': True, 'tags': ['ignore', 'hideExceptForSuperUser']},
         {'name': 'changed status code in existing code', 'in': ['**/*.php'], 'existing': True, 'status': True,
          'lines': r'setHttpStatus|http_response_code|sendResponseCode|setHttpResponseCode|HttpCodeException|'
@@ -750,6 +750,9 @@ def risk_signals(root, base, head, rows, planned=None):
         full = prefix + path
         if tag not in sig['tags'] or (sig.get('removed') and sign != '-') or (sig.get('added') and sign != '+') \
                 or ('in' in sig and not matches(full, sig['in'])) or matches(full, sig.get('outside', [])):
+            return False
+        # a tag deleted together with its declaration is the declaration's removal, not a tag change
+        if sign == '-' and not any(declaration_name(path, t) == decl for t in lines_of(path, '+')):
             return False
         if sig.get('existing') or sig.get('was_api'):
             before = lines_of(path, '-')

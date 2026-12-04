@@ -6,8 +6,8 @@ delegate, so the rubric is read by a context that sees only what the classificat
 to set each file's review depth. The main context reads this file, not `references/risk.md`, and
 acts on the pass's output.
 
-A change to comments, docblocks, log messages or tests only needs no pass, unless `risk_signals`
-fires on a docblock tag: its result is `Overall: none listed`.
+A change to comments, docblocks, log messages or tests only needs no pass (its result is
+`Overall: none listed`), unless `risk_signals` fires on a docblock tag.
 
 ## Input
 

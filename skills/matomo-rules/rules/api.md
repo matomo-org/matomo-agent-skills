@@ -54,7 +54,7 @@ Check: `rg -n 'Db::|->query\(|->exec\(|new View' plugins/<Plugin>/API.php`
 `quality` `minor`
 
 `@ignore` removes a public `API.php` method from the HTTP API and its metadata
-(`Proxy::checkIfMethodIsAvailable()`); `@hide` and `@hideForAll` hide nothing in core. PHP code can
+(`Proxy::checkIfMethodIsAvailable()`); `@hide` and `@hideForAll` block no call in core. PHP code can
 still call an `@ignore` method, so it keeps its access checks. Using it is exceptional: a helper that
 is not part of the HTTP API belongs in a model, service or plugin class unless an established pattern
 in the same plugin keeps it in `API.php`.
