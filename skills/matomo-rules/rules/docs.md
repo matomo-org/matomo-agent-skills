@@ -34,7 +34,8 @@ Every public, non-`@ignore` method in `API.php` has a docblock that matches the 
 `void`). Types are request-facing and derived from code, never copied from the old docblock: a
 parameter forwarded unchanged (to `Archive::build()`, `Site::getIdSitesFromIdSitesString()`)
 documents that helper's accepted contract, and parser-only forms such as `["all"]` are not
-advertised. Preserve `@deprecated`, `@internal`, `@unsanitized`, `@ignore` and `@hide`.
+advertised. A docblock rewrite keeps `@deprecated`, `@internal`, `@unsanitized`, `@ignore` and
+`@hide*`; a deliberate tag change is judged by `DEP-01`, `SEC-01` or `SEC-06`.
 
 Check: `git diff <range> -- '*.php' | grep -nE '^-.*@(internal|unsanitized|ignore|hide|deprecated)'`
 

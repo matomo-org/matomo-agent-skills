@@ -53,10 +53,11 @@ Check: `rg -n 'Db::|->query\(|->exec\(|new View' plugins/<Plugin>/API.php`
 ### API-06 · Non-API helpers live elsewhere
 `quality` `minor`
 
-`@ignore` (and `@hide`) removes a public `API.php` method from the HTTP API and its metadata
-(`Proxy::checkIfMethodIsAvailable()`), but PHP code can still call it, so it keeps its access
-checks. Using it is exceptional: a helper that is not part of the HTTP API belongs in a model,
-service or plugin class unless an established pattern in the same plugin keeps it in `API.php`.
+`@ignore` removes a public `API.php` method from the HTTP API and its metadata
+(`Proxy::checkIfMethodIsAvailable()`); `@hide` and `@hideForAll` hide nothing in core. PHP code can
+still call an `@ignore` method, so it keeps its access checks. Using it is exceptional: a helper that
+is not part of the HTTP API belongs in a model, service or plugin class unless an established pattern
+in the same plugin keeps it in `API.php`.
 
 ### API-07 · Parameters express the public contract
 `quality` `minor`

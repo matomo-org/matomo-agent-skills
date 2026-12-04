@@ -14,9 +14,13 @@ Cross-cutting invariants. Framework sinks have their concrete rule in their own 
 
 Every externally callable public method in `API.php` (no `@ignore`) calls an appropriate
 `Piwik::checkUserHas*Access()` / `Piwik::checkUserHasCapability()` before reading protected data or
-mutating state. When a method accepts several sites, the check covers every site it touches.
+mutating state. When a method accepts several sites, the check covers every site it touches. No
+docblock tag is an access check: a method keeps its own check under `@hideExceptForSuperUser`, and
+removing `@ignore` makes it externally callable.
 
 Check: `rg 'public function |checkUserHas' plugins/<Plugin>/API.php`
+
+Check: `git diff <range> -- '*API.php' | grep -nE '^-\s*/?\*+\s*@(ignore|hideExceptForSuperUser)\b'`
 
 ### SEC-02 · Access level matches the operation
 `release` `blocking` `locked`
@@ -61,11 +65,14 @@ Check: `git diff <range> -- '*.php' ':!**/tests/**' | grep -nE '^\+.*\$_(GET|POS
 
 A typed getter does not make a value safe for HTML, SQL fragments, redirects, file paths, shell
 arguments, URLs fetched server-side, or `unserialize`. Validate and encode for the destination sink.
-Treat input with extra care when `autoSanitizeInputParams` is off or a method is `@unsanitized`.
+Turning off `autoSanitizeInputParams` for an API class or adding `@unsanitized` to a method makes
+every affected parameter raw: each one is validated or encoded at its sink in the same change.
 Values outside the accepted set are rejected with an error, never silently folded into a default; any
 error that stops the value from being used (an exception, an error response) counts as rejection (its
 class is `PHP-09`). This applies to request, tracking, API and console input; config and option values
 are `PHP-08`'s and may fall back to their documented default.
+
+Check: `git diff <range> -- '*API.php' | grep -nE '^\+.*autoSanitizeInputParams\s*=\s*false|^\+\s*/?\*+\s*@unsanitized\b'`
 
 ### SEC-07 · Untrusted content never reaches a raw HTML sink
 `release` `blocking` `locked`

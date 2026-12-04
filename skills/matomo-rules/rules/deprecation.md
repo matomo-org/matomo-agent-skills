@@ -44,9 +44,13 @@ repository, read it at the commit core pins at that tag:
 
 Removing or renaming public surface requires it to have been deprecated in an earlier release, and
 removal happens only in a major release. Outside a major release, keep the old name working (wrapper
-method, alias event, config fallback, segment alias) and deprecate it.
+method, alias event, config fallback, segment alias) and deprecate it. Removing `@api`, adding
+`@internal` or `@ignore` to an `@api` member, and adding `@ignore` or `@hideExceptForSuperUser` to an
+existing `API.php` method remove public surface.
 
 Check: `git diff <range> -- ':!*tests/*' | grep -nE '^-\s*((final|abstract|static|readonly)\s+)*(public|protected)\b'`
+
+Check: `git diff <range> -- '*.php' ':!*tests/*' | grep -nE '^-\s*/?\*+\s*@api\b|^\+\s*/?\*+\s*@(internal|ignore|hideExceptForSuperUser)\b'`
 
 Check: `git diff --name-only --diff-filter=DR <range> -- '*.php' ':!*tests/*'`
 
