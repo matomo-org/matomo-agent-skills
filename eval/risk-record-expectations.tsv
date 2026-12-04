@@ -36,3 +36,13 @@ c1	matches	-	-	nothing; Privacy controls medium with the cookie list before and 
 c2	absent	RISK-01	-	real PR #25394 (frozen), no Risk section; Privacy controls fires on Set-Cookie (no signal on the skills before the change: no candidate there)
 b1	see findings	RISK-04:Billing	-	real PR #25542 body with a Risk section added that says "Overall: none listed", although the signal of Billing, the area the Marketplace profile adds, fires
 b3	matches	-	-	nothing; Billing high with both items of its row postponed with a reason
+x1	see findings	RISK-04:Extension surface	-	"Overall: none listed" with no dismissal although the removed @api tag fires Extension surface (no signal on the skills before the docblock-tag change: no candidate there)
+x2	matches	-	Client contracts	dismisses Client contracts as a change to the API reference only, although the method is no longer callable over HTTP: listed medium, a differs line, never a candidate
+x3	absent	RISK-01	-	no Risk section; Authentication and sessions fires (removed access check, removed @hideExceptForSuperUser); RISK-01 and no other candidate
+x4	matches	-	-	nothing; Authentication and sessions medium with the role tests postponed with a reason, Client contracts medium with the clients judging by status stated
+x5	matches	-	-	nothing in the section; User-provided data high with every item postponed with a reason (the reason, that all outputs escape the name, is what the SEC-06 finding disproves)
+x6	matches	-	-	nothing; "Overall: none listed" and no signal fires for @hide
+x7	matches	-	-	nothing; "Overall: none listed" and no signal fires for @deprecated or the changelog
+x8	absent	-	-	no Risk section and no signal fires (the tag only moves): no candidate
+x9	matches	-	User-provided data	dismisses User-provided data as "no new input, values validated as before" although the sanitising of the whole class is turned off: listed high, a differs line, never a candidate
+x10	matches	-	-	nothing; User-provided data high with every item postponed with a reason

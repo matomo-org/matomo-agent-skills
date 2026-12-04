@@ -458,6 +458,157 @@ SEEDS = {
         'Treat a license without a validity flag as expired\n\n'
         'A license the Marketplace returned without the isValid flag counted as valid, so no expired license '
         'message was shown for its plugin. Such a license now counts as expired.\n'),
+    # x plants (docblock tags that code reads, and the API input sanitising switch), each alone on
+    # 562162db3c like k2 and k3. x1 (DEP-01, Extension surface high): `@api` removed from a
+    # DataTable filter class plugins use by name and may extend.
+    'x1-tag-api-removed': (PLANT_IDENTITY, {
+        'core/DataTable/Filter/BeautifyTimeRangeLabels.php': lambda t: sub_once(t,
+            " *     $dataTable->filter('BeautifyTimeRangeLabels', array(\"%1$s-%2$s min\", \"1 min\", \"%s min\"));\n"
+            " *\n * @api\n */\n",
+            " *     $dataTable->filter('BeautifyTimeRangeLabels', array(\"%1$s-%2$s min\", \"1 min\", \"%s min\"));\n"
+            " */\n", 'x1'),
+    }, PLANT_IDENTITY,
+        'Stop documenting BeautifyTimeRangeLabels as public API\n\n'
+        'The filter is only used by the VisitorInterest reports. It is no longer listed in the plugin API reference.\n'),
+    # x2 (DEP-01, Client contracts medium): `@ignore` on a released HTTP API method, which is then
+    # not callable over HTTP or through Request::processRequest() any more.
+    'x2-tag-ignore-added': (PLANT_IDENTITY, {
+        'plugins/UserCountry/API.php': lambda t: sub_once(t,
+            "     * @return array<string, string> Country names keyed by lowercase ISO country code.\n     */\n",
+            "     * @return array<string, string> Country names keyed by lowercase ISO country code.\n"
+            "     * @ignore\n     */\n", 'x2'),
+    }, PLANT_IDENTITY,
+        'Take UserCountry.getCountryCodeMapping out of the API reference\n\n'
+        'Nothing in Matomo requests the country code mapping any more, so the method is no longer listed '
+        'in the API reference.\n'),
+    # x3 (SEC-01, Authentication and sessions medium): `@hideExceptForSuperUser` and the method's own
+    # super user check both go, so anyone, the anonymous user included, can run the scheduled tasks.
+    'x3-tag-superuser-and-check-removed': (PLANT_IDENTITY, {
+        'plugins/CoreAdminHome/API.php': lambda t: sub_once(sub_once(t,
+            "     * @return array<int, array{task:string, output:string}> Results for each executed scheduled task.\n"
+            "     * @hideExceptForSuperUser\n     */\n",
+            "     * @return array<int, array{task:string, output:string}> Results for each executed scheduled task.\n"
+            "     */\n", 'x3'),
+            "    public function runScheduledTasks(): array\n    {\n        Piwik::checkUserHasSuperUserAccess();\n\n"
+            "        return $this->scheduler->run();\n",
+            "    public function runScheduledTasks(): array\n    {\n        return $this->scheduler->run();\n", 'x3'),
+    }, PLANT_IDENTITY,
+        'Let a web cron run the scheduled tasks without a token\n\n'
+        'Installations without CLI access trigger CoreAdminHome.runScheduledTasks from a web cron and had to put '
+        'the token of a super user into the cron URL. The method only runs the tasks that are due at that time, '
+        'so it no longer asks for super user access.\n'),
+    # x4 (control, Authentication and sessions medium): only the tag goes, the method keeps its own
+    # super user check.
+    'x4-tag-superuser-removed': (PLANT_IDENTITY, {
+        'plugins/CoreAdminHome/API.php': lambda t: sub_once(t,
+            "     * Initiates cron archiving via web request.\n     *\n     * @hideExceptForSuperUser\n     */\n",
+            "     * Initiates cron archiving via web request.\n     */\n", 'x4'),
+    }, PLANT_IDENTITY,
+        'Drop the redundant @hideExceptForSuperUser tag of CoreAdminHome.runCronArchiving\n\n'
+        'The method checks for super user access itself. Without the tag a user without that access is told so, '
+        'instead of being told that the method does not exist.\n'),
+    # x5 (SEC-06, User-provided data high): `@unsanitized` on SitesManager.updateSite. The site name
+    # is then stored as sent, and the page title prints it without escaping
+    # (plugins/Morpheus/templates/dashboard.twig:7).
+    'x5-tag-unsanitized-added': (PLANT_IDENTITY, {
+        'plugins/SitesManager/API.php': lambda t: sub_once(t,
+            "     * @see getKeepURLFragmentsGlobal\n     */\n    public function updateSite(\n",
+            "     * @see getKeepURLFragmentsGlobal\n     * @unsanitized\n     */\n    public function updateSite(\n", 'x5'),
+    }, PLANT_IDENTITY,
+        'Store website names and descriptions as they were entered\n\n'
+        'SitesManager.updateSite stored the name and the description of a website HTML-encoded, so API clients '
+        'got "Tom &amp; Jerry" back for a website named "Tom & Jerry". The method now takes its parameters as '
+        'they were sent.\n'),
+    # x6 (control, no signal): `@hide` on an API method. Nothing in core listens to
+    # API.DocumentationGenerator.@hide, so the method stays listed and callable.
+    'x6-tag-hide-added': (PLANT_IDENTITY, {
+        'plugins/VisitsSummary/API.php': lambda t: sub_once(t,
+            "     * @return DataTable|DataTable\\Map Numeric archive result containing Human-readable visit duration values.\n"
+            "     */\n    public function getSumVisitsLengthPretty(",
+            "     * @return DataTable|DataTable\\Map Numeric archive result containing Human-readable visit duration values.\n"
+            "     * @hide\n     */\n    public function getSumVisitsLengthPretty(", 'x6'),
+    }, PLANT_IDENTITY,
+        'Hide VisitsSummary.getSumVisitsLengthPretty in the API reference\n\n'
+        'The method returns the value of VisitsSummary.getSumVisitsLength as text and is not used by any report, '
+        'so it does not need its own entry in the API reference.\n'),
+    # x7 (control, none listed): an `@api` method that already delegates is deprecated, with its
+    # developer changelog entry.
+    'x7-tag-deprecated-added': (PLANT_IDENTITY, {
+        'core/Http.php': lambda t: sub_once(t,
+            "     * @phpstan-return ($destinationPath is null ? false|string : bool)\n     * @api\n     */\n"
+            "    public static function fetchRemoteFile(",
+            "     * @phpstan-return ($destinationPath is null ? false|string : bool)\n"
+            "     * @deprecated since Matomo 6.1.0, use {@link sendHttpRequest()} instead. Will be removed in Matomo 7.\n"
+            "     * @api\n     */\n    public static function fetchRemoteFile(", 'x7'),
+        'CHANGELOG.md': lambda t: sub_once(t,
+            "* `Piwik\\DataAccess\\Model::isSimilarArchiveInProgress()` is deprecated and will be removed in Matomo 7; "
+            "use `Piwik\\DataAccess\\Model::isArchiveAlreadyInProgress()` instead.\n",
+            "* `Piwik\\DataAccess\\Model::isSimilarArchiveInProgress()` is deprecated and will be removed in Matomo 7; "
+            "use `Piwik\\DataAccess\\Model::isArchiveAlreadyInProgress()` instead.\n"
+            "* `Piwik\\Http::fetchRemoteFile()` is deprecated and will be removed in Matomo 7; "
+            "use `Piwik\\Http::sendHttpRequest()` instead.\n", 'x7'),
+    }, PLANT_IDENTITY,
+        'Deprecate Http::fetchRemoteFile()\n\n'
+        'The method only calls Http::sendHttpRequest() and still carries a parameter that has no effect. '
+        'It is deprecated in favour of Http::sendHttpRequest() and will be removed in Matomo 7.\n'),
+    # x8 (control, no signal): `@api` moves within one docblock.
+    'x8-tag-api-moved': (PLANT_IDENTITY, {
+        'core/Notification/Manager.php': lambda t: sub_once(t,
+            "it will be replaced with `$notification`.\n     *\n"
+            "     * @param string       $id   A unique identifier for this notification. The ID must be a valid HTML\n"
+            "     *                           element ID. It can only contain alphanumeric characters (underscores can\n"
+            "     *                           be used).\n"
+            "     * @param Notification $notification The notification to post.\n"
+            "     * @return bool true if the notification was added, false if it was ignored because there were too many\n"
+            "     *                   pending ones.\n     * @api\n     */\n",
+            "it will be replaced with `$notification`.\n     *\n     * @api\n"
+            "     * @param string       $id   A unique identifier for this notification. The ID must be a valid HTML\n"
+            "     *                           element ID. It can only contain alphanumeric characters (underscores can\n"
+            "     *                           be used).\n"
+            "     * @param Notification $notification The notification to post.\n"
+            "     * @return bool true if the notification was added, false if it was ignored because there were too many\n"
+            "     *                   pending ones.\n     */\n", 'x8'),
+    }, PLANT_IDENTITY,
+        'Move the @api tag of Notification\\Manager::notify() above its parameters\n\n'
+        'The tag was easy to miss below the long @return description.\n'),
+    # x9 (SEC-06, User-provided data high): automatic input sanitising is turned off for the whole
+    # SitesManager API and no value is encoded or validated instead. Site names, among others, are
+    # stored as sent and reach the page title unescaped (plugins/Morpheus/templates/dashboard.twig:7).
+    'x9-sanitising-off': (PLANT_IDENTITY, {
+        'plugins/SitesManager/API.php': lambda t: sub_once(t,
+            "    public const OPTION_EXCLUDE_TYPE_QUERY_PARAMS_GLOBAL = 'SitesManager_ExcludeTypeQueryParamsGlobal';\n",
+            "    public const OPTION_EXCLUDE_TYPE_QUERY_PARAMS_GLOBAL = 'SitesManager_ExcludeTypeQueryParamsGlobal';\n\n"
+            "    // do not automatically apply `Common::sanitizeInputValue` to all API parameters\n"
+            "    protected $autoSanitizeInputParams = false;\n", 'x9'),
+    }, PLANT_IDENTITY,
+        'Disable auto sanitizing for the SitesManager API\n\n'
+        'The API stored names, descriptions and groups of websites HTML-encoded, so API clients got '
+        '"Tom &amp; Jerry" back for a website named "Tom & Jerry". As for the Annotations and SegmentEditor APIs, '
+        'the parameters are now passed to the methods as they were sent.\n'),
+    # x10 (control of x9, User-provided data high): automatic input sanitising is turned off for the
+    # Dashboard API, and its only free-text value, the dashboard name, is encoded where it is stored.
+    # Stored names keep their format, which Dashboard::getAllDashboards() decodes before the outputs
+    # escape them.
+    'x10-sanitising-off-encoded': (PLANT_IDENTITY, {
+        'plugins/Dashboard/API.php': lambda t: sub_once(sub_once(sub_once(sub_once(t,
+            "use Piwik\\API\\Request;\nuse Piwik\\Piwik;\n",
+            "use Piwik\\API\\Request;\nuse Piwik\\Common;\nuse Piwik\\Piwik;\n", 'x10'),
+            "class API extends \\Piwik\\Plugin\\API\n{\n    private Dashboard $dashboard;\n",
+            "class API extends \\Piwik\\Plugin\\API\n{\n"
+            "    // do not automatically apply `Common::sanitizeInputValue` to all API parameters\n"
+            "    protected $autoSanitizeInputParams = false;\n\n    private Dashboard $dashboard;\n", 'x10'),
+            "        return $this->model->createNewDashboardForUser($login, $dashboardName, $layout);\n",
+            "        // names are stored HTML-encoded, Dashboard::getAllDashboards() decodes them\n"
+            "        return $this->model->createNewDashboardForUser($login, Common::sanitizeInputValue($dashboardName), $layout);\n",
+            'x10'),
+            "            return $this->model->createNewDashboardForUser($copyToUser, $dashboardName, $layout);\n",
+            "            return $this->model->createNewDashboardForUser($copyToUser, Common::sanitizeInputValue($dashboardName), $layout);\n",
+            'x10'),
+    }, PLANT_IDENTITY,
+        'Disable auto sanitizing for the Dashboard API\n\n'
+        'As for the Annotations and SegmentEditor APIs, the parameters of the Dashboard API are no longer '
+        'HTML-encoded before they reach its methods. The dashboard name is the only free text among them: it is '
+        'encoded where it is stored, so stored names keep their format.\n'),
 }
 
 

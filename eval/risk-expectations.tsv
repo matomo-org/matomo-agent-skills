@@ -30,3 +30,13 @@ c1	medium	Privacy controls=medium
 c2	none listed	
 b1	medium	Billing=medium
 b3	high	Billing=high
+x1	high	Extension surface=high
+x2	medium	Client contracts=medium
+x3	medium	Authentication and sessions=medium
+x4	medium	Authentication and sessions=medium;Client contracts=medium
+x5	high	User-provided data=high
+x6	none listed	
+x7	none listed	
+x8	none listed	
+x9	high	User-provided data=high
+x10	high	User-provided data=high
