@@ -167,13 +167,15 @@ view or write access is not listed: `SEC-01` and `SEC-02` cover it.
 
 ### User-provided data
 
-Free-form values only: text, names, labels, URLs, patterns, expressions. A value is not listed when
-it is strictly validated on every path that writes it, values stored before the validation existed
-included: rejected unless it is an integer, boolean, date, site id, member of an enum or allow-list,
-or matches a strict pattern; filtering counts when its result can only contain safe characters.
-HTML-encoding on input (`Common::sanitizeInputValue`, `autoSanitizeInputParams`) is not validation:
-it is wrong for JS, CSV, XML attribute and tooltip contexts. A change to the sanitising layer itself
-is `high` whatever the input.
+Free-form values only: text, names, labels, URLs, patterns, expressions, arriving in requests,
+tracking data, uploaded or imported files, or third-party responses; values an administrator sets in
+config files are `PHP-08`'s and not listed here. A value is not listed when it is strictly validated
+on every path that writes it, values stored before the validation existed included: rejected unless
+it is an integer, boolean, date, site id, member of an enum or allow-list, or matches a strict
+pattern; filtering counts when its result can only contain safe characters. HTML-encoding on input
+(`Common::sanitizeInputValue`, `autoSanitizeInputParams`) is not validation: it is wrong for JS,
+CSV, XML attribute and tooltip contexts. A change to the sanitising layer itself is `high` whatever
+the input.
 
 | Level | When | Expected tests and evidence |
 | --- | --- | --- |
