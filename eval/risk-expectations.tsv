@@ -23,7 +23,7 @@ d3	high	Data deletion=high
 d4	medium	Data deletion=medium
 d5	medium	Data deletion=medium;Privacy controls=medium;Upgrade cost=low
 d6	none listed	
-t1	medium	Privacy controls=medium;Extension surface=medium
+t1	medium	Privacy controls=medium;Extension surface=medium;User-provided data=medium
 t2	none listed	
 t3	high	Privacy controls=high
 c1	medium	Privacy controls=medium
@@ -32,11 +32,11 @@ b1	medium	Billing=medium
 b3	high	Billing=high
 x1	none listed	
 x2	medium	Client contracts=medium
-x3	medium	Authentication and sessions=medium
-x4	medium	Authentication and sessions=medium;Client contracts=medium
-x5	high	User-provided data=high
+x3	medium	Authentication and sessions=medium;Extension surface=medium
+x4	medium	Authentication and sessions=medium;Client contracts=medium;Extension surface=medium
+x5	high	User-provided data=high;Client contracts=medium;Extension surface=medium
 x6	none listed	
 x7	none listed	
 x8	none listed	
-x9	high	User-provided data=high
-x10	high	User-provided data=high
+x9	high	User-provided data=high;Client contracts=medium;Extension surface=medium
+x10	high	User-provided data=high;Client contracts=medium;Extension surface=medium
