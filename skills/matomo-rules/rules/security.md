@@ -120,7 +120,7 @@ GDPR erasure and export, by log-data retention (raw data deletion) and by delete
 each row it deletes belongs to one subject. Nothing re-identifies visitors unexpectedly.
 
 ### SEC-12 · Private vulnerability reports stay private
-`release` `blocking` `locked`
+`process` `blocking` `locked`
 
 A fix for a privately reported vulnerability keeps reporter names, report IDs, private links, the
 report's exact payload and any description of the attack out of every committed file (snapshots and
@@ -131,4 +131,6 @@ crafted parameter runs as script when an admin opens the report"). Naming the ki
 enforced behaviour ("rejects `javascript:` URLs", "escapes the label in the tooltip") is not one, nor
 is test code. A review without the report does not guess where a value came from: in any change it
 reports only a description of the attack, and a name, ID, link or value that the change's own text
-ties to a vulnerability report. A test value by itself is never a finding.
+ties to a vulnerability report. A test value by itself is never a finding. Checked while developing and in the developer review,
+before anything is pushed: once a pull request exists, its text and commits are public, so the CI
+review does not check it.

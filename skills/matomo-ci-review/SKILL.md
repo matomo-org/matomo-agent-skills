@@ -38,7 +38,7 @@ is expected to have run before; do not compensate for it here.
    - every `blocking` finding — one that meets a floor (security or privacy, data loss, directly
      broken UI/UX/API, broken installation or upgrade, severely degraded performance);
    - every finding under a `locked` rule (every security and privacy rule, and the raw-output sink
-     rules), at whatever severity it scores. Security is never skipped or filtered.
+     rules), at whatever severity it scores; `SEC-12` is a `process` rule, checked before the push. Security is never skipped or filtered.
 
    Do not report anything else: no `major` or `minor` findings under other rules, no quality
    observations, no documentation gaps. A quality issue appears only when it meets a floor, as a
