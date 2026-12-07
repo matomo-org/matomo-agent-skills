@@ -83,7 +83,8 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 - `DEV-04` — is the intent stated and testable? Unresolved user-visible ambiguity is a finding; how a
   security fix is described is guidance for writing it (`matomo-develop` step 6), not a finding,
   except what `SEC-12` forbids.
-- `TEST-02` — a fix or behaviour change adds its test.
+- `TEST-02` — a bug fix adds its regression test, or the PR says why it can't (behaviour changes
+  are `TEST-03`'s, pass 2).
 - `DEV-05`/`DEV-06` — with a PR (`gh pr view [<n>] --json number,headRefOid,mergeable`) whose
   `headRefOid` is the reviewed head and that does not conflict, its required checks are the evidence
   (`gh pr checks <n> --required`): a failing check that runs tests is a `DEV-06` finding, one that
