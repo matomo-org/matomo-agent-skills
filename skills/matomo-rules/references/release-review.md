@@ -150,8 +150,8 @@ patterns to the added lines and returns every row with its kind, path and **line
 head** — cite those lines. It also lists stored state the change touches without re-declaring it:
 definitions in every changed file, and every `LogTable` class of a touched plugin. The same range
 always yields the same rows, which is what makes the tables comparable between runs. If Python is
-unavailable, apply the `PATTERNS` in `scripts/inventory.py` to the diff by hand and say so under
-"Not reviewed". The output's `risk_signals` belong to `references/risk.md`; this procedure does not use
+unavailable, apply the `PATTERNS` in `scripts/inventory.py` to the diff by hand and say so under "Not reviewed"
+(`matomo-dev-review`: "Not verified"). The output's `risk_signals` belong to `references/risk.md`; this procedure does not use
 them.
 
 - An **input row** is one value from outside the code: a request or tracking parameter, a public API
@@ -332,7 +332,7 @@ Every `unmet` becomes a candidate for step 8.
 The security pass sub-agent gets the input and sink rows, and also step 7 question 1 with the text of
 every loaded `locked` rule; it returns the row answers and its question-1 candidates. The stored-state
 pass sub-agent gets the stored-state rows, the six common questions, each row kind's own questions,
-and the text of the rules they name (`SEC-02`, `SEC-06`, `SEC-08`..`SEC-11`, `COR-01`, `COR-02`, `MIG-*`, `PERF-*`). The behaviour
+and the text of the rules they name (`SEC-02`, `SEC-06`, `SEC-08`..`SEC-11`, `COR-01`, `COR-02`, `DEP-02`, `MIG-*`, `PERF-*`). The behaviour
 pass sub-agent gets the behaviour rows with their callers and the behaviour questions (2a–2f answered separately) with `COR-01..04`,
 `TEST-01`, `DOC-01`, `PERF-07`, `DEP-02` and `DEP-03`. For all of them, give the sub-agent: the repository root, the pinned `<range>`, the rows, the hunks that contain
 them, the question list above with the text of the rules it names, the answer format with its
@@ -432,7 +432,7 @@ Severity per `severity.md`, applying the floors, the reach rule and the input ru
 consequence chain by its end state: a mismatched hash, key or identifier is scored by what it finally
 does — data deleted, merged or shown to the wrong subject — not by the mismatch. Test every
 finding against all five floors, whatever rule it is filed under: a `SEC-06` finding whose effect is
-an overwritten stored value is data loss (floor 2) and `blocking`, not `SEC-06`'s default `major`. A finding keeps
+an overwritten stored value is data loss (floor 2) and `blocking`, not the `major` the out-of-set table gives it (`severity.md`). A finding keeps
 its rule's default severity unless `severity.md` names the reason to change it. One finding per defect, under the rule that
 describes its mechanism: if a Twig `|raw` violates `TWIG-01` and `SEC-07`, report it once under
 `TWIG-01`; a config value compared without conversion that disables a security setting is `PHP-08`,

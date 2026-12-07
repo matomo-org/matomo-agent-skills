@@ -37,7 +37,7 @@ Usage:
     scripts/check-skill-alignment.py <skill-name>   # one skill by directory name
 
 `<skill-name>` is a placeholder; replace it with a real skill directory name such as
-matomo-review. Passed literally it exits 2 reporting an unknown skill.
+matomo-dev-review. Passed literally it exits 2 reporting an unknown skill.
 
 Exits 0 when clean, 1 when findings, 2 on a usage or environment error.
 """

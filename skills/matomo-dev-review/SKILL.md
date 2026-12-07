@@ -30,9 +30,8 @@ Run the risk pass (`matomo-rules/references/risk-pass.md`) first, once the rows 
 an area listed `high` cites it in a trigger or has it in its `risk_signals` `files`
 (`inventory.py`), `standard` when an area listed `medium` does, and `light` otherwise, also under
 `Overall: none listed`. A file a `failed at base` trigger cites is at least `standard`. When the
-risk pass ran inline, every file is `standard`. The high-risk sub-agent, like the risk pass, runs
-inline only without a delegation tool, never for budget, cost or time, even when the review then
-exceeds its budget.
+risk pass ran inline, every file is `standard`. Like the risk pass, the high-risk sub-agent never
+runs inline for budget, cost or time, even when the review then exceeds its budget.
 
 | Depth | Pass 1 | Pass 2 | Verified (step 8) |
 | --- | --- | --- | --- |
@@ -93,7 +92,7 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
   finding and name the reason, and any pending checks, under "Not verified". Without a PR, or when
   the checks decide nothing, the `matomo-develop` hand-back's list of what ran is the evidence. If the user wants direct
   verification and a DDEV environment is available, offer to run the static checks and tests from
-  `references/tooling.md` on the changed paths — ask first.
+  `matomo-rules/references/tooling.md` on the changed paths — ask first.
 - `DEV-07` — gaps and skipped checks are stated in the PR description or hand-back. Commit messages
   are not that record: with no PR and no hand-back, report no finding under `DEV-05`..`DEV-07` and
   say once under "Not verified" that neither was available. Evidence in the code still counts: a
@@ -136,9 +135,9 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
 ### Checked
 - Rule sets: <list> · disabled by profile: <IDs with reason, or none>
 - Inventories: <n> inputs (<m> unmet) · <n> sinks (<m> unmet) · <n> stored-state rows (<m> unmet) · <n> behaviour rows (<m> unmet) · <reviewable size> lines
-- Passes: security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows> · risk <sub-agent | inline: reason> · high-risk <sub-agent | inline: reason | none>
+- Passes: security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows> · risk <sub-agent | inline: reason> · high-risk <sub-agent | none>
 - Depth: deep <paths, or none> · standard <n> files · light <n> files
-- Verification: <n> candidates, <k> dropped, <u> unverified (light)[: `<RULE-ID>` `<path>:<line>` — dropped by `<path>:<line>`; ...]
+- Verification: <n> candidates, <k> dropped, <u> unverified (light)[: `<RULE-ID>` `<path>:<line>` — dropped by `<path>:<line>`; ...][ · inline: reason]
 - Rows: <n> unmet answers, all in findings above[, dropped: <row IDs>]
 - Open: <every `open` answer line to a floor-carrying question, and the `Unconfirmed:` fact of each finding capped at major, or none>
 - Not verified: <what could not be assessed and why, or none>

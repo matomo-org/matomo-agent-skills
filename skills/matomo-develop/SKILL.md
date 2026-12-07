@@ -108,7 +108,7 @@ lighter one.
    (no `--head`: it reads the working tree; `git add -N` new files first so the diff shows them).
 4. Then the `matomo-dev-review` pass 2 (engineering quality) and pass 3 (guardrails) questions on
    the same diff, except the rules that judge the record of what was done (`DEV-05`..`DEV-08`,
-   `RISK-03`, `RISK-04`); step 6 checks those. When steps 3 and 4 otherwise find nothing, run the risk
+   `RISK-03`, `RISK-04`); section 6 checks those. When steps 3 and 4 otherwise find nothing, run the risk
    pass on the diff with the step 3 inventory and `record: none`, unless only test files changed since
    the last one. An area that is new or higher than in the plan or the previous pass is a finding of
    this pass: its expected tests and evidence are added, its "now" tests written and reviewed in a
@@ -122,7 +122,7 @@ lighter one.
 
 ## 5. Verify
 
-Run from the Matomo checkout root, one command at a time (`references/tooling.md`):
+Run from the Matomo checkout root, one command at a time (`matomo-rules/references/tooling.md`):
 
 1. PHP touched → `phpcbf`, `phpcs`, PHPStan on the touched paths, using the plugin's `phpcs.xml` /
    `phpstan.neon` when present. Fix findings in touched code; no new baseline entries (`PHP-04`).

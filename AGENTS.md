@@ -38,7 +38,7 @@ These rules apply to any task that adds, removes, or updates skills under `skill
 
 ## Validation Scripts
 
-Run all of them from the repository root. The two validators exit `0` when clean, `1` on findings, and `2` on a usage or environment error; the test script exits `0` or `1`.
+Run all of them from the repository root. The two validators exit `0` when clean, `1` on findings, and `2` on a usage or environment error; the test scripts exit `0` or `1`.
 
 1. `scripts/check-list-numbering.py` checks that ordered-list numbering in `AGENTS.md` and skill markdown is sequential. Run it after editing any numbered rule list: inserting an item mid-list leaves a duplicate or skipped number that reads as a missing rule. Requires only Python 3.
 

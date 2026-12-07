@@ -77,7 +77,7 @@ variants:
 
 # Switch off individual non-locked rules; a reason is mandatory
 exclude:
-  CSS-05: Plugin keeps kebab-case class names until the UI rewrite (#123)
+  CSS-03: Plugin keeps kebab-case class names until the UI rewrite (#123)
   UI-02: Plugin wraps a jQuery library by design
 
 # Plugin-local rules, relative to the plugin root, in rule-format.md format

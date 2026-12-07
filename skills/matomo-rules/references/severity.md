@@ -4,12 +4,12 @@ Every finding carries one severity. Start from the rule's default, then apply th
 
 | Severity | Meaning | Ships? |
 | --- | --- | --- |
-| `blocking` | Released, it breaks customers: one of the floors below. `matomo-ci-review` fails on these and on every finding under a `locked` rule. | No. |
+| `blocking` | Released, it breaks customers: one of the floors below. `matomo-ci-review` fails on these and on every finding under a `locked` rule (`SEC-12` excepted: a `process` rule CI does not load). | No. |
 | `major` | A real defect or risk with a contained impact, or a guardrail that was clearly skipped. | Not after `matomo-dev-review`: fixed, or accepted there by an explicit, stated decision. |
 | `minor` | Convention, polish, small inconsistency. | Yes; fix when convenient. |
 
 `matomo-ci-review` reports `blocking` findings and every finding under a `locked` rule (security,
-privacy, raw-output sinks) at its own severity. Everything else is for `matomo-dev-review`.
+privacy, raw-output sinks, `TWIG-04`) at its own severity. Everything else is for `matomo-dev-review`.
 
 ## Floors
 
@@ -18,7 +18,8 @@ has a rule to cite when no more specific rule fits.
 
 1. **Security or privacy defect** (`SEC-*`, `TWIG-01`, `TWIG-02`, `VUE-01`) that exposes data, grants access or
    executes attacker-controlled input — including an access-control or trust-boundary gap and a
-   client-controlled value treated as trusted or as scope-limited (`SEC-02`, `SEC-06`).
+   client-controlled value treated as trusted or as scope-limited (`SEC-02`, `SEC-06`), or that
+   publishes a private report's details (`SEC-12`).
    Hardening against code that already runs in-process with the same or greater access (another
    plugin, an event observer or filter callback, a script of the tracked site that can already read
    the value itself) does not meet this floor and is `minor` at most.
@@ -110,8 +111,7 @@ severity, and stating them in advance does not lower it.
 - Raise a `quality` finding to `release` when it demonstrably affects performance, stability or
   correctness; report it under the release rule it then violates.
 - Lower a finding only with evidence (the path is unreachable, the input is controlled, the
-  behaviour is pre-existing and unchanged). "Probably fine" is not evidence, and neither is reach
-  (see below).
+  behaviour is pre-existing and unchanged). "Probably fine" is not evidence, and neither is reach (see above).
 - In `matomo-dev-review` only, a finding whose defect exists only if its `Unconfirmed:` fact holds
   is capped at `major`; `matomo-ci-review` keeps it `blocking`.
 - Pre-existing problems the change does not touch are not findings. A change that *extends* a

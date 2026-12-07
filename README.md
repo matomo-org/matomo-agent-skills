@@ -46,7 +46,8 @@ plugins at Matomo's quality bar.
   and the change's risk classified with the tests and evidence it calls for
   (`skills/matomo-rules/references/risk.md`; informal, never gates a release).
 
-So the dev review is a strict superset of the CI review, and develop applies all of it while
+So the dev review is a superset of the CI review (it only caps findings resting on an unconfirmed
+fact at `major`), and develop applies all of it while
 writing code.
 
 ## Plugin profiles
@@ -125,4 +126,6 @@ skills/
     references/          profiles, severity, change risk, review target, release review procedure, tooling
     scripts/             resolve_profile.py, inventory.py
 hooks/hooks.json         Claude Code plugin hook registration
+scripts/                 repository validators (see AGENTS.md)
+AGENTS.md                how to change the skills in this repository
 ```

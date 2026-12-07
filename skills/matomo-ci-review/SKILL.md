@@ -37,8 +37,9 @@ is expected to have run before; do not compensate for it here.
 3. Report exactly two kinds of finding, with severity per `matomo-rules/references/severity.md`:
    - every `blocking` finding — one that meets a floor (security or privacy, data loss, directly
      broken UI/UX/API, broken installation or upgrade, severely degraded performance);
-   - every finding under a `locked` rule (every security and privacy rule, and the raw-output sink
-     rules), at whatever severity it scores; `SEC-12` is a `process` rule, checked before the push. Security is never skipped or filtered.
+   - every finding under a `locked` rule (every security and privacy rule, the raw-output sink
+     rules and `TWIG-04`), at whatever severity it scores; `SEC-12` is a `process` rule, checked
+     before the push. Security is never skipped or filtered.
 
    Do not report anything else: no `major` or `minor` findings under other rules, no quality
    observations, no documentation gaps. A quality issue appears only when it meets a floor, as a
@@ -70,7 +71,7 @@ headings and line labels literally, without added markup.
 **Scope:** `<sha7>...<sha7>` · <name> (<kind>, php ≥<php_min>, matomo ≥<matomo_min>[, <set>: <variant>]), ... · rule sets: <resolver rule_sets, union>
 **Inventories:** <n> inputs (<m> unmet) · <n> sinks (<m> unmet) · <n> stored-state rows (<m> unmet) · <n> behaviour rows (<m> unmet) · <reviewable size> lines
 **Passes:** security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows>
-**Verification:** <n> gating candidates, <k> dropped[: `<RULE-ID>` `<path>:<line>` — dropped by `<path>:<line>`; ...]
+**Verification:** <n> gating candidates, <k> dropped[: `<RULE-ID>` `<path>:<line>` — dropped by `<path>:<line>`; ...][ · inline: reason]
 **Rows:** <n> unmet answers · <a> in findings · below the gate: <row IDs, e.g. I02 Q3, T05 Q10, or none> · dropped: <row IDs or none>
 
 ### Blocking

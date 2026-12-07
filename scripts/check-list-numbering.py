@@ -10,7 +10,7 @@ A list item is accepted when its number continues the previous one, or when it i
 heading line; blank, indented, and bullet lines continue the current list, so a
 duplicate `1.` inside one is reported rather than read as a new list. Numbering
 that continues across headings is intentional in some skills
-(matomo-css-development-rules numbers its rules globally across its lettered
+(a rule file that numbers its rules globally across its lettered
 sections), so a heading is a boundary for restarting at `1.` but never forces
 a reset.
 

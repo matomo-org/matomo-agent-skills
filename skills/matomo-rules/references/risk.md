@@ -45,6 +45,7 @@ failing input and a test that input which completed at base runs unchanged throu
 A trigger about error handling itself (catching errors or exceptions, retrying failed work, status
 codes or responses) is listed as written.
 
+## Signals
 
 Signals are defined in `RISK_SIGNALS` in `scripts/inventory.py` and computed by it: the output's
 `risk_signals` gives each area's `fires` value and the hits (file:line, or inventory row) that fired

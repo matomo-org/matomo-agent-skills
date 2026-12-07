@@ -17,7 +17,7 @@ applies: ["vue/src/**", "**/*.vue"]
 - `title` — human name.
 - `applies` — globs matched against paths **relative to the owning component root** (the Matomo
   checkout root for core, `plugins/<Plugin>/` for a plugin). `**` spans directories, `*` does not.
-  An empty list means the set is loaded by content signal only (see `SKILL.md` routing).
+  An empty list means the set is loaded by content signal only (see `SKILL.md`, "Resolving what applies", step 3).
 
 Variant files add `variant: <name>` and `replaces: ["VUE-05", ...]`.
 Plugin-local rule files use `set: local` and may add `replaces: [...]`.
