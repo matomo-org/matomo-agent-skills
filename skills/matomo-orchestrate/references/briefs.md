@@ -58,6 +58,9 @@ Output: `<feature-dir>/risk/<id>.md`, exactly the lines of the "Output" section 
 Intent: <the observable statement of the requirement, one line>
 <while planning:>
 Planned paths: <the paths the grounding's Code path and Surface name, and those the spec adds>
+<when the change adds or removes a docblock tag that code or the plugin contract reads:>
+Tag changes: <tag, added or removed, declaration with `path:line`> — `inventory.py --planned`
+does not evaluate tag signals; classify these from this line
 Plan: `<feature-dir>/grounding.md` — Code path, Surface, Consumers, States, Readers<, and
 `<feature-dir>/spec.md` — Decided by the user, Packages, once written>
 Record: none

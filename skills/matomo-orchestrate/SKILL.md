@@ -95,16 +95,20 @@ be stated yet, ask the user what is missing before grounding.
 Dispatch one grounding agent with the requirement. It writes `grounding.md`. For a requirement
 that spans unrelated areas, dispatch one per area in parallel, each with its own output file.
 
-Skip grounding only for a change that is trivial on its face (a string, a comment, a test): then
-one implement package follows, whose agent reviews inline as `matomo-develop` section 4 allows
-and runs that skill's risk steps itself, inline (`matomo-rules/references/risk-pass.md`, "Without
-delegation"); its brief says so in place of the template's lines on risk and section 4. A `high`
-area makes it hand back `needs decision`, and the user confirms it as section 3 step 2 describes.
+Skip grounding only for a change that is trivial on its face (a string, a comment, a test). A
+change that adds or removes a docblock tag that code or the plugin contract reads (`@api`,
+`@internal`, `@ignore`, `@hideExceptForSuperUser`, `@unsanitized`) is not: it changes behaviour,
+and is grounded. After the skip, classify the risk as section 3 step 1 says, with the paths the
+requirement names as the planned paths and the requirement as the plan; a `high` area goes to the
+user as section 3 step 2 describes before any code is written. Then one implement package
+follows: its brief keeps the template's risk lines, with the areas in `## Risk` of `spec.md`, and
+its agent reviews inline as `matomo-develop` section 4 allows; the brief says so in place of the
+template's line on section 4.
 
 ## 3. Spec
 
 1. **Classify the risk**, unless the change touches only comments, docblocks, log messages or
-   tests. Write `briefs/R<n>.md` from the risk template and dispatch; the agent writes
+   tests and adds or removes no docblock tag that code or the plugin contract reads. Write `briefs/R<n>.md` from the risk template and dispatch; the agent writes
    `risk/R<n>.md`, the area lines of `matomo-rules/references/risk-pass.md` "Output". A trigger
    that cites code the grounding has no row for (an archiving or tracking path, a consumer, a
    stored value) is a gap in the grounding: dispatch a follow-up grounding on it before the
