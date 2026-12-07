@@ -35,37 +35,98 @@ So the dev review is a superset of the CI review (it only caps findings resting 
 fact at `major`), and develop applies all of it while
 writing code.
 
-## Plugin profiles
+## Repository-specific rules and risk areas
 
-Rules default to Matomo core and can be adjusted per plugin, never below the `locked` security
-rules. Each changed path is mapped to its component (core or a plugin), and its profile is built
-from:
+The rules default to Matomo core. A plugin, or the Matomo checkout itself, can adjust them and add
+its own rules and risk areas, never below the `locked` security rules. Each changed path is mapped
+to its component (core or a plugin), and that component's profile is built from:
 
 1. **Matomo core rules** (`skills/matomo-rules/rules/`).
 2. **`plugin.json`** — `require.php` and `require.matomo` set the PHP and Matomo version envelope
    (a plugin supporting Matomo 5 is held to PHP 7.2.5 syntax and Matomo 5 APIs).
-3. **A `matomo-skills` block in `AGENTS.md`** — Matomo root first, then the plugin's own:
+3. **A `matomo-skills` block in the repository's `AGENTS.md`** — the Matomo root's first, then the
+   plugin's own, which overrides it key by key (`risk_areas` entries add up instead).
+
+### Declaring a profile
+
+Add a fenced block with the info string `matomo-skills` anywhere in the `AGENTS.md` at the
+repository root (core: the Matomo checkout; a plugin: the plugin root). Every key is optional:
 
 ````markdown
 ```matomo-skills
 variants:
   vue: composition-api          # use <script setup> instead of core's Options API
 exclude:
-  CSS-05: Legacy nesting kept until the UI redesign (#123)
+  CSS-05: Legacy nesting kept until the UI redesign (#123)   # a reason is mandatory
 rules:
-  - .agents/matomo-rules.md     # plugin-local rules, same format as the core ones
+  - .agents/matomo-rules.md     # the repository's own rules
 risk_areas:
-  - .agents/risk-areas.md       # additional risk areas, same format as the core ones plus signals
+  - .agents/risk-areas.md       # the repository's own risk areas
 ```
 ````
 
-Unknown keys, unknown variants and attempts to exclude locked rules fail loudly. Details:
-[`skills/matomo-rules/references/profiles.md`](skills/matomo-rules/references/profiles.md).
-Resolve a profile by hand:
+Paths are relative to the `AGENTS.md` that names them. Unknown keys, unknown variants, missing
+files and attempts to exclude or replace a `locked` rule fail loudly.
+
+### Adding rules
+
+A rules file uses the same format as the core rule files
+([`references/rule-format.md`](skills/matomo-rules/references/rule-format.md)), with `set: local`
+and IDs `LOCAL-<NN>`:
+
+```markdown
+---
+set: local
+title: Foo plugin
+applies: ["Api/**", "*.php"]      # globs relative to the plugin root
+---
+
+### LOCAL-01 · Remote calls to the Foo service go through FooClient
+`release` `major`
+
+Body: one to four sentences stating the rule and, where it is not obvious, why.
+
+Check: `git diff <range> -- '*.php' | grep -n '^+.*Http::sendHttpRequest'`
+```
+
+The tier (`release`, `quality`, `process`) decides which skill applies it: the CI review applies
+only `release` rules. A local file may add `replaces: [<ID>, ...]` to its frontmatter to replace
+non-locked core rules.
+
+### Adding risk areas
+
+A risk-areas file adds areas to the core change-risk rubric
+([`references/risk.md`](skills/matomo-rules/references/risk.md)), in the same format plus a
+`Signals:` line of path globs that decides when the area is considered:
+
+```markdown
+### Billing
+
+Signals: `Billing/**`, `Licensing/**`
+
+Usage counted for charging and licence checks. Not listed when none of it changes.
+
+| Level | When | Expected tests and evidence |
+| --- | --- | --- |
+| medium | Changes how a usage figure is shown without changing what counts | Tests of the figure on a fixture with known counts |
+| high | Changes what counts as usage, or a licence check | Before/after usage figures on the same dataset; tests for every licence state |
+```
+
+Every `###` heading is an area and needs a `Signals:` line and a level table. Added areas only add:
+an area named like a core area (or like one the other `AGENTS.md` adds) is an error, and they never
+change or lower a core area. A plugin's areas apply to changes in that plugin, the Matomo root's to
+every change. They appear in planning, the Risk section and the developer review like core areas;
+the CI review ignores risk.
+
+### Checking a profile
 
 ```sh
-python3 skills/matomo-rules/scripts/resolve_profile.py --root /path/to/matomo --worktree
+python3 skills/matomo-rules/scripts/resolve_profile.py --root /path/to/matomo-or-plugin --worktree
 ```
+
+It prints each component's rule files (local ones included), variants, exclusions and
+`risk_area_files`, or the profile errors, and exits `1` on an error. Details:
+[`skills/matomo-rules/references/profiles.md`](skills/matomo-rules/references/profiles.md).
 
 ## Installation
 
