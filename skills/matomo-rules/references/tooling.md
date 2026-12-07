@@ -1,7 +1,6 @@
 # Tooling
 
-Commands for `matomo-develop` (and for a developer who asks). Reviews never run these on their own;
-`matomo-dev-review` may offer to, at the user's request.
+Commands for `matomo-develop` (and for a developer who asks). Reviews never run these; `matomo-dev-review` does only when the user asks.
 
 All commands run from the **Matomo checkout root** with a running DDEV project (`ddev start`). A
 plugin in its own repository is checked out or mounted under `plugins/<Plugin>` of that checkout

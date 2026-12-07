@@ -84,11 +84,13 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
   security fix is described is guidance for writing it (`matomo-develop` step 6), not a finding,
   except what `SEC-12` forbids.
 - `TEST-02` — a fix or behaviour change adds its test.
-- `DEV-05`/`DEV-06` — with a PR whose head is the reviewed head, its required checks are the
-  evidence (`gh pr checks <n> --required`): a failing one is a finding under `DEV-06` (`DEV-05` for
-  a style or static-analysis check), all passed satisfies both, and anything else (pending, none
-  reported, a conflict, a differing head) is no finding, said under "Not verified". Without a PR,
-  the `matomo-develop` hand-back's list of what ran is the evidence. If the user wants direct
+- `DEV-05`/`DEV-06` — with a PR (`gh pr view [<n>] --json number,headRefOid,mergeable`) whose
+  `headRefOid` is the reviewed head and that does not conflict, its required checks are the evidence
+  (`gh pr checks <n> --required`): a failing check that runs tests is a `DEV-06` finding, one that
+  runs PHPCS, PHPStan or a Vue build or lint a `DEV-05` finding, any other failing check none. All
+  passed satisfies both. Otherwise (pending, none reported, a conflict, a differing head) report no
+  finding and name the reason, and any pending checks, under "Not verified". Without a PR, or when
+  the checks decide nothing, the `matomo-develop` hand-back's list of what ran is the evidence. If the user wants direct
   verification and a DDEV environment is available, offer to run the static checks and tests from
   `references/tooling.md` on the changed paths — ask first.
 - `DEV-07` — gaps and skipped checks are stated in the PR description or hand-back. Commit messages
