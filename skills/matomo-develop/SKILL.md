@@ -141,9 +141,10 @@ do not claim they passed.
 
 ## 6. Hand back
 
-Before handing back, check `DEV-05`..`DEV-08` against what you are about to report, the way
-`matomo-dev-review` pass 3 would, and `RISK-03` and `RISK-04` against the last risk pass's lines,
-without a further risk pass: fix the gap, or state it.
+Before handing back, check `DEV-05`..`DEV-08` against what you are about to report (your step 5
+runs; CI status never stands in for them), the way `matomo-dev-review` pass 3 would, and `RISK-03`
+and `RISK-04` against the last risk pass's lines, without a further risk pass: fix the gap, or state
+it.
 
 Report briefly:
 

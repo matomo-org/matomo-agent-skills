@@ -83,16 +83,19 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 - `DEV-04` — is the intent stated and testable? Unresolved user-visible ambiguity is a finding; how a
   security fix is described is guidance for writing it (`matomo-develop` step 6), not a finding,
   except what `SEC-12` forbids.
-- `DEV-05`/`DEV-06`/`TEST-02` — tests added for a fix or behaviour change; PR/commit notes on what
-  was run. If a PR exists, `gh pr checks <n>` shows the CI state; report failing required checks.
-  If the user wants direct verification and a DDEV environment is available, offer to run the
-  static checks and tests from `references/tooling.md` on the changed paths — ask first.
-- `DEV-07` — known gaps and skipped checks stated in the PR description.
-- `DEV-05`, `DEV-06` and `DEV-07` judge a record of what was run. Commit messages are not where
-  that record lives, so with no PR description and no `matomo-develop` hand-back there is nothing
-  to judge: report no finding under these rules, and say once under "Not verified" that no PR or
-  hand-back was available. Evidence in the code still counts: a test that cannot pass at head is
-  evidence for the defect it exposes, reported once under that defect's rule.
+- `TEST-02` — a fix or behaviour change adds its test.
+- `DEV-05`/`DEV-06` — with a PR whose head is the reviewed head, its required checks are the
+  evidence (`gh pr checks <n> --required`): a failing one is a finding under `DEV-06` (`DEV-05` for
+  a style or static-analysis check), all passed satisfies both, and anything else (pending, none
+  reported, a conflict, a differing head) is no finding, said under "Not verified". Without a PR,
+  the `matomo-develop` hand-back's list of what ran is the evidence. If the user wants direct
+  verification and a DDEV environment is available, offer to run the static checks and tests from
+  `references/tooling.md` on the changed paths — ask first.
+- `DEV-07` — gaps and skipped checks are stated in the PR description or hand-back. Commit messages
+  are not that record: with no PR and no hand-back, report no finding under `DEV-05`..`DEV-07` and
+  say once under "Not verified" that neither was available. Evidence in the code still counts: a
+  test that cannot pass at head is evidence for the defect it exposes, reported once under that
+  defect's rule.
 - `DEV-08` — compare the PR's "Inventory" section, if any, with the inventories pass 1 derived.
   Every row it claims `met` that pass 1 found `unmet` is a `DEV-08` finding next to the pass 1
   finding for the defect. Rows pass 1 found that the section omits are listed in the same finding.
