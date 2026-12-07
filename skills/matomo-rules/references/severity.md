@@ -36,9 +36,11 @@ has a rule to cite when no more specific rule fits.
    contract being honoured.
 4. **Broken installation or upgrade** (`MIG-01`..`MIG-03`, `MIG-10`, `PHP-01`, `PHP-02`,
    `DEP-01`..`DEP-04`, `REPO-01`, `REPO-03`, `REPO-05`, `VUE-02`): upgrade, rollback or migration
-   breakage on an existing installation, code that does not run on a supported PHP or Matomo
-   version, public surface removed or changed so that existing plugins fail, or a release artefact
-   that is missing or stale.
+   breakage on an existing installation (including, outside a major release, an update that drops,
+   renames, retypes or restricts a table, column, index or option a released version or a plugin
+   reads or writes: the destructive change itself is the breakage), code that does not run on a
+   supported PHP or Matomo version, public surface removed or changed so that existing plugins fail,
+   or a release artefact that is missing or stale.
 5. **Severely degraded performance** (`SEC-10`, `PERF-01`..`PERF-05`) an operator of a large
    instance notices at once: cost unbounded or superlinear in a value a client controls with no
    bound enforced first, unindexed or unbounded `log_*` queries, a query, remote call or lock added

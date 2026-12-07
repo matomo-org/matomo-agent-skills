@@ -101,13 +101,14 @@ The change works in the window between them, in both directions:
   restrictive (`NOT NULL`, unique key) anything the previous release reads or writes. A major
   release may (`MIG-05`, `MIG-06`, `DEP-01`).
 
-Outside a major release, stage a destructive change across releases: add the new structure,
-backfill it, switch the code to it, and remove the old structure in a later release that no longer
-has to run beside the code that used it. When a change cannot work in both windows, the PR states
-the deploy order it needs and why. That statement is for whoever deploys it and does not lower the
-finding (`references/severity.md`): a violation that loses tracking data, or that breaks the
-previous release outside a major release, meets a `blocking` floor, and accepting it is the
-merger's decision.
+Outside a major release, stage a destructive change across releases: add the new structure, backfill
+it, switch the code to it, and remove the old structure in a later release that no longer has to run
+beside the code that used it. When a change cannot work in both windows, the PR states the deploy
+order it needs and why. That statement is for whoever deploys it and does not lower the finding
+(`references/severity.md`): a violation that loses tracking data meets a `blocking` floor, and so
+does, outside a major release, an update that drops, renames, retypes or restricts what a released
+version or a plugin reads or writes (database schemas are public surface, `DEP-01`), whatever the
+failing code does with the error; additive changes do not. Accepting it is the merger's decision.
 
 ### MIG-11 · `log_*` columns are sized to what they hold
 `release` `major`
