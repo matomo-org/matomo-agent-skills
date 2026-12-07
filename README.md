@@ -3,74 +3,40 @@
 Skills that let coding agents (Claude Code, Codex) develop and review Matomo core and Matomo
 plugins at Matomo's quality bar.
 
-## Trial
+## Available Skills
 
-These skills replace the ones on `main` and are being trialled before they do. If you are in the
-trial, install them from the `review-rebuild-trial` branch as below, not with the
-[Installation](#installation) steps, which would install `main`. Use one set of skills at a time.
+1. `matomo-develop`
+- Writing or changing code: smallest change that works, idiomatic, secure, self-reviewed, checked and tested.
+- Applies: release + quality + process rules.
+- Runs tools: yes (ddev checks, builds, tests).
+2. `matomo-ci-review`
+- Unattended PR gate: would this break customers once released? Fails only on security or privacy defects, data loss, directly broken UI/UX/API, broken installs or upgrades, severely degraded performance; `incomplete` when it could not finish such a check.
+- Applies: release rules; reports blocking and all security findings.
+- Runs tools: read-only, never tests.
+3. `matomo-dev-review`
+- Reviewing a branch/PR before merge: everything CI checks, plus engineering quality and whether the development guardrails were applied.
+- Applies: release + quality + process rules.
+- Runs tools: read-only (offers to run checks).
+4. `matomo-rules`
+- The shared rule library and plugin profiles the other three use; ask it directly which rules apply where.
+- Runs tools: profile resolver and inventory script.
+5. `matomo-code-quality`
+- Running PHPStan, PHPCBF and PHPCS on Matomo core or plugin code via `ddev`.
+- Runs tools: yes.
+6. `matomo-test-runner`
+- Running PHP, UI and Vue/Jest tests via `ddev matomo:console`.
+- Runs tools: yes.
+7. `matomo-pr-autofix`
+- Fixing failing GitHub Actions checks of a Matomo PR and syncing expected output.
+- Runs tools: yes (gh, ddev).
+8. `matomo-ui-screenshot-audit`
+- Auditing screenshot-based UI tests.
+- Runs tools: read-only.
+9. `matomo-ui-screenshot-patch`
+- Applying an approved screenshot UI-test audit.
+- Runs tools: yes.
 
-1. Remove the old skills these replace, so the two sets do not compete for the same tasks. Keep
-   `matomo-code-quality`, `matomo-test-runner`, `matomo-pr-autofix` and the two
-   `matomo-ui-screenshot-*` skills.
-
-   ```sh
-   for d in ~/.claude/skills ~/.codex/skills; do
-     for s in review adversarial-review debt-check implementation-planning security-rules \
-       api-development-rules plugin-architecture twig-development-rules vue-development-rules \
-       css-development-rules i18n-development-rules migrations-workflow deprecation-rules \
-       documentation frontend-direction; do
-       rm -rf "$d/matomo-$s"
-     done
-   done
-   ```
-
-2. Install the trial skills in Claude Code, then start a new session:
-
-   ```text
-   /plugin marketplace add matomo-org/matomo-agent-skills#review-rebuild-trial
-   /plugin install matomo@matomo-agent-skills
-   ```
-
-   Codex users: clone the repository, `git checkout review-rebuild-trial`, and link the skills as in
-   [Codex and other agents](#codex-and-other-agents-with-skillmd-support).
-
-What to expect:
-
-- **Plan gate.** In a Matomo checkout or plugin repository, the first edit is denied until
-  `matomo-develop` has recorded a plan for the change. This is intended. Start the session with
-  `MATOMO_DEVELOP_GATE=off` to turn it off. Details:
-  [`skills/matomo-develop/hooks/README.md`](skills/matomo-develop/hooks/README.md).
-- **Missing-skills warning.** Matomo's `AGENTS.md` still lists the old skill names, so an agent may
-  warn that they are missing. Ignore it during the trial.
-- **Skill names.** Installed as a plugin, the skills are namespaced: `/matomo:matomo-develop`,
-  `/matomo:matomo-dev-review`, `/matomo:matomo-ci-review`, `/matomo:matomo-rules`.
-
-To leave the trial, run `claude plugin marketplace remove matomo-agent-skills` (this also
-uninstalls the plugin) and reinstall the old skills from `main`.
-
-### Trial feedback
-
-Post feedback in the [trial Slack channel](https://innocrafthq.slack.com/archives/C0CJ0DX42MC).
-Keep it constructive: what helped is as useful as what didn't.
-
-When something went wrong, include:
-
-- **What happened:** the skill used, the task, and what it did (a wrong or missed finding, noisy
-  output, a blocked edit, a wrong command).
-- **What you expected** instead.
-- **Where:** the PR, branch or commit, and the agent (Claude Code or Codex).
-- **Suggested change:** a rule to add, change or drop, or wording that would have avoided it.
-
-## Skills
-
-| Skill | Use it for | Applies | Runs tools |
-| --- | --- | --- | --- |
-| `matomo-develop` | Writing or changing code: smallest change that works, idiomatic, secure, self-reviewed, checked and tested | release + quality + process rules | yes (ddev checks, builds, tests) |
-| `matomo-ci-review` | Unattended PR gate: would this break customers once released? Fails only on security or privacy defects, data loss, directly broken UI/UX/API, broken installs or upgrades, severely degraded performance; `incomplete` when it could not finish such a check | release rules; reports blocking and all security findings | read-only, never tests |
-| `matomo-dev-review` | Reviewing a branch/PR before merge: everything CI checks, plus engineering quality and whether the development guardrails were applied | release + quality + process rules | read-only (offers to run checks) |
-| `matomo-rules` | The shared rule library and plugin profiles the other three use; ask it directly which rules apply where | — | profile resolver and inventory script |
-
-The three entry skills never define rules of their own. They read the same rules from
+`matomo-develop`, `matomo-ci-review` and `matomo-dev-review` never define rules of their own. They read the same rules from
 `matomo-rules` and differ only in which **tiers** they apply:
 
 - `release` — what reaches customers: security, privacy, correctness, data integrity, stability,
@@ -132,7 +98,7 @@ plan-mode plan must be built with the skill. They take no decision anywhere else
 
 ### Codex and other agents with `SKILL.md` support
 
-Install all four skill directories side by side (they reference each other by relative path):
+Install all skill directories side by side (they reference each other by relative path):
 
 ```sh
 git clone https://github.com/matomo-org/matomo-agent-skills.git
@@ -149,6 +115,10 @@ skills/
     hooks/               Claude Code plan-enforcement hooks
   matomo-ci-review/      CI release gate
   matomo-dev-review/     developer review
+  matomo-code-quality/   PHPStan, PHPCBF, PHPCS
+  matomo-test-runner/    PHP, UI and Vue tests
+  matomo-pr-autofix/     fixing failing PR checks
+  matomo-ui-screenshot-audit/, matomo-ui-screenshot-patch/   screenshot test audits
   matomo-rules/
     rules/               core rule sets (one file per set, stable rule IDs)
     variants/            opt-in style variants for plugins
