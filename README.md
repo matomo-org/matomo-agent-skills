@@ -20,21 +20,6 @@ plugins at Matomo's quality bar.
 4. `matomo-rules`
 - The shared rule library and plugin profiles the other three use; ask it directly which rules apply where.
 - Runs tools: profile resolver and inventory script.
-5. `matomo-code-quality`
-- Running PHPStan, PHPCBF and PHPCS on Matomo core or plugin code via `ddev`.
-- Runs tools: yes.
-6. `matomo-test-runner`
-- Running PHP, UI and Vue/Jest tests via `ddev matomo:console`.
-- Runs tools: yes.
-7. `matomo-pr-autofix`
-- Fixing failing GitHub Actions checks of a Matomo PR and syncing expected output.
-- Runs tools: yes (gh, ddev).
-8. `matomo-ui-screenshot-audit`
-- Auditing screenshot-based UI tests.
-- Runs tools: read-only.
-9. `matomo-ui-screenshot-patch`
-- Applying an approved screenshot UI-test audit.
-- Runs tools: yes.
 
 `matomo-develop`, `matomo-ci-review` and `matomo-dev-review` never define rules of their own. They read the same rules from
 `matomo-rules` and differ only in which **tiers** they apply:
@@ -116,10 +101,6 @@ skills/
     hooks/               Claude Code plan-enforcement hooks
   matomo-ci-review/      CI release gate
   matomo-dev-review/     developer review
-  matomo-code-quality/   PHPStan, PHPCBF, PHPCS
-  matomo-test-runner/    PHP, UI and Vue tests
-  matomo-pr-autofix/     fixing failing PR checks
-  matomo-ui-screenshot-audit/, matomo-ui-screenshot-patch/   screenshot test audits
   matomo-rules/
     rules/               core rule sets (one file per set, stable rule IDs)
     variants/            opt-in style variants for plugins
