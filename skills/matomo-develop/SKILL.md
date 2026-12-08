@@ -128,10 +128,11 @@ Run from the Matomo checkout root, one command at a time (`matomo-rules/referenc
    `phpstan.neon` when present. Fix findings in touched code; no new baseline entries (`PHP-04`).
 2. Vue touched → `vue:build <Plugin>` for each touched plugin (lints too); keep the rebuilt dist with the
    source change (`VUE-02`). Polyfills touched → `vue:build-polyfill`.
-3. Tests → the new/changed tests first, then the narrowest suite that covers the changed behaviour.
+3. Less/CSS touched → stylelint on the touched files.
+4. Tests → the new/changed tests first, then the narrowest suite that covers the changed behaviour.
    PHP suites, UI and Vue specs are separate commands, run serially.
-4. Update files → `core:update` preview on the dev instance when practical.
-5. Risk → the local tests and evidence the plan marked "now" (`RISK-03`): the extra tests run like any
+5. Update files → `core:update` preview on the dev instance when practical.
+6. Risk → the local tests and evidence the plan marked "now" (`RISK-03`): the extra tests run like any
    other; EXPLAIN output and measurements are recorded with dataset and environment.
    CI items are postponed with "runs on CI", release QA items are noted. Something that turns out
    impractical is postponed with its reason, not dropped.

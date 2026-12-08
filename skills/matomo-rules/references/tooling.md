@@ -34,6 +34,11 @@ Order: `phpcbf`, then `phpcs`, then PHPStan.
   whole plugin or core directory before treating that as real.
 - `composeCmd failed` / `docker-compose ... exec` errors mean DDEV is not running.
 
+## Less and CSS
+
+CI runs stylelint on every PR. After `ddev exec npm install`, lint the touched files with
+`ddev exec npx --no-install stylelint <files>`.
+
 ## Tests
 
 Run test commands **one at a time**, never in parallel, never mixing categories or suites.

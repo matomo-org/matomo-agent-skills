@@ -45,7 +45,7 @@ precedent.
 `process` `major`
 
 PHPCBF + PHPCS and PHPStan ran on touched PHP; `vue:build` (which lints) ran for touched Vue
-plugins; findings in touched code are fixed, not suppressed.
+plugins; stylelint ran on touched Less/CSS; findings in touched code are fixed, not suppressed.
 
 ### DEV-06 · Relevant tests ran and pass
 `process` `major`
