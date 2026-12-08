@@ -67,7 +67,7 @@ Use this skill when the task is one or more of:
 
 ## Review Flow
 
-1. Select the review target.
+1. Select the review target and, when it carries a ticket key, set the session title as described in `Session Title`.
 2. Collect `git diff --stat`, full diff, commit list, and changed-file list.
 3. Run cheap structural-integrity checks for the tracked repository when relevant.
 4. Classify the diff by changed area and changed behavior.
@@ -350,6 +350,17 @@ Use this policy for the generic review dimensions:
   - `git diff --stat <base>...HEAD`
   - `git diff <base>...HEAD`
   - `git log --oneline <base>..HEAD`
+
+### Session Title
+
+When the agent host can set the session or chat title, prefix it with the ticket key of the review target so parallel reviews stay distinguishable. Do this once, right after selecting the target and before reading the diff.
+
+- Take the key from the head branch name first, then from the PR title or the commit subjects:
+  - `git rev-parse --abbrev-ref <head>` for a local branch, or `gh pr view <pr> --json headRefName,title` for a PR
+  - a key is a leading `<letters>-<digits>` token of the branch name such as `id-324-log-failed-scans`, or a bracketed one such as `[ID-324]` in a title or subject
+- Write the key in uppercase, followed by a short summary of the change, for example `ID-324 Log failed goal recommendation scans`.
+- Leave the title alone when it already starts with the key, when no key is found, or when more than one candidate key fits. Do not ask the user for a key.
+- Skip this step without comment when the host cannot set a title.
 
 ## Deterministic Checks
 
