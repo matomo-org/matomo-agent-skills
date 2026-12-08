@@ -57,6 +57,14 @@ minus `disabled`. Add content-signal sets (`matomo-rules/SKILL.md`, "Resolving w
 step 3). A profile error is itself a finding (`major`, against the component's `AGENTS.md`);
 continue with core rules for that component.
 
+A profile the range changes applies from the next change, not to the range itself. When the range
+changes an `AGENTS.md` with a `matomo-skills` block, or a rule, variant or risk-area file a profile
+names, review with the base profile: rules the range newly disables or replaces still apply, and
+files the range adds or changes to the profile are not loaded. Say so where the report lists what
+the profile disabled.
+
+Check: `git diff --name-only <base>...<head> | grep -E '(^|/)AGENTS\.md$'`
+
 ## 3. Establish intent
 
 Read the PR title and description, commit messages and any linked issue. This is what "feature

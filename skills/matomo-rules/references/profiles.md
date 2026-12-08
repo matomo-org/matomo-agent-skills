@@ -136,3 +136,5 @@ lists them.
    they replace.
 4. Judge PHP syntax and Matomo API usage against `php_min` and `matomo_min` (`PHP-01`, `PHP-02`).
 5. When a changed path's owner is unclear, treat it as core.
+6. A review does not apply a profile change made in the range it reviews (`release-review.md`
+   step 2).
