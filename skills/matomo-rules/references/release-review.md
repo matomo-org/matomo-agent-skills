@@ -274,7 +274,7 @@ Each kind adds numbered questions, answered like the six above (`T02 Q7 unmet �
    - **2e Output:** where it is displayed, exported or sent onward. Does anyone downstream now get
      something they cannot handle?
    - **2f Plugins:** when the value passes through public surface as `deprecation.md` defines it — an
-     `@api` class, method or property, an event, a template variable
+     `@api` class, method or property, the DI entry of an `@api` class, an event, a template variable
      or a component plugins mount — plugins are consumers
      outside the repository. Take each in-repository use as the sample of what a plugin does with it:
      what does a plugin that uses it as documented now get? (`DEP-02`, `DEP-03`)

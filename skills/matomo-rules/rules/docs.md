@@ -20,7 +20,8 @@ or any breaking change gets an entry in `CHANGELOG.md` under the upcoming versio
 ("Breaking Changes", "New APIs", "Deprecations", ...), written for plugin developers: what changed,
 who is affected, what to do.
 
-Public API means plugin-facing: a class, method or property tagged `@api`, an HTTP API method
+Public API means plugin-facing: a class, method or property tagged `@api`, the DI entry of an `@api`
+class or interface, an HTTP API method
 (`API.php`), an event, a config key, or the JS tracker. A `public` PHP method of an untagged class
 (a `Model`, a `Dao`, a controller helper) is internal, and so is a controller action or endpoint
 reached only from the plugin's own templates and scripts: changing them needs no entry unless it
@@ -110,8 +111,12 @@ normalised, forwarded or returned — never from the old docblock. Array shapes 
 
 Code meant for plugins is tagged `@api`: base classes plugins extend and their overridable methods,
 services plugins call, objects passed to plugins. Tag the class when its whole public surface is meant
-for plugins, otherwise tag the methods; mark public members of an `@api` class that plugins must not
-use `@internal`. Code not meant for plugins is not tagged. Tagging new or existing code adds the
+for plugins, otherwise tag the methods; a protected member meant for plugin subclasses gets its own
+`@api`; mark public members of an `@api` class that plugins must not use `@internal`. An `@api`
+interface plugins only use as a type says in its docblock that it is not meant to be implemented by
+plugins. A static accessor of an injectable service (`getInstance()`) is not tagged `@api`; the
+service's docblock points plugins to constructor injection, or to `StaticContainer::get()` where
+injection is not available. Code not meant for plugins is not tagged. Tagging new or existing code adds the
 `DOC-01` entry. Tag code when it becomes meant for plugins, with the first use or the change
 that opens it to them; code nothing outside its component uses yet (a dormant bundled plugin) is not
 tagged in advance.

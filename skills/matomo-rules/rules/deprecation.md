@@ -8,8 +8,11 @@ applies: ["**/*.php", "**/*.vue", "vue/src/**", "**/*.ts", "config/**", "compose
 
 Matomo has a large plugin ecosystem. **Public surface** is:
 
-- classes, methods, properties and constants tagged `@api` (on the class or on the member), except
-  members marked `@internal` or `@ignore`;
+- classes, methods, properties and constants tagged `@api`, except members marked `@internal` or
+  `@ignore`; a class's tag covers its public members, a protected member counts only with its own
+  `@api`;
+- the DI entries of `@api` classes and interfaces, which plugins may resolve, replace or decorate as
+  their docblocks describe;
 - HTTP API methods and their parameters and return shapes, posted events and their parameters, config
   and option keys, segment/metric/dimension names, database schemas (especially `log_*`), the
   JavaScript tracker and HTTP tracking API, and exported Vue components, props and helpers.
@@ -48,6 +51,8 @@ method, alias event, config fallback, segment alias) and deprecate it. Removing 
 `@internal` or `@ignore` to an `@api` member, and adding `@ignore` or `@hideExceptForSuperUser` to an
 existing `API.php` method remove public surface.
 
+Check: `git diff <range> -- '*config/*.php' | grep -nE '^-.*=>'`
+
 Check: `git diff <range> -- ':!*tests/*' | grep -nE '^-\s*((final|abstract|static|readonly)\s+)*(public|protected)\b'`
 
 Check: `git diff <range> -- '*.php' ':!*tests/*' | grep -nE '^-\s*/?\*+\s*@api\b|^\+\s*/?\*+\s*@(internal|ignore|hideExceptForSuperUser)\b'`
@@ -59,10 +64,12 @@ Check: `git diff --name-only --diff-filter=DR <range> -- '*.php' ':!*tests/*'`
 
 Outside a major release, changing a released public method's parameter order, meaning, types,
 defaults or return shape breaks callers. Additive changes only: new optional trailing parameters, new
-methods, new optional return keys. These are not additive: a method added to an `@api` interface, an
-abstract method added to an `@api` class, and — on an `@api` method or property plugins may override
-or redeclare — a new parameter, a new native return type or a new native property type, because every
-overriding plugin class then fails to load. A new native parameter type does not break overrides; it
+methods, new optional return keys. These are not additive: a method added to an `@api` interface,
+unless the released interface's docblock says it is not meant to be implemented by plugins; an
+abstract method added to an `@api` class; core no longer resolving an `@api` service through its DI
+entry; and — on an `@api` method or property plugins may override or redeclare — a new parameter, a
+new native return type or a new native property type, because every overriding plugin class then
+fails to load. A new native parameter type does not break overrides; it
 can break callers that pass other types. Rejecting a value the documented contract never accepted is
 not a change of meaning (`API-02`).
 

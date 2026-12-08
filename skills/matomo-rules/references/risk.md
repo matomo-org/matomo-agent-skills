@@ -238,7 +238,7 @@ goals, segments, options) or config files.
 
 ### Extension surface
 
-What plugins may extend, call, replace or hook into (the plugin-facing part of `deprecation.md`'s public surface, plus DI services, Twig blocks and variables, and core's test framework): `@api` classes,
+What plugins may extend, call, replace or hook into (the plugin-facing part of `deprecation.md`'s public surface, plus other DI services plugins can replace, Twig blocks and variables, and core's test framework): `@api` classes,
 methods and interfaces, services plugins can replace through DI, events including the generic
 `API.<Plugin>.<method>(.end)` ones, Twig blocks and variables, CoreHome exports, and core's test framework that plugin tests use. Untagged code is
 internal (`ARCH-11`). Not listed when none of it changes, or only its internals change while its
@@ -250,7 +250,7 @@ response the generic `API.*` events carry is classified under Client contracts o
 | Level | When | Expected tests and evidence |
 | --- | --- | --- |
 | medium | Behaviour plugins observe changes while signatures stay compatible: other return values or payload contents within the documented type, a hook fired in additional situations, a new public method on an `@api` class plugins extend (name clash), a changed value or meaning of an existing template variable or CoreHome export | Why existing callers, subclasses and listeners keep working under the documented contract |
-| high | Anything that can break plugin code when it loads or is called: removed, renamed or `final` members, including surface removed by a tag (`@api` removed; `@internal` or `@ignore` added); changed signatures or types, including new parameters or native types on `@api` methods plugins may override; methods added to `@api` interfaces; a hook no longer fired where it was, or fired at a different point or in a different order (archiving order, multi-site archives, archive-blocking hooks); a contract change in a service plugins replace through DI | What plugins must change; CI: the suites of the plugins the CI checks out; tests through the path the change opens (for example a hook altering the site set) |
+| high | Anything that can break plugin code when it loads or is called: removed, renamed or `final` members, including surface removed by a tag (`@api` removed; `@internal` or `@ignore` added); changed signatures or types, including new parameters or native types on `@api` methods plugins may override; methods added to `@api` interfaces plugins may implement; a hook no longer fired where it was, or fired at a different point or in a different order (archiving order, multi-site archives, archive-blocking hooks); a contract change in a service plugins replace through DI | What plugins must change; CI: the suites of the plugins the CI checks out; tests through the path the change opens (for example a hook altering the site set) |
 
 ### Client contracts
 
