@@ -33,14 +33,16 @@ CLAUDE_RESET = re.compile(r"resets\s+(?:(?P<mon>[A-Z][a-z]{2})\s+(?P<day>\d{1,2}
 CODEX_RESET = re.compile(r"try again at\s+(?P<h>\d{1,2})(?::(?P<m>\d{2}))?\s*(?P<ap>AM|PM)", re.I)
 
 
-def _clock_to_epoch(h, m, ap, tz=None, mon=None, day=None):
-    """Next occurrence of a wall-clock time (in tz, else local), as epoch seconds."""
+def _clock_to_epoch(h, m, ap, tz=None, mon=None, day=None, said_at=None):
+    """Next occurrence of a wall-clock time (in tz, else local) after said_at (epoch, default
+    now), as epoch seconds: a message read later still names the reset it announced."""
     try:
         from zoneinfo import ZoneInfo
         zone = ZoneInfo(tz) if tz else None
     except Exception:
         zone = None
-    now = dt.datetime.now(zone).astimezone(zone) if zone else dt.datetime.now().astimezone()
+    now = dt.datetime.fromtimestamp(said_at if said_at is not None else dt.datetime.now().timestamp(), zone)
+    now = now.astimezone(zone) if zone else now.astimezone()
     hour = int(h) % 12 + (12 if ap.lower() == 'pm' else 0)
     t = now.replace(hour=hour, minute=int(m or 0), second=0, microsecond=0)
     if mon and day:
@@ -56,14 +58,22 @@ def _clock_to_epoch(h, m, ap, tz=None, mon=None, day=None):
     return int(t.timestamp())
 
 
-def reset_from_text(text):
+def reset_from_text(text, said_at=None):
     m = CLAUDE_RESET.search(text or '')
     if m:
-        return _clock_to_epoch(m['h'], m['m'], m['ap'], m['tz'], m['mon'], m['day'])
+        return _clock_to_epoch(m['h'], m['m'], m['ap'], m['tz'], m['mon'], m['day'], said_at)
     m = CODEX_RESET.search(text or '')
     if m:
-        return _clock_to_epoch(m['h'], m['m'], m['ap'])
+        return _clock_to_epoch(m['h'], m['m'], m['ap'], said_at=said_at)
     return None
+
+
+def _event_epoch(ev):
+    """An event's ISO timestamp as epoch seconds, or None."""
+    try:
+        return dt.datetime.fromisoformat(str(ev.get('timestamp')).replace('Z', '+00:00')).timestamp()
+    except ValueError:
+        return None
 
 
 def _jsonl(path):
@@ -244,14 +254,14 @@ def transcript_limits(agent, files):
                 err = str(ev.get('error') or '')
                 text = json.dumps(ev.get('message') or '')
                 if err == 'rate_limit' or ev.get('apiErrorStatus') == 429 or QUOTA_TEXT.search(text):
-                    tags.add('rate limit'); reset = reset_from_text(text) or reset
+                    tags.add('rate limit'); reset = reset_from_text(text, _event_epoch(ev)) or reset
                 elif REFUSED_TEXT.search(text):
                     tags.add('safeguard')
             else:
                 text = codex_event_error(ev)
                 if text:
                     if QUOTA_TEXT.search(text):
-                        tags.add('rate limit'); reset = reset_from_text(text) or reset
+                        tags.add('rate limit'); reset = reset_from_text(text, _event_epoch(ev)) or reset
                     elif REFUSED_TEXT.search(text):
                         tags.add('safeguard')
     return sorted(tags), reset

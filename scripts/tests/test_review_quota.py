@@ -66,6 +66,15 @@ class QuotaTests(unittest.TestCase):
         path = self.session('first', stamp=stamp)
         self.assertIsNotNone(quota.codex_rate_limits([path], cutoff))
 
+    def test_subagent_reset_is_read_relative_to_the_message(self):
+        path = self.root / 'transcript.jsonl'
+        text = "You've hit your session limit \u00b7 resets 9:30pm (Europe/Berlin)"
+        path.write_text(json.dumps({'isApiErrorMessage': True, 'error': 'rate_limit',
+                                    'timestamp': '2026-12-07T20:20:00.000Z', 'message': {'content': text}}) + '\n')
+        tags, reset = quota.transcript_limits('claude', [path])
+        self.assertEqual(['rate limit'], tags)
+        self.assertEqual(quota.dt.datetime(2026, 12, 7, 20, 30, tzinfo=quota.dt.timezone.utc).timestamp(), reset)
+
     def test_usage_cli_filters_users_and_rechecks_fresh_limits(self):
         cutoff = time.time()
         self.session('first', used=10)
