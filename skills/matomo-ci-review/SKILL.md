@@ -1,6 +1,6 @@
 ---
 name: matomo-ci-review
-description: "Unattended release gate for a Matomo core or plugin pull request in CI — fails only on what would break customers once released (security or privacy defects, data loss, directly broken UI/UX/API, broken installations or upgrades, severely degraded performance), judged against the changed components' Matomo rules and plugin profiles. Security and privacy rules are always applied and always reported. Never runs tests, builds or linters (CI already did) and reports nothing else — engineering quality, conventions and non-breaking defects belong to matomo-dev-review. Produces a fixed, machine-parseable report with a pass/fail/incomplete result: incomplete when a check that could reveal a blocking defect could not be finished, so the gate never passes what it did not verify. Use when a review runs automatically on a pull request, push or merge queue, or when asked for the CI/release-gate review of a PR."
+description: "Unattended release gate for a Matomo core or plugin pull request in CI, including a repository that vendors Matomo core in a subdirectory, such as Matomo for WordPress — fails only on what would break customers once released (security or privacy defects, data loss, directly broken UI/UX/API, broken installations or upgrades, severely degraded performance), judged against the changed components' Matomo rules and plugin profiles. Security and privacy rules are always applied and always reported. Never runs tests, builds or linters (CI already did) and reports nothing else — engineering quality, conventions and non-breaking defects belong to matomo-dev-review. Produces a fixed, machine-parseable report with a pass/fail/incomplete result: incomplete when a check that could reveal a blocking defect could not be finished, so the gate never passes what it did not verify. Use when a review runs automatically on a pull request, push or merge queue, or when asked for the CI/release-gate review of a PR."
 ---
 
 # Matomo CI Review
@@ -19,9 +19,9 @@ is expected to have run before; do not compensate for it here.
   `head.sha`), or a PR number to resolve with `gh pr view`.
 - If the base cannot be determined unambiguously, do not guess: report `result=error` with the
   candidates found. A review of the wrong range is worse than none.
-- The repository may be a Matomo checkout or a standalone plugin repository; the resolver handles
-  both. Any other repository is out of scope: report `result=error` saying the repository is not
-  Matomo core or a plugin.
+- The repository may be a Matomo checkout, a standalone plugin repository or a host repository that
+  vendors Matomo core (`matomo-rules/references/profiles.md`); the resolver handles all three. When
+  it reports `out_of_scope` (exit `3`), report `result=error` with its reason.
 - When the caller supplies a resolved profile (the resolver's JSON output) whose `tiers` is
   `["release"]`, use it instead of running the resolver; otherwise run the resolver. Its `errors` are
   profile findings; its `rule_files` paths are readable.

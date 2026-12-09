@@ -1,7 +1,8 @@
 # Agent Skills for Matomo
 
 Skills that let coding agents (Claude Code, Codex) develop and review Matomo core and Matomo
-plugins at Matomo's quality bar.
+plugins at Matomo's quality bar. The reviews also cover host repositories that vendor Matomo core in
+a subdirectory, such as Matomo for WordPress; `matomo-develop` does not.
 
 ## Available Skills
 
@@ -10,11 +11,11 @@ plugins at Matomo's quality bar.
 - Applies: release + quality + process rules.
 - Runs tools: yes (ddev checks, builds, tests).
 2. `matomo-ci-review`
-- Unattended PR gate: would this break customers once released? Fails only on security or privacy defects, data loss, directly broken UI/UX/API, broken installs or upgrades, severely degraded performance; `incomplete` when it could not finish such a check.
+- Unattended PR gate for a Matomo core, plugin or host repository: would this break customers once released? Fails only on security or privacy defects, data loss, directly broken UI/UX/API, broken installs or upgrades, severely degraded performance; `incomplete` when it could not finish such a check.
 - Applies: release rules; reports blocking and all security findings.
 - Runs tools: read-only, never tests.
 3. `matomo-dev-review`
-- Reviewing a branch/PR before merge: everything CI checks, plus engineering quality and whether the development guardrails were applied.
+- Reviewing a branch/PR of a Matomo core, plugin or host repository before merge: everything CI checks, plus engineering quality and whether the development guardrails were applied.
 - Applies: release + quality + process rules.
 - Runs tools: read-only (offers to run checks).
 4. `matomo-rules`
@@ -39,18 +40,21 @@ writing code.
 
 The rules default to Matomo core. A plugin, or the Matomo checkout itself, can adjust them and add
 its own rules and risk areas, never below the `locked` security rules. Each changed path is mapped
-to its component (core or a plugin), and that component's profile is built from:
+to its component (core, a plugin, or a host repository's own code), and that component's profile is
+built from:
 
 1. **Matomo core rules** (`skills/matomo-rules/rules/`).
 2. **`plugin.json`** — `require.php` and `require.matomo` set the PHP and Matomo version envelope
    (a plugin supporting Matomo 5 is held to PHP 7.2.5 syntax and Matomo 5 APIs).
-3. **A `matomo-skills` block in the repository's `AGENTS.md`** — the Matomo root's first, then the
-   plugin's own, which overrides it key by key (`risk_areas` entries add up instead).
+3. **A `matomo-skills` block in the repository's `AGENTS.md`** — the root's first (the Matomo
+   checkout's, or the host repository's, never the vendored core's), then the plugin's own, which
+   overrides it key by key (`risk_areas` entries add up instead).
 
 ### Declaring a profile
 
 Add a fenced block with the info string `matomo-skills` anywhere in the `AGENTS.md` at the
-repository root (core: the Matomo checkout; a plugin: the plugin root). Every key is optional:
+repository root (core: the Matomo checkout; a plugin: the plugin root; a host repository: its
+root). Every key is optional:
 
 ````markdown
 ```matomo-skills
@@ -78,7 +82,7 @@ and IDs `LOCAL-<NN>`:
 ---
 set: local
 title: Foo plugin
-applies: ["Api/**", "*.php"]      # globs relative to the plugin root
+applies: ["Api/**", "*.php"]      # globs relative to each component root (here: the plugin root)
 ---
 
 ### LOCAL-01 · Remote calls to the Foo service go through FooClient
@@ -121,11 +125,12 @@ the CI review ignores risk.
 ### Checking a profile
 
 ```sh
-python3 skills/matomo-rules/scripts/resolve_profile.py --root /path/to/matomo-or-plugin --worktree
+python3 skills/matomo-rules/scripts/resolve_profile.py --root /path/to/matomo-plugin-or-host --worktree
 ```
 
 It prints each component's rule files (local ones included), variants, exclusions and
-`risk_area_files`, or the profile errors, and exits `1` on an error. Details:
+`risk_area_files`, or the profile errors, and exits `1` on an error. Details, including how a host
+repository is detected:
 [`skills/matomo-rules/references/profiles.md`](skills/matomo-rules/references/profiles.md).
 
 ## Installation

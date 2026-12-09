@@ -1,6 +1,6 @@
 ---
 name: matomo-rules
-description: Matomo rule library shared by matomo-develop, matomo-ci-review and matomo-dev-review — security, API, architecture, PHP, performance, migrations, compatibility, i18n, Twig, Vue, CSS, frontend direction, tests, public docs, repository hygiene and development guardrails, each rule with a stable ID, tier and severity, plus per-plugin profiles (PHP/Matomo version envelope from plugin.json, variants such as the Vue Composition API, rule exclusions and plugin-local rules declared in a plugin's AGENTS.md). Use it directly when asked what a Matomo rule is, which rules apply to a path or plugin, or how to configure a plugin's rule profile.
+description: Matomo rule library shared by matomo-develop, matomo-ci-review and matomo-dev-review — security, API, architecture, PHP, performance, migrations, compatibility, i18n, Twig, Vue, CSS, frontend direction, tests, public docs, repository hygiene and development guardrails, each rule with a stable ID, tier and severity, plus per-plugin profiles (PHP/Matomo version envelope from plugin.json, variants such as the Vue Composition API, rule exclusions and plugin-local rules declared in a plugin's AGENTS.md), for a Matomo checkout, a plugin repository, or a host repository that vendors Matomo core in a subdirectory, such as Matomo for WordPress. Use it directly when asked what a Matomo rule is, which rules apply to a path or plugin, or how to configure a plugin's rule profile.
 ---
 
 # Matomo Rules
@@ -18,8 +18,8 @@ skill defines *what* the rules are and *which apply where*.
 
 - `rules/<set>.md` — core rule sets. Format: `references/rule-format.md`.
 - `variants/<set>-<name>.md` — alternative styles a plugin can opt into; each replaces named rules.
-- `references/profiles.md` — how a component's effective profile is built and how a plugin
-  configures it in its `AGENTS.md`.
+- `references/profiles.md` — how a component's effective profile is built, how a plugin configures
+  it in its `AGENTS.md`, and host repositories.
 - `references/severity.md` — severities, the blocking floors, how to write a finding.
 - `references/risk.md` — change risk: areas, levels, the tests and evidence each level expects.
   Informal; never affects severity.
@@ -76,12 +76,14 @@ Variants shipped: `vue: composition-api`.
    - Removed or renamed `public`/`protected` symbols, events, config keys → `deprecation`.
 4. If the resolver cannot run (no Python), apply core rules to every path by the `applies` globs in
    each rule file, take `php_min`/`matomo_min` from `plugin.json` `require` (or core
-   `composer.json` / `core/Version.php`), and read the component's `AGENTS.md` `matomo-skills`
-   block yourself. Say that the profile was resolved by hand.
+   `composer.json` / `core/Version.php`; in a host repository, the vendored core's), and read the
+   root and the component's `AGENTS.md` `matomo-skills` blocks yourself (in a host repository the
+   host root's, not the vendored core's). Say that the profile was resolved by hand.
 
 ## Precedence
 
-Plugin `AGENTS.md` block → Matomo root `AGENTS.md` block → `plugin.json` metadata → core rules.
+Plugin `AGENTS.md` block → root `AGENTS.md` block (Matomo checkout, or host repository) →
+`plugin.json` metadata → core rules.
 `locked` rules (every rule tagged `locked`: all of `security`, and the sink and nonce rules in `twig` and `vue`) always apply. When a plugin
 profile is invalid, report it and fall back to core rules for that plugin.
 

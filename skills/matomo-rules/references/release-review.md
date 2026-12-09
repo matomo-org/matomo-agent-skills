@@ -153,6 +153,9 @@ a claim, never evidence. Re-derive every answer.
 python3 <matomo-rules>/scripts/inventory.py --root <root> --base <base-sha> --head <head-sha>
 ```
 
+In a host repository (`profiles.md`), rows and findings cite repository paths such as
+`app/core/...`, while the resolver lists each component's `files` relative to its `root`.
+
 If the caller supplied this JSON, use it. The script applies the input, sink and stored-state
 patterns to the added lines and returns every row with its kind, path and **line in the file at
 head** — cite those lines. It also lists stored state the change touches without re-declaring it:

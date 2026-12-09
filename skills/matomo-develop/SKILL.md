@@ -1,6 +1,6 @@
 ---
 name: matomo-develop
-description: Local development cycle for Matomo core and plugins — scope the task to the smallest change that works, implement it idiomatically and securely against the matching Matomo rules and the owning plugin's profile (PHP/Matomo version envelope, Vue style variant, exclusions), self-review the diff, then run the relevant PHPCS/PHPStan checks, Vue builds and tests via ddev. Use this skill whenever writing, fixing, or changing code in a Matomo checkout or a Matomo plugin repository, including bug fixes, features, refactors the user asked for, migrations, translations, Vue/Twig/CSS changes, and tests.
+description: Local development cycle for Matomo core and plugins — scope the task to the smallest change that works, implement it idiomatically and securely against the matching Matomo rules and the owning plugin's profile (PHP/Matomo version envelope, Vue style variant, exclusions), self-review the diff, then run the relevant PHPCS/PHPStan checks, Vue builds and tests via ddev. Use this skill whenever writing, fixing, or changing code in a Matomo checkout or a Matomo plugin repository, including bug fixes, features, refactors the user asked for, migrations, translations, Vue/Twig/CSS changes, and tests. Not for a repository that vendors Matomo core in a subdirectory, such as Matomo for WordPress (the reviews cover those).
 ---
 
 # Matomo Develop
@@ -23,7 +23,8 @@ Rules live in the sibling `matomo-rules` skill (`<this-skill-dir>/../matomo-rule
    `python3 <this-skill-dir>/../matomo-rules/scripts/resolve_profile.py --root <root> <paths you expect to touch>`
    Note `php_min`, `matomo_min`, variants and disabled rules. A plugin in its own repository is
    resolved from its own root. Exit `3` means the skills do not apply to the repository: stop
-   (`matomo-rules/references/profiles.md`).
+   (`matomo-rules/references/profiles.md`). `layout: host` (a repository that vendors Matomo core)
+   is supported by the reviews only; this skill and its tooling do not apply there: stop and say so.
 4. Read the rule files the resolver lists, plus content-signal sets (`matomo-rules/SKILL.md`).
    Read the code around the change and one or two neighbours that already do something similar.
 

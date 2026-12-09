@@ -16,15 +16,16 @@ Rank every candidate in one command before collecting any diff. Neighbouring Mat
 branches differ by thousands of files, so a guessed base produces a huge, wrong diff.
 
 ```sh
-for b in $(git branch -r --list 'origin/*-dev' --list 'origin/main' --list 'origin/master' | tr -d ' '); do
+for b in $(git branch -r --list 'origin/*-dev' --list 'origin/main' --list 'origin/master' --list 'origin/develop' | tr -d ' '); do
   mb=$(git merge-base HEAD "$b" 2>/dev/null) || continue
   echo "$(git rev-list --count "$mb"..HEAD) $b $mb"
 done | sort -n | head -3
 ```
 
 The base is the candidate with the fewest commits from its merge-base to `HEAD`. Plugin
-repositories usually target `origin/<major>.x-dev` or `origin/main`/`master`, which is why those are
-candidates too. When the smallest count is not unique, ask the user (interactive) or fail (CI).
+repositories usually target `origin/<major>.x-dev` or `origin/main`/`master`, and host repositories
+that vendor Matomo core (`references/profiles.md`) such as Matomo for WordPress target
+`origin/develop`, which is why those are candidates too. When the smallest count is not unique, ask the user (interactive) or fail (CI).
 
 ## Pinning
 

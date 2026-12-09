@@ -1,6 +1,6 @@
 ---
 name: matomo-dev-review
-description: Full developer review of a Matomo core or plugin change — everything the CI release review checks (security, privacy, correctness, stability, compatibility, public docs), plus engineering quality (idiomatic code, conventions, structure, test adequacy) and verification that the local development guardrails were applied (minimal change, no drive-by refactors, checks and tests run, gaps stated). Respects the owning plugin's profile (PHP/Matomo envelope, Vue style variant, exclusions). Use when asked to review a branch, PR, commit range or working tree before pushing or merging, or to review a colleague's or third-party Matomo PR in depth.
+description: Full developer review of a Matomo core or plugin change, including a repository that vendors Matomo core in a subdirectory, such as Matomo for WordPress — everything the CI release review checks (security, privacy, correctness, stability, compatibility, public docs), plus engineering quality (idiomatic code, conventions, structure, test adequacy) and verification that the local development guardrails were applied (minimal change, no drive-by refactors, checks and tests run, gaps stated). Respects the owning plugin's profile (PHP/Matomo envelope, Vue style variant, exclusions). Use when asked to review a branch, PR, commit range or working tree before pushing or merging, or to review a colleague's or third-party Matomo PR in depth.
 ---
 
 # Matomo Dev Review
@@ -19,8 +19,9 @@ Per `matomo-rules/references/review-target.md`: explicit range or PR first, else
 against its resolved dev branch. Review the working tree instead only when the user asks for it
 (then use `git diff HEAD` plus untracked files, and `resolve_profile.py --worktree`).
 
-If the profile resolver reports `out_of_scope` (exit `3`), the repository is neither Matomo core nor
-a plugin: do not review it. Write only the heading with `Not applicable` and the Target line with
+If the profile resolver reports `out_of_scope` (exit `3`), the repository is neither Matomo core, a
+plugin nor a host repository that vendors Matomo core (`matomo-rules/references/profiles.md`): do
+not review it. Write only the heading with `Not applicable` and the Target line with
 the resolver's reason.
 
 ## Depth by risk

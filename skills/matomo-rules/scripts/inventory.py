@@ -16,6 +16,10 @@ The same range always yields the same rows; the review answers the questions per
 rows the patterns miss, but never drops one without saying why.
 `risk_signals` lists every area of references/risk.md with whether its signal fires (`RISK_SIGNALS`),
 then the areas the profiles add (`risk_areas`, references/profiles.md), marked `"added": true`.
+`--root` is a Matomo checkout, a plugin's own repository or a host repository that vendors Matomo core in a
+tracked subdirectory (resolve_profile.py); the core dir of a host repository (`--root app`) resolves from the host
+repository. Core's patterns see a host's core paths without the core dir (`core_path`, `signal_path`); paths outside
+it are matched as they are. Every path in the output is a repository path.
 
     python3 inventory.py --root <repo> --base <base-sha> --head <head-sha>
     python3 inventory.py --root <repo> --base <base-sha>          # working tree (matomo-develop)
@@ -85,7 +89,52 @@ HUNK = re.compile(r'^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@')
 
 
 def excluded(path):
+    """`path` is a core path (`core_path`)."""
     return any(fnmatch.fnmatch(path, g) for g in EXCLUDE)
+
+
+def resolve_root(root, paths=None):
+    """(root, paths) with the core dir of a host repository (`--root app`) resolved to the host repository's top
+    level, as resolve_profile.py does; `paths` given relative to `root` become relative to the host."""
+    root = os.path.abspath(root)
+    top = resolve_profile.host_root_of_core(root)
+    if not top:
+        return root, paths
+    return top, resolve_profile.rebase_to_host(root, top, paths) if paths is not None else None
+
+
+@functools.lru_cache(maxsize=None)
+def layout(root):
+    """(plugin, core_prefix) of the repository at `root`: the plugin's name in a plugin's own repository, and
+    `<core_dir>/` in a host repository that vendors Matomo core in `<core_dir>` (resolve_profile.host_core_dir)."""
+    root = os.path.abspath(root)
+    plugin = plugin_repository(root)
+    core_dir = None if plugin else resolve_profile.host_core_dir(root)
+    return plugin, f'{core_dir}/' if core_dir else ''
+
+
+def core_path(root, path):
+    """The repository path `path` as core's patterns see it: in a host repository a path under the core dir loses
+    that prefix (`app/core/Foo.php` -> `core/Foo.php`), every other path stays as it is. All matching of
+    core-checkout paths goes through this or `signal_path`; output, rows and git commands keep repository paths."""
+    prefix = layout(root)[1]
+    return path[len(prefix):] if prefix and path.startswith(prefix) else path
+
+
+def signal_path(root, path):
+    """The path RISK_SIGNALS globs match: `core_path`, prefixed with `plugins/<Name>/` in a plugin's own
+    repository."""
+    plugin = layout(root)[0]
+    return (f'plugins/{plugin}/' if plugin else '') + core_path(root, path)
+
+
+def plugin_dir(root, path):
+    """The repository directory (`plugins/<Name>/`, `app/plugins/<Name>/` in a host) of the plugin holding
+    repository path `path` in a checkout or host repository, else None."""
+    local = core_path(root, path)
+    if not local.startswith('plugins/') or local.count('/') < 2:
+        return None
+    return path[:len(path) - len(local)] + 'plugins/' + local.split('/')[1] + '/'
 
 
 def added_lines(root, base, head):
@@ -176,13 +225,13 @@ def grep_callers(root, head, pattern, globs, fixed=False):
     callers = []
     for hit in grep.stdout.splitlines():
         parts = hit.split(':', 3) if head else [None] + hit.split(':', 2)
-        if not any(fnmatch.fnmatch(parts[1], g) for g in CALLER_EXCLUDE):
+        if not any(fnmatch.fnmatch(core_path(root, parts[1]), g) for g in CALLER_EXCLUDE):
             callers.append(f'{parts[1]}:{parts[2]}')
     return callers
 
 
 def template_name(path):
-    """`plugins/Foo/templates/bar.twig` -> `@Foo/bar`, the name includes and renders use."""
+    """`plugins/Foo/templates/bar.twig` (a core path) -> `@Foo/bar`, the name includes and renders use."""
     m = re.match(r'plugins/(\w+)/templates/(.+)\.twig$', path)
     return f'@{m.group(1)}/{m.group(2)}' if m else None
 
@@ -196,7 +245,7 @@ def importers(root, head, path):
     name = module_name(path)
     callers = grep_callers(root, head, r"""(from|import\(?)\s*['"][^'"]*/""" + name + r"""(\.(vue|ts|js))?['"]""",
                            ['*.vue', '*.ts', '*.js'])
-    m = re.match(r'plugins/(\w+)/vue/src/', path)
+    m = re.match(r'plugins/(\w+)/vue/src/', core_path(root, path))
     if m and path.endswith('.vue'):
         callers += grep_callers(root, head, f'{m.group(1)}.{name}', ['*.twig', '*.php'], fixed=True)
     return [c for c in callers if not c.startswith(path + ':')]
@@ -205,7 +254,7 @@ def importers(root, head, path):
 def api_plugin(root, head, path):
     """The plugin whose HTTP API `path` defines: `plugins/Foo/API.php` in core, or `API.php` at a plugin repository's
     root, named by its `plugin.json`. None for any other file."""
-    m = re.match(r'plugins/(\w+)/API\.php$', path)
+    m = re.match(r'plugins/(\w+)/API\.php$', core_path(root, path))
     if m:
         return m.group(1)
     if path != 'API.php':
@@ -237,10 +286,10 @@ def changed_behaviour(root, base, head):
         mb = subprocess.run(['git', '-C', root, 'merge-base', base, head], capture_output=True, text=True)
         merge_base = mb.stdout.strip() or base
     for path, line in changed_hunks(root, base, head):
-        if excluded(path) or not path.endswith(('.php', '.twig') + JS_FILES):
+        if excluded(core_path(root, path)) or not path.endswith(('.php', '.twig') + JS_FILES):
             continue
         if path.endswith(('.twig', '.vue')):
-            name = template_name(path) if path.endswith('.twig') else module_name(path)
+            name = template_name(core_path(root, path)) if path.endswith('.twig') else module_name(path)
             if not name or path in seen or not read_at(root, merge_base, path):
                 continue  # a new template or component: what it does is a row of the other tables
             seen.add(path)
@@ -300,7 +349,7 @@ def inventory(root, base, head):
 
     changed = set()
     for path, line, text in added_lines(root, base, head):
-        if excluded(path):
+        if excluded(core_path(root, path)):
             continue
         changed.add(path)
         if COMMENT.match(text):
@@ -319,14 +368,13 @@ def inventory(root, base, head):
             for kind, _, pattern in stored:
                 if pattern.search(text):
                     add('stored', kind, path, n, text, 'changed-file')
-    plugins = sorted({p.split('/')[1] for p in changed if p.startswith('plugins/') and p.count('/') >= 2})
-    for plugin in plugins:
+    for directory in sorted({plugin_dir(root, p) for p in changed} - {None}):
         grep = subprocess.run(['git', '-C', root, 'grep', '-n', '-E', r'extends\s+(\\?Piwik\\Tracker\\)?LogTable\b',
-                               *([head] if head else []), '--', f'plugins/{plugin}/'], capture_output=True, text=True)
+                               *([head] if head else []), '--', directory], capture_output=True, text=True)
         for hit in grep.stdout.splitlines():
             parts = hit.split(':', 3) if head else [None] + hit.split(':', 2)
             _, path, line, text = parts
-            if not excluded(path):
+            if not excluded(core_path(root, path)):
                 add('stored', 'table-or-column', path, int(line), text, 'component-log-table')
     for table in rows:
         rows[table].sort(key=lambda r: (r['path'], r['line'], r['kind']))
@@ -338,7 +386,10 @@ def inventory(root, base, head):
 
 
 # Risk signals (references/risk.md, Signals). Each area has one or more signals; one hit fires the area.
-#   paths:    a changed file (repository path; in a plugin's own repository prefixed with plugins/<Name>/)
+#   paths:    a changed file, as `signal_path` maps its repository path: in a plugin's own repository prefixed
+#             with plugins/<Name>/, in a host repository without the core dir (`app/core/X.php` as `core/X.php`;
+#             paths outside the core dir unchanged). `in`, `outside`, `not`, BUILT, NON_CODE and the tests rule
+#             see the same mapped path; hits and `files` name repository paths
 #   not:      files excluded from `paths`
 #   lines:    a changed code line (added or removed, not blank or a comment) matching the pattern, in files
 #             matching `in` and not `outside`; `existing`: only in code that existed before the change;
@@ -661,8 +712,10 @@ def api_tagged(path, lines, line):
 def added_areas(root, plugin, paths):
     """Areas the profiles add (`risk_areas`, references/profiles.md), read through the resolver's functions, as
     (area, file, scope, globs). The Matomo root's areas apply to every change (scope ''), a plugin's to the
-    changes in it (scope `plugins/<Name>/`); the globs are relative to the scope. Invalid files and clashing
-    names are left out: the resolver reports them."""
+    changes in it (scope `plugins/<Name>/`, `app/plugins/<Name>/` for a plugin of a host repository's core); the
+    globs are relative to the scope. In a host repository the root is the host's (as in resolve_profile.py), its
+    globs relative to the host's top level. `paths` are repository paths, prefixed with `plugins/<Name>/` in a
+    plugin's own repository. Invalid files and clashing names are left out: the resolver reports them."""
     core = os.path.abspath(os.path.join(root, '..', '..')) if plugin else root
 
     def layer(directory):
@@ -673,13 +726,12 @@ def added_areas(root, plugin, paths):
         return directory, (profile or {}).get('risk_areas') or []
 
     root_layer = [layer(core)] if not plugin or resolve_profile.is_core_checkout(core) else []
-    names = [plugin] if plugin else sorted({p.split('/')[1] for p in paths
-                                            if p.startswith('plugins/') and p.count('/') >= 2})
+    scopes = [f'plugins/{plugin}/'] if plugin else sorted({plugin_dir(root, p) for p in paths} - {None})
     areas = []
-    for name in names or [None]:
-        own = [layer(root if plugin else os.path.join(root, 'plugins', name))] if name else []
+    for scope_dir in scopes or [None]:
+        own = [layer(root if plugin else os.path.join(root, scope_dir))] if scope_dir else []
         for area in resolve_profile.added_risk_areas(root_layer + own, [])[0]:
-            scope = f'plugins/{name}/' if own and area['base'] == own[0][0] else ''
+            scope = scope_dir if own and area['base'] == own[0][0] else ''
             entry = (area['area'], area['file'], scope, area['signals'])
             if entry not in areas:
                 areas.append(entry)
@@ -691,15 +743,22 @@ def risk_signals(root, base, head, rows, planned=None):
 
     With `planned` (paths a plan expects to touch, before any diff exists) only path signals are evaluated.
     """
-    plugin = plugin_repository(root)
+    plugin = layout(root)[0]
     prefix = f'plugins/{plugin}/' if plugin else ''
+
+    def full(path):
+        return signal_path(root, path)
+
+    def is_test(path):
+        return matches(core_path(root, path), SIGNAL_TESTS)
+
     merge_base = base
     if head:
         mb = subprocess.run(['git', '-C', root, 'merge-base', base, head], capture_output=True, text=True)
         merge_base = mb.stdout.strip() or base
     code = [(p, '+', 0, '') for p in planned] if planned is not None else list(changed_code_lines(root, base, head))
     files = {}
-    code = [c for c in code if not matches(prefix + c[0], NON_CODE)]
+    code = [c for c in code if not matches(full(c[0]), NON_CODE)]
     for path, sign, line, _ in code:
         if sign == '+' and not files.get(path):
             files[path] = line
@@ -740,16 +799,16 @@ def risk_signals(root, base, head, rows, planned=None):
         by file, tag and declaration, so a tag that only moved within its docblock is on both sides and drops out."""
         keys = {'+': {}, '-': {}}
         for path, sign, line, tag in changed_tag_lines(root, base, head):
-            if not matches(prefix + path, NON_CODE) and not matches(path, SIGNAL_TESTS):
+            if not matches(full(path), NON_CODE) and not is_test(path):
                 decl = tagged_declaration(path, lines_of(path, sign), line)
                 keys[sign].setdefault((path, tag, decl), line)
         return sorted((p, s, keys[s][p, t, d], t, d) for s, o in (('+', '-'), ('-', '+'))
                       for p, t, d in keys[s] if (p, t, d) not in keys[o])
 
     def tag_hit(sig, path, sign, tag, decl):
-        full = prefix + path
+        mapped = full(path)
         if tag not in sig['tags'] or (sig.get('removed') and sign != '-') or (sig.get('added') and sign != '+') \
-                or ('in' in sig and not matches(full, sig['in'])) or matches(full, sig.get('outside', [])):
+                or ('in' in sig and not matches(mapped, sig['in'])) or matches(mapped, sig.get('outside', [])):
             return False
         # a tag deleted together with its declaration is the declaration's removal, not a tag change
         if sign == '-' and not any(declaration_name(path, t) == decl for t in lines_of(path, '+')):
@@ -760,25 +819,25 @@ def risk_signals(root, base, head, rows, planned=None):
             return bool(at) and (not sig.get('was_api') or api_tagged(path, before, at))
         return True
 
-    def path_hit(path, sig, full=None):
-        full = prefix + path if full is None else full
-        if sig.get('not') and matches(full, sig['not']):
+    def path_hit(path, sig, mapped=None):
+        mapped = full(path) if mapped is None else mapped
+        if sig.get('not') and matches(mapped, sig['not']):
             return False
         globs = sig['paths']
-        if matches(path, SIGNAL_TESTS):
+        if is_test(path):
             globs = [g for g in globs if g.startswith('tests/')]
-        return matches(full, globs)
+        return matches(mapped, globs)
 
     def line_hit(sig, path, sign, line, text):
-        full = prefix + path
-        if not text or matches(path, SIGNAL_TESTS) or matches(full, BUILT):
+        mapped = full(path)
+        if not text or is_test(path) or matches(mapped, BUILT):
             return False
         if sig.get('api'):
             return path.endswith('.php') and path in tagged_files(sign) and api_tagged(path, lines_of(path, sign), line)
         if sig.get('vendor'):
             return bool(vendor_re) and path.endswith('.php') and bool(vendor_re.search(text))
         if sig.get('function'):
-            if not matches(full, sig['in']):
+            if not matches(mapped, sig['in']):
                 return False
             name, _, _ = enclosing_function(path, lines_of(path, sign), line)
             return name == sig['function']
@@ -790,8 +849,8 @@ def risk_signals(root, base, head, rows, planned=None):
                 return True
             name, _, _ = enclosing_function(path, lines_of(path, sign), line)
             return bool(name) and name in listeners(path, sign, registration)
-        if (sig.get('removed') and sign != '-') or ('in' in sig and not matches(full, sig['in'])) \
-                or ('outside' in sig and matches(full, sig['outside'])):
+        if (sig.get('removed') and sign != '-') or ('in' in sig and not matches(mapped, sig['in'])) \
+                or ('outside' in sig and matches(mapped, sig['outside'])):
             return False
         if not (re.search(sig['lines'], text) or (sig.get('status') and status_re and status_re.search(text))):
             return False
@@ -811,9 +870,8 @@ def risk_signals(root, base, head, rows, planned=None):
                 found += [f'{p}:{ln}' if ln else p for p, ln in sorted(files.items()) if path_hit(p, sig)]
             if planned is None and 'contains' in sig:
                 for p, ln in sorted(files.items()):
-                    full = prefix + p
-                    if matches(p, SIGNAL_TESTS) or not matches(full, sig['in']) \
-                            or matches(full, sig.get('outside', [])):
+                    mapped = full(p)
+                    if is_test(p) or not matches(mapped, sig['in']) or matches(mapped, sig.get('outside', [])):
                         continue
                     text = '\n'.join(lines_of(p, '+') or lines_of(p, '-'))
                     if re.search(sig['contains'], text):
@@ -821,7 +879,7 @@ def risk_signals(root, base, head, rows, planned=None):
             if planned is None and 'rows' in sig:
                 found += [f"{r['id']} {r['path']}:{r['line']}" for table in ('inputs', 'sinks', 'stored')
                           for r in rows[table] if r['kind'] in sig['rows'] and r['via'] == 'added-line'
-                          and not matches(r['path'], SIGNAL_TESTS)]
+                          and not is_test(r['path'])]
             if 'tags' in sig:
                 found += [f'{p}:{ln}' + (' (removed)' if s == '-' else '') for p, s, ln, t, d in tags
                           if tag_hit(sig, p, s, t, d)]
@@ -848,14 +906,18 @@ def risk_signals(root, base, head, rows, planned=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--root', required=True)
+    ap.add_argument('--root', required=True,
+                    help='Matomo checkout, plugin repository or host repository; the core dir of a host repository '
+                         'resolves from the host repository')
     ap.add_argument('--base')
     ap.add_argument('--head', default=None, help='omit to use the working tree against --base')
     ap.add_argument('--planned', nargs='+', metavar='PATH',
-                    help='only the risk signals of the paths a plan expects to touch (no diff needed)')
+                    help='only the risk signals of the paths a plan expects to touch (no diff needed), relative to '
+                         '--root as given')
     args = ap.parse_args()
     if not args.base and not args.planned:
         ap.error('--base is required unless --planned is given')
+    args.root, args.planned = resolve_root(args.root, args.planned)
     if args.planned:
         json.dump({'risk_signals': risk_signals(args.root, None, None, None, args.planned)}, sys.stdout, indent=2)
         print()

@@ -654,6 +654,176 @@ fired, sig = run({k: '<?php\n' for k in many}, many)
 arch = next(a for a in sig if a['area'] == 'Archiving')
 results.append((arch['files'] == sorted(many), 'files lists every hit file untruncated', ['files mismatch'], fired))
 
+# Host repository: Matomo core vendored in a tracked `app/`; core's patterns see `app/` stripped, output keeps
+# repository paths, host code keeps its own paths.
+INV = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'inventory.py')
+HOST_BASE = {'app/core/Version.php': "<?php\nfinal class Version\n{\n    const VERSION = '5.4.0';\n}\n",
+             'composer.json': '{"require": {"php": ">=7.2"}}'}
+
+
+def host(base, change, planned_root=None):
+    """(fired, signals, rows, repo) for a change in a host repository; the repository is removed afterwards, so
+    callers that need it pass a callback through `planned_root` instead."""
+    with tempfile.TemporaryDirectory() as d:
+        git(d, 'init', '-q')
+        git(d, 'config', 'user.email', 't@t'); git(d, 'config', 'user.name', 't')
+        git(d, 'config', 'commit.gpgsign', 'false')
+        write(d, {**HOST_BASE, **base})
+        git(d, 'add', '-A'); git(d, 'commit', '-qm', 'base')
+        write(d, change)
+        git(d, 'add', '-A'); git(d, 'commit', '-qm', 'change')
+        rows = inv.inventory(d, 'HEAD~1', 'HEAD')
+        sig = inv.risk_signals(d, 'HEAD~1', 'HEAD', rows)
+        extra = planned_root(d) if planned_root else None
+    return {a['area']: {h['signal'] for h in a['hits']} for a in sig if a['fires']}, sig, rows, extra
+
+
+def area(sig, name):
+    return next(a for a in sig if a['area'] == name)
+
+
+def cli(root, *args):
+    out = subprocess.run([sys.executable, INV, '--root', root, *args], capture_output=True, text=True)
+    return out.returncode, out.stdout
+
+
+for path, area_name, signal in [('app/core/ArchiveProcessor/Loader.php', 'Archiving', 'engine paths'),
+                                ('app/plugins/Foo/RecordBuilders/R.php', 'Archiving', 'plugin record code'),
+                                ('app/core/Updates/6.0.0.php', 'Upgrade cost', 'update files'),
+                                ('app/piwik.php', 'Tracking path', 'tracking paths'),
+                                ('app/js/piwik.js', 'Tracking path', 'tracking paths'),
+                                ('app/core/Plugin/Dimension/VisitDimension.php', 'Tracking path', 'tracking paths'),
+                                ('app/plugins/PrivacyManager/Config.php', 'Privacy controls', 'privacy plugin')]:
+    b, c = php(path)
+    fired, sig, _, _ = host(b, c)
+    check(f'host: {path} fires {area_name}', fired, expect=[(area_name, signal)])
+    results.append((area(sig, area_name)['files'] == [path], f'host: {path} reported as repository path',
+                    [str(area(sig, area_name))], fired))
+b, c = change_line('app/core/Updates/6.0.0.php', '$x = 1;', '$i->markArchivesAsInvalidated([1], [], "day");')
+check('host: invalidation in a core update file is not Archiving', host(b, c)[0],
+      expect=[('Upgrade cost', 'update files')], absent=[('Archiving', 'invalidation')])
+b, c = change_line('app/plugins/Foo/Model.php', '$x = 1;', "Db::query('DELETE FROM t');")
+fired, sig, _, _ = host(b, c)
+check('host: line signal in core', fired, expect=[('Data deletion', 'delete, truncate or drop')])
+results.append((area(sig, 'Data deletion')['hits'][0]['at'] == ['app/plugins/Foo/Model.php:6'],
+                'host: line hit names the repository path', [str(area(sig, 'Data deletion'))], fired))
+b, c = change_line('app/plugins/Foo/tests/Integration/ModelTest.php', '$x = 1;', "Db::query('DELETE FROM t');")
+check('host: delete in a core test fires nothing', host(b, c)[0], absent=['Data deletion'])
+b, c = php('app/tests/PHPUnit/Framework/Fixture.php')
+check('host: core test framework matches a tests/ glob', host(b, c)[0],
+      expect=[('Extension surface', 'DI definitions')])
+b, c = php('app/composer.lock', 'app/libs/Foo/Bar.php')
+fired, sig, _, _ = host(b, c)
+results.append((area(sig, 'Dependency updates')['files'] == ['app/composer.lock', 'app/libs/Foo/Bar.php'],
+                "host: core's lock file and libs", [str(area(sig, 'Dependency updates'))], fired))
+
+fired, sig, _, _ = host({'app/matomo.js': 'var a = 1;\n'}, {'app/matomo.js': 'var a = document.cookie;\n'})
+check("host: core's built tracker fires its path, not its lines", fired, expect=[('Tracking path', 'tracking paths')],
+      absent=['Privacy controls'])
+fired, sig, _, _ = host({'app/plugins/Foo/vue/dist/x.js': 'var a = 1;\n'},
+                        {'app/plugins/Foo/vue/dist/x.js': 'var a = document.cookie; window.location = 1;\n'})
+results.append((not any(a['fires'] for a in sig), "host: a core plugin's vue/dist is no code", [str(fired)], fired))
+
+
+def worktree(d):
+    write(d, {'app/core/Updates/6.0.0.php': PHP_CLASS % '$x = 2;', 'classes/Foo.php': PHP_CLASS % "$y = $_GET['a'];"})
+    rows = inv.inventory(d, 'HEAD', None)
+    return rows, inv.risk_signals(d, 'HEAD', None, rows)
+
+
+b, c = php('app/core/Updates/6.0.0.php', 'classes/Foo.php')
+_, _, _, (rows, sig) = host(b, c, worktree)
+results.append((area(sig, 'Upgrade cost')['files'] == ['app/core/Updates/6.0.0.php']
+                and [(r['kind'], r['path']) for r in rows['inputs']] == [('superglobal', 'classes/Foo.php')],
+                'host: working tree against a base', [str(rows['inputs']), str(area(sig, 'Upgrade cost'))], {}))
+b, c = change_line('classes/Foo.php', '$x = 1;', "$y = $_SERVER['HTTP_X'];")
+fired, sig, rows, _ = host(b, c)
+results.append(([(r['kind'], r['path']) for r in rows['inputs']] == [('superglobal', 'classes/Foo.php')]
+                and fired.get('User-provided data') and area(sig, 'User-provided data')['files'] == ['classes/Foo.php'],
+                'host: host code superglobal is an input row with its repository path', [str(rows['inputs'])], fired))
+b, c = change_line('app/vendor/foo/bar/Baz.php', '$x = 1;', "$y = $_SERVER['HTTP_X'];")
+fired, sig, rows, _ = host(b, c)
+results.append((rows['inputs'] == [], "host: core's vendor directory is excluded", [str(rows['inputs'])], fired))
+
+twig = '{% block content %}\n<p>%s</p>\n{% endblock %}\n'
+render = PHP_CLASS % "return $this->renderTemplate('@Foo/bar');"
+b = {'app/plugins/Foo/templates/bar.twig': twig.replace('%s', 'a'), 'classes/Render.php': render}
+fired, sig, rows, _ = host(b, {'app/plugins/Foo/templates/bar.twig': twig.replace('%s', 'b')})
+beh = [(r['kind'], r['path'], r['text'], r['callers']) for r in rows['behaviour']]
+results.append((beh == [('changed-template', 'app/plugins/Foo/templates/bar.twig', '@Foo/bar', ['classes/Render.php:6'])],
+                'host: core template row with repository paths and host callers', [str(beh)], fired))
+api = '<?php\nclass API extends \\Piwik\\Plugin\\API\n{\n    public function getX()\n    {\n        return %s;\n    }\n}\n'
+b = {'app/plugins/Foo/API.php': api % '1', 'classes/Client.php': PHP_CLASS % "Request::processRequest('Foo.getX');"}
+fired, sig, rows, _ = host(b, {'app/plugins/Foo/API.php': api % '2'})
+beh = [(r['path'], r['text'], r['callers']) for r in rows['behaviour']]
+results.append((beh == [('app/plugins/Foo/API.php', 'getX', ['classes/Client.php:6'])],
+                'host: core API method lists callers by its HTTP API name', [str(beh)], fired))
+vue = '<template>\n  <p>%s</p>\n</template>\n'
+b = {'app/plugins/Foo/vue/src/Bar/Bar.vue': vue % 'a',
+     'app/plugins/Foo/templates/x.twig': '<div vue-entry="Foo.Bar"></div>\n'}
+fired, sig, rows, _ = host(b, {'app/plugins/Foo/vue/src/Bar/Bar.vue': vue % 'b'})
+beh = [(r['kind'], r['path'], r['callers']) for r in rows['behaviour']]
+results.append((beh == [('changed-component', 'app/plugins/Foo/vue/src/Bar/Bar.vue', ['app/plugins/Foo/templates/x.twig:1'])],
+                'host: core Vue component mounted by name', [str(beh)], fired))
+log_table = '<?php\nclass T extends LogTable\n{\n}\n'
+b, c = php('app/plugins/Foo/Foo.php')
+fired, sig, rows, _ = host({**b, 'app/plugins/Foo/LogTable/T.php': log_table}, c)
+stored = [(r['path'], r['via']) for r in rows['stored']]
+results.append((stored == [('app/plugins/Foo/LogTable/T.php', 'component-log-table')],
+                "host: a core plugin's LogTable classes", [str(stored)], fired))
+
+# --root app resolves from the host repository and gives the same output as --root .
+b, c = change_line('app/core/Updates/6.0.0.php', '$x = 1;', "$y = $_GET['a'];")
+fired, sig, rows, (dot, app_, planned_dot, planned_app) = host(
+    {**b, 'classes/Foo.php': PHP_CLASS % '$x = 1;'}, {**c, 'classes/Foo.php': PHP_CLASS % "$y = $_SERVER['X'];"},
+    lambda d: (cli(d, '--base', 'HEAD~1', '--head', 'HEAD'), cli(os.path.join(d, 'app'), '--base', 'HEAD~1', '--head', 'HEAD'),
+               cli(d, '--planned', 'app/core/Archive.php', 'classes/X.php'),
+               cli(os.path.join(d, 'app'), '--planned', 'core/Archive.php', '../classes/X.php')))
+results.append((dot[0] == 0 and dot == app_ and json.loads(dot[1])['counts']['inputs'] == 2,
+                'host: --root app equals --root .', [dot[1][:300], app_[1][:300]], fired))
+results.append((planned_dot[0] == 0 and planned_dot == planned_app
+                and area(json.loads(planned_dot[1])['risk_signals'], 'Archiving')['files'] == ['app/core/Archive.php'],
+                'host: --planned paths are relative to --root as given', [planned_dot[1][:300], planned_app[1][:300]],
+                {}))
+
+# a symlinked --root app gives host paths too; files directly in a plugins/ directory belong to no plugin
+
+
+def symlinked(d):
+    with tempfile.TemporaryDirectory() as link_dir:
+        link = os.path.join(link_dir, 'repo')
+        os.symlink(d, link)
+        return (cli(os.path.join(link, 'app'), '--planned', 'core/Archive.php', 'plugins/Login/Controller.php'),
+                [inv.plugin_dir(d, p) for p in ('plugins/index.php', 'app/plugins/.htaccess', 'plugins/Foo/X.php',
+                                                'app/plugins/Login/Controller.php')])
+
+
+_, _, _, (linked, dirs) = host({'plugins/index.php': '<?php\n', 'app/plugins/.htaccess': 'deny\n'},
+                               {'classes/Foo.php': '<?php\n'}, symlinked)
+linked_files = area(json.loads(linked[1])['risk_signals'], 'Archiving')['files'] if linked[0] == 0 else None
+results.append((linked_files == ['app/core/Archive.php'], 'host: symlinked --root app --planned gives host paths',
+                [linked[1][:300]], {}))
+results.append((dirs == [None, None, 'plugins/Foo/', 'app/plugins/Login/'],
+                'host: plugin_dir ignores files directly in a plugins/ directory', [str(dirs)], {}))
+
+# Added areas in a host: the host root's, globs relative to the host's top level; a core plugin's, relative to it;
+# the vendored core's AGENTS.md is upstream's and not read
+host_area = {'AGENTS.md': PROFILE, 'RISKS.md': RISKS % ('Billing', '`classes/Billing/**`, `app/core/Usage.php`'),
+             'app/AGENTS.md': PROFILE, 'app/RISKS.md': RISKS % ('Upstream', '`**`'),
+             'app/plugins/Foo/AGENTS.md': PROFILE, 'app/plugins/Foo/RISKS.md': RISKS % ('Quotas', '`Limits/**`')}
+b, c = php('classes/Billing/Invoice.php', 'app/plugins/Foo/Limits/Quota.php')
+fired, sig, _, _ = host({**host_area, **b}, c)
+results.append((added(sig) == {'Billing': True, 'Quotas': True}
+                and area(sig, 'Billing')['files'] == ['classes/Billing/Invoice.php']
+                and area(sig, 'Quotas')['files'] == ['app/plugins/Foo/Limits/Quota.php']
+                and area(sig, 'Quotas')['defined_in'] == 'app/plugins/Foo/RISKS.md',
+                'host: host root and core plugin areas', [str(added(sig))], fired))
+b, c = php('app/core/Usage.php', 'plugins/Foo/Limits/Quota.php', 'Limits/Quota.php')
+fired, sig, _, _ = host({**host_area, **b}, c)
+results.append((added(sig) == {'Billing': True} and area(sig, 'Billing')['files'] == ['app/core/Usage.php'],
+                "host: root globs match repository paths; a core plugin's area stays in that plugin",
+                [str(added(sig))], fired))
+
 failed = [r for r in results if not r[0]]
 for ok, name, why, fired in results:
     if not ok:

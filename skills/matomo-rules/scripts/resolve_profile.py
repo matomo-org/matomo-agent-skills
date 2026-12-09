@@ -6,9 +6,18 @@ component's PHP / Matomo version envelope, applies `matomo-skills` blocks from A
 lists the rule files an agent has to read and the files of added risk areas. See
 references/profiles.md for the contract.
 
+The root is one of three layouts (`layout` in the output): a Matomo checkout (`core`), a plugin
+repository (`plugin`), or a host repository (`host`) that vendors Matomo core as tracked files in
+one immediate subdirectory (`core_dir`), such as Matomo for WordPress with core under `app/`. In a
+host repository, paths under the core dir belong to core or its plugins (files relative to the core
+dir), `plugins/<Name>` at the host root is a `plugin-host` component, everything else is the `host`
+component, and the profile that applies to every component is the host root's AGENTS.md block,
+never the vendored core's. A `--root` naming the core dir of a host repository resolves from the
+host repository's top level.
+
 Exit codes: 0 ok, 1 invalid profile (details in output and on stderr), 2 usage/environment error,
-3 the root is neither a Matomo checkout nor a plugin repository (`out_of_scope` in the output).
-Python 3 standard library only.
+3 the root is neither a Matomo checkout, a plugin repository nor a host repository with exactly one
+vendored core (`out_of_scope` in the output). Python 3 standard library only.
 """
 
 import argparse
@@ -283,6 +292,72 @@ def is_plugin_root(path):
     return os.path.isfile(os.path.join(path, "plugin.json")) and not is_core_checkout(path)
 
 
+def git_soft(root, *args):
+    """Lines `git -C root <args>` prints, or None when git fails (not a repository, no git)."""
+    try:
+        out = subprocess.run(["git", "-C", root, *args], check=True, capture_output=True,
+                             text=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return [l for l in out.stdout.splitlines() if l]
+
+
+def repo_toplevel(path):
+    """Absolute top level of the git repository holding `path`, or None outside one."""
+    out = git_soft(path, "rev-parse", "--show-toplevel")
+    return os.path.abspath(out[0]) if out else None
+
+
+def host_core_candidates(root):
+    """Immediate subdirectories `<d>` of `root` whose `<d>/core/Version.php` is tracked in the
+    repository `root` is the top level of, sorted. Empty when `root` is a Matomo checkout or a
+    plugin repository, is not its repository's top level, or vendors no core.
+
+    Tracking is what counts: an untracked checkout, a nested repository or a submodule in `<d>`
+    does not make `root` a host repository (CI-tooling repositories that check Matomo out in a
+    subdirectory stay out of scope).
+    """
+    if is_core_checkout(root) or os.path.isfile(os.path.join(root, "plugin.json")):
+        return []
+    top = repo_toplevel(root)
+    if not top or not os.path.samefile(top, root):
+        return []
+    tracked = git_soft(root, "ls-files", "--", ":(glob)*/core/Version.php") or []
+    return sorted(path.split("/")[0] for path in tracked
+                  if path.count("/") == 2 and is_core_checkout(os.path.join(root, path.split("/")[0])))
+
+
+def host_core_dir(root):
+    """The core dir of a host repository: the one immediate subdirectory of `root` holding a Matomo
+    core tracked in `root`'s own repository (`host_core_candidates`), relative to `root`, such as
+    `app` in Matomo for WordPress. None when `root` is not a host repository, including when more
+    than one subdirectory qualifies."""
+    candidates = host_core_candidates(root)
+    return candidates[0] if len(candidates) == 1 else None
+
+
+def host_root_of_core(core_root):
+    """The host repository top level when `core_root` is the core dir of a host repository (a core
+    checkout that is not its repository's top level), else None."""
+    if not is_core_checkout(core_root):
+        return None
+    top = repo_toplevel(core_root)
+    if not top or os.path.samefile(top, core_root):
+        return None
+    core_dir = host_core_dir(top)
+    if core_dir and os.path.samefile(os.path.join(top, core_dir), core_root):
+        return top
+    return None
+
+
+def rebase_to_host(core_root, host_top, paths):
+    """`paths` given relative to `core_root`, the core dir of the host repository at `host_top`
+    (`host_root_of_core`), as host-relative paths. Built from the core dir's host-relative name, so
+    a `core_root` reached through a symlink still gives `<core dir>/<path>`."""
+    core_dir = os.path.relpath(os.path.realpath(core_root), os.path.realpath(host_top))
+    return [os.path.normpath(os.path.join(core_dir, p)) for p in paths]
+
+
 def core_envelope(core_root):
     php = matomo = None
     composer = os.path.join(core_root, "composer.json")
@@ -432,7 +507,11 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
     # Unlike the other keys, `risk_areas` adds up: each layer's files, relative to its AGENTS.md.
     risk_layers = [(os.path.dirname(sources[0]), profile.pop("risk_areas", None) or [])] \
         if sources else []
-    if comp["kind"] != "core" and comp.get("abs_root") and os.path.isdir(comp["abs_root"]):
+    # `rules` paths are relative to the directory of the AGENTS.md that supplied the key.
+    rules_base = os.path.dirname(sources[0]) if sources else comp.get("abs_root") or ""
+    # Core and the host repository have no block of their own: the root block is theirs.
+    if comp["kind"] not in ("core", "host") and comp.get("abs_root") \
+            and os.path.isdir(comp["abs_root"]):
         try:
             own, own_path = agents_profile(comp["abs_root"])
         except ProfileError as exc:
@@ -441,6 +520,8 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
             own, own_path = None, None
         if own:
             risk_layers.append((comp["abs_root"], own.pop("risk_areas", None) or []))
+            if "rules" in own:
+                rules_base = comp["abs_root"]
             profile.update(own)
             sources.append(own_path)
 
@@ -466,7 +547,7 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
 
     local_rules = {}
     for rel in profile.get("rules") or []:
-        path = os.path.join(comp.get("abs_root") or "", rel)
+        path = os.path.join(rules_base, rel)
         if not os.path.isfile(path):
             errors.append(f"{comp['name']}: local rule file not found: {rel}")
             continue
@@ -480,7 +561,7 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
             errors.append(f"{path}: rule ids already defined: {', '.join(sorted(clash))}")
         local_rules.update(file_rules)
         local_files.append(path)
-        replace_rules(comp.get("abs_root") or "", path, meta.get("replaces", []), rules,
+        replace_rules(rules_base, path, meta.get("replaces", []), rules,
                       disabled, errors)
 
     for rule_id, reason in (profile.get("exclude") or {}).items():
@@ -520,87 +601,155 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
     }
 
 
-def build_components(root, paths):
-    """Group changed paths by owning component."""
-    components = {}
+def core_plugin_component(repo_root, core_dir, name, submodules, core_php, core_matomo):
+    """The component of plugin `name` of the Matomo core at `<repo_root>/<core_dir>` (`core_dir` is
+    "" when the repository is the Matomo checkout itself).
 
-    def component(key, **data):
+    `plugin-separate` when the plugin is a submodule or its own repository, `plugin-bundled` when
+    the plugin's files are tracked in `repo_root`'s repository, `plugin-deleted` when the directory
+    is gone. `submodules` holds the `.gitmodules` paths of `repo_root`, relative to it.
+    """
+    prefix = f"{core_dir}/" if core_dir else ""
+    core_root = os.path.join(repo_root, core_dir) if core_dir else repo_root
+    abs_root = os.path.join(core_root, "plugins", name)
+    profile_error = None
+    try:
+        meta_name, require, version = plugin_metadata(abs_root) \
+            if os.path.isdir(abs_root) else (None, {}, None)
+    except ProfileError as exc:
+        meta_name, require, version, profile_error = None, {}, None, str(exc)
+    kind = "plugin-deleted"
+    if f"{prefix}plugins/{name}" in submodules:
+        kind = "plugin-separate"
+    elif os.path.isdir(abs_root):
+        top = git(abs_root, "rev-parse", "--show-toplevel")[0]
+        repo_top = repo_toplevel(repo_root) or repo_root
+        kind = "plugin-bundled" if os.path.samefile(top, repo_top) \
+            and git(repo_root, "ls-files", "--", f"{prefix}plugins/{name}") else "plugin-separate"
+    matomo_min = lower_bound(require.get("matomo"))
+    if kind == "plugin-bundled" and not matomo_min:
+        matomo_min = core_matomo
+    php_min = lower_bound(require.get("php"))
+    if not php_min and kind == "plugin-bundled":
+        php_min = core_php
+    if not php_min and major(matomo_min) == major(core_matomo):
+        php_min = core_php
+    versioning = shipped = None
+    if kind == "plugin-bundled":
+        versioning, shipped = "core", True
+    elif kind == "plugin-separate":
+        versioning = plugin_versioning(abs_root, name, version, core_root)
+        shipped = shipped_with_core(name, core_root)
+    return dict(name=meta_name or name, kind=kind, root=f"{prefix}plugins/{name}",
+                abs_root=abs_root, versioning=versioning, shipped_with_core=shipped,
+                php_min=php_min, matomo_min=matomo_min, profile_error=profile_error)
+
+
+def host_plugin_component(root, name, host_php, core_matomo):
+    """The `plugin-host` component of `plugins/<name>` at a host repository's root: a Matomo plugin
+    the host ships outside the vendored core. Its envelope is its plugin.json `require`, else the
+    host's PHP and the vendored core's version; `versioning` and `shipped_with_core` stay None."""
+    abs_root = os.path.join(root, "plugins", name)
+    profile_error = None
+    try:
+        meta_name, require, _ = plugin_metadata(abs_root) \
+            if os.path.isdir(abs_root) else (None, {}, None)
+    except ProfileError as exc:
+        meta_name, require, profile_error = None, {}, str(exc)
+    return dict(name=meta_name or name, kind="plugin-host", root=f"plugins/{name}",
+                abs_root=abs_root, versioning=None, shipped_with_core=None,
+                php_min=lower_bound(require.get("php")) or host_php,
+                matomo_min=lower_bound(require.get("matomo")) or core_matomo,
+                profile_error=profile_error)
+
+
+def build_components(root, paths, core_dir=None):
+    """Group changed paths by owning component. `core_dir` is set when `root` is a host repository
+    (`host_core_dir`); `paths` are then relative to the host repository."""
+    components = {}  # keyed by component root: names can repeat across core and host plugins
+
+    def component(key, factory):
         if key not in components:
-            components[key] = dict(data, files=[])
+            components[key] = dict(factory(), files=[])
         return components[key]
 
     if is_plugin_root(root):
         name, require, version = plugin_metadata(root)
         name = name or os.path.basename(os.path.abspath(root))
-        comp = component(name, name=name, kind="plugin-repository", root=".", abs_root=root,
-                         versioning=plugin_versioning(root, name, version),
-                         shipped_with_core=shipped_with_core(
-                             name, os.path.dirname(os.path.dirname(os.path.abspath(root)))),
-                         php_min=lower_bound(require.get("php")),
-                         matomo_min=lower_bound(require.get("matomo")))
+        comp = component(".", lambda: dict(
+            name=name, kind="plugin-repository", root=".", abs_root=root,
+            versioning=plugin_versioning(root, name, version),
+            shipped_with_core=shipped_with_core(
+                name, os.path.dirname(os.path.dirname(os.path.abspath(root)))),
+            php_min=lower_bound(require.get("php")),
+            matomo_min=lower_bound(require.get("matomo"))))
         comp["files"].extend(paths)
         return list(components.values())
 
-    core_php, core_matomo = core_envelope(root)
+    core_root = os.path.join(root, core_dir) if core_dir else root
+    core_php, core_matomo = core_envelope(core_root)
     gitmodules = os.path.join(root, ".gitmodules")
     submodules = set(re.findall(r"^\s*path\s*=\s*(\S+)", read(gitmodules), re.M)) \
         if os.path.isfile(gitmodules) else set()
+    host_php = None
+    if core_dir:
+        composer = os.path.join(root, "composer.json")
+        if os.path.isfile(composer):
+            host_php = lower_bound(json.loads(read(composer)).get("require", {}).get("php"))
+        host_php = host_php or core_php
+
+    def in_plugin(path, parts):
+        """`parts` (the path's parts below the repository or core dir) lie in a plugin. A bare
+        `plugins/<x>` is one unless it is a regular file: a submodule pointer move, a plugin
+        directory, or one that is gone. Files sitting directly in `plugins/` are not plugins."""
+        if len(parts) < 2 or parts[0] != "plugins":
+            return False
+        return len(parts) > 2 or path in submodules \
+            or not os.path.isfile(os.path.join(root, path))
+
     for path in paths:
         parts = path.split("/")
-        if len(parts) >= 2 and parts[0] == "plugins":
+        if core_dir and parts[0] != core_dir:
+            if in_plugin(path, parts):
+                name = parts[1]
+                component(f"plugins/{name}", lambda: host_plugin_component(
+                    root, name, host_php, core_matomo))["files"].append("/".join(parts[2:]) or ".")
+            else:
+                component(".", lambda: dict(
+                    name="host", kind="host", root=".", abs_root=root, versioning=None,
+                    shipped_with_core=None, php_min=host_php,
+                    matomo_min=core_matomo))["files"].append(path)
+            continue
+        if core_dir:
+            parts = parts[1:]
+        prefix = f"{core_dir}/" if core_dir else ""
+        if in_plugin(path, parts):
             name = parts[1]
-            abs_root = os.path.join(root, "plugins", name)
-            if name not in components:
-                profile_error = None
-                try:
-                    meta_name, require, version = plugin_metadata(abs_root) \
-                        if os.path.isdir(abs_root) else (None, {}, None)
-                except ProfileError as exc:
-                    meta_name, require, version, profile_error = None, {}, None, str(exc)
-                kind = "plugin-deleted"
-                if f"plugins/{name}" in submodules:
-                    kind = "plugin-separate"
-                elif os.path.isdir(abs_root):
-                    top = git(abs_root, "rev-parse", "--show-toplevel")[0]
-                    kind = "plugin-bundled" if os.path.samefile(top, root) \
-                        and git(root, "ls-files", "--", f"plugins/{name}") else "plugin-separate"
-                matomo_min = lower_bound(require.get("matomo"))
-                if kind == "plugin-bundled" and not matomo_min:
-                    matomo_min = core_matomo
-                php_min = lower_bound(require.get("php"))
-                if not php_min and kind == "plugin-bundled":
-                    php_min = core_php
-                if not php_min and major(matomo_min) == major(core_matomo):
-                    php_min = core_php
-                versioning = shipped = None
-                if kind == "plugin-bundled":
-                    versioning, shipped = "core", True
-                elif kind == "plugin-separate":
-                    versioning = plugin_versioning(abs_root, name, version, root)
-                    shipped = shipped_with_core(name, root)
-                component(name, name=meta_name or name, kind=kind, root=f"plugins/{name}",
-                          abs_root=abs_root, versioning=versioning, shipped_with_core=shipped,
-                          php_min=php_min,
-                          matomo_min=matomo_min, profile_error=profile_error)
+            comp = component(f"{prefix}plugins/{name}", lambda: core_plugin_component(
+                root, core_dir or "", name, submodules, core_php, core_matomo))
             # A bare `plugins/<Name>` path is a submodule pointer move.
-            components[name]["files"].append("/".join(parts[2:]) or ".")
+            comp["files"].append("/".join(parts[2:]) or ".")
         else:
-            component("core", name="core", kind="core", root=".", abs_root=root,
-                      versioning="core", php_min=core_php,
-                      matomo_min=core_matomo)["files"].append(path)
+            component(core_dir or ".", lambda: dict(
+                name="core", kind="core", root=core_dir or ".", abs_root=core_root,
+                versioning="core", php_min=core_php,
+                matomo_min=core_matomo))["files"].append("/".join(parts) or ".")
     return list(components.values())
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", default=".", help="Matomo checkout or plugin repository root")
+    parser.add_argument("--root", default=".",
+                        help="Matomo checkout, plugin repository or host repository root; the "
+                        "core dir of a host repository resolves from the host repository")
     parser.add_argument("--base", help="base revision; diffs <base>...<head>")
     parser.add_argument("--head", help="head revision (default HEAD)")
     parser.add_argument("--worktree", action="store_true",
                         help="use uncommitted and untracked changes against HEAD")
     parser.add_argument("--tiers", help="comma-separated tiers (release,quality,process); list only "
                         "rule sets containing rules of these tiers")
-    parser.add_argument("paths", nargs="*", help="explicit changed paths, relative to --root")
+    parser.add_argument("paths", nargs="*", help="explicit changed paths, relative to --root "
+                        "as given")
     args = parser.parse_args()
     args.root = os.path.abspath(args.root)
     tiers = set(args.tiers.split(",")) if args.tiers else None
@@ -610,12 +759,32 @@ def main():
     if not os.path.isdir(args.root):
         print(f"error: root not found: {args.root}", file=sys.stderr)
         return 2
-    if not is_core_checkout(args.root) and not is_plugin_root(args.root):
-        reason = "neither a Matomo checkout (core/Version.php) nor a plugin repository (plugin.json)"
-        print(json.dumps({"root": args.root, "out_of_scope": reason, "components": [], "errors": []},
-                         indent=2))
-        print(f"out of scope: {args.root} is {reason}", file=sys.stderr)
-        return 3
+    # The core dir of a host repository resolves from the host repository. Explicit paths stay
+    # relative to --root as given.
+    host_top = host_root_of_core(args.root)
+    if host_top:
+        args.paths = rebase_to_host(args.root, host_top, args.paths)
+        args.root = host_top
+    core_dir = None
+    if is_core_checkout(args.root):
+        layout = "core"
+    elif is_plugin_root(args.root):
+        layout = "plugin"
+    else:
+        candidates = host_core_candidates(args.root)
+        if len(candidates) == 1:
+            layout, core_dir = "host", candidates[0]
+        else:
+            reason = ("neither a Matomo checkout (core/Version.php), a plugin repository "
+                      "(plugin.json) nor a host repository (a Matomo core tracked in one immediate "
+                      "subdirectory)")
+            if candidates:
+                reason = ("a host repository with more than one vendored Matomo core: "
+                          + ", ".join(candidates))
+            print(json.dumps({"root": args.root, "layout": None, "core_dir": None,
+                              "out_of_scope": reason, "components": [], "errors": []}, indent=2))
+            print(f"out of scope: {args.root} is {reason}", file=sys.stderr)
+            return 3
 
     errors = []
     try:
@@ -625,27 +794,32 @@ def main():
         return 2
 
     # The Matomo root AGENTS.md applies to everything in the checkout. From a standalone plugin
-    # repository mounted inside a checkout, it is two levels up.
-    matomo_root = args.root if is_core_checkout(args.root) else None
-    if matomo_root is None and is_core_checkout(os.path.join(args.root, "..", "..")):
+    # repository mounted inside a checkout, it is two levels up. In a host repository it is the host
+    # root's AGENTS.md: the vendored core's copy is upstream's, replaced on every core update.
+    matomo_root = args.root if layout == "core" else None
+    if layout == "host":
+        matomo_root = os.path.join(args.root, core_dir)
+    elif matomo_root is None and is_core_checkout(os.path.join(args.root, "..", "..")):
         matomo_root = os.path.abspath(os.path.join(args.root, "..", ".."))
+    profile_root = args.root if layout == "host" else matomo_root
     root_profile = None
-    if matomo_root:
+    if profile_root:
         try:
-            root_profile = agents_profile(matomo_root)
+            root_profile = agents_profile(profile_root)
         except ProfileError as exc:
             errors.append(str(exc))
 
     try:
         paths = changed_paths(args)
-        comps = build_components(args.root, paths)
+        comps = build_components(args.root, paths, core_dir)
         resolved = [resolve_component(c, sets, rules, variants, root_profile, errors, tiers)
                     for c in comps]
     except ProfileError as exc:
         errors.append(str(exc))
         resolved = []
 
-    result = {"root": args.root, "matomo_root": matomo_root,
+    result = {"root": args.root, "matomo_root": matomo_root, "layout": layout,
+              "core_dir": core_dir,
               "tiers": sorted(tiers) if tiers else sorted(TIERS), "components": resolved,
               "errors": errors}
     print(json.dumps(result, indent=2))
