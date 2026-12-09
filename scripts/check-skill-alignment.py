@@ -37,7 +37,7 @@ Usage:
     scripts/check-skill-alignment.py <skill-name>   # one skill by directory name
 
 `<skill-name>` is a placeholder; replace it with a real skill directory name such as
-matomo-review. Passed literally it exits 2 reporting an unknown skill.
+matomo-dev-review. Passed literally it exits 2 reporting an unknown skill.
 
 Exits 0 when clean, 1 when findings, 2 on a usage or environment error.
 """
@@ -56,6 +56,8 @@ except ImportError:
 
 FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 SKILL_REF = re.compile(r"`(matomo-[a-z0-9-]+)`")
+# Backticked matomo-* names that are not skills: the AGENTS.md profile block's info string.
+NOT_SKILLS = {"matomo-skills"}
 DOLLAR_REF = re.compile(r"\$(matomo-[a-z0-9-]+)")
 
 COMMAND_WORDS = ("git", "ddev", "gh", "rg", "grep", "find", "test", "curl")
@@ -270,7 +272,7 @@ def check_skill(directory, known, inventory):
                 f"{skill_path}: unexpected frontmatter keys: {', '.join(sorted(extra))}"
             )
 
-    for ref in sorted(set(SKILL_REF.findall(skill_text))):
+    for ref in sorted(set(SKILL_REF.findall(skill_text)) - NOT_SKILLS):
         if ref not in known:
             findings.append(f"{skill_path}: references unknown skill `{ref}`")
 
