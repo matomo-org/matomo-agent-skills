@@ -73,9 +73,10 @@ selects with the base profile.
 A skill is loaded the way the agent harness would load it: read its `SKILL.md`, then every file it
 points to for what the change touches ("for X, see `<file>`", where the changed or enclosing code
 does X), and the pointers in those files in turn, also where they lead into another installed
-companion skill (`../<other-skill>/references/…`). The files it points to for a
-**floor-carrying security topic** are always loaded, whatever the change touches. Those topics are,
-by these exact names, `authentication`, `authorisation and permissions` (both including a failed
+companion skill (`../<other-skill>/references/…`). Every file the `SKILL.md` points to is also
+opened, whatever the change touches and under whatever heading the pointer stands, and is loaded
+when any part of it addresses a **floor-carrying security topic**. Those topics are, by these exact
+names, `authentication`, `authorisation and permissions` (both including a failed
 check that still returns success or data; other status-code questions are not floor-carrying),
 `input handling`, `escaping and output encoding` and `information exposure`.
 `matomo-develop` loads while planning; in every lane's review, the companion pass loads.
@@ -104,13 +105,19 @@ Its brief:
 - the repository root and `release-review.md` section 0, as every other pass gets them;
 - the skill's name and the absolute paths of its `SKILL.md` and directory;
 - the absolute paths of the directories of the other installed companion skills the profile does
-  not exclude, which are evidence it may open (Loading);
+  not exclude, which are evidence it may open (Loading): the `directory` of every
+  `installed_companion_skills` entry except this skill and the excluded ones, copied from the
+  resolver output, never retyped; the main context checks that their number is the number of
+  installed skills less the excluded ones and this one;
 - the pinned `<range>`, the changed files of the components the skill was selected for, and the
   enclosing code to read;
 - from this file: the Loading section, this section from "Its task" to the end of the returned
   list, the Findings section, and the Applying section's opening paragraph with its "Reviews"
   bullet, never the `matomo-ci-review` or `matomo-develop` one;
 - the components' `php_min` and `matomo_min` where the guidance depends on versions.
+
+Nothing else: no suspected defect, hypothesis, question or conclusion of the main context or of
+another pass, so that the pass judges the code only against the skill.
 
 Its task: load the skill (Loading), then review the diff and its enclosing code against that
 guidance. It returns every candidate it finds, in every lane; filtering by floor is the main
@@ -130,6 +137,12 @@ lines, is `open` on all five topics and is reported as `did not run` (Report lin
 join the review's other candidates (`release-review.md` step 8), where the main context replaces a
 candidate's `<skill>:<ref>` with the Matomo rule that covers the mechanism, if one does
 (Findings).
+
+Candidates of different passes at the same `<path>:<line>` stay separate candidates: each is
+verified with its own quote and counted on the report line. When more than one of them is kept for
+the same defect, the report carries one finding: under the Matomo rule that covers it, else under
+the label of the kept candidate whose skill sorts first by name, with the other labels named in its
+text.
 
 **Gating.** An `open` topic is an open floor-carrying answer (`release-review.md` step 6):
 `matomo-ci-review` lists it under `Open`, so the result is `incomplete`; `matomo-dev-review` puts
