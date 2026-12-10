@@ -74,21 +74,20 @@ defect itself. Claims in the Risk section are `RISK-04`'s.
 
 The hand-back names the companion skills selected for each component in the companion-skills line
 (`references/companion-skills.md`, "Report line"): those its profile requires and those whose
-description covers the changed code ("Selecting"). It carries every companion question with its
-answers ("Questions"). A finding under this rule is either of:
+description covers the changed code ("Selecting"). A finding under this rule is either of:
 
+- a selected skill whose companion pass did not run in the self-review of `matomo-develop`: the
+  line's `open:` names it as `did not run (<skill>)` ("Report line"); a skill selected only for its
+  procedure (`procedure:`) gets no pass and is exempt;
 - an installed skill the profile requires, or whose description plainly covers the changed code (the
-  kind of code, or an API, subsystem or topic the changed or enclosing code uses), that the line
-  omits;
-- a selected skill whose questions were not answered, or that gave none without a reason.
+  kind of code, or an API, subsystem or topic the changed or enclosing code uses), that the
+  hand-back or PR line omits.
 
-A selection that is borderline, one that careful selections can make either way, is not a finding,
-whichever way the line decided it; nor are questions that differ in number or wording from the
-review's own, only unanswered ones. Each case is reported under "Not verified", never as a finding,
-when its evidence is absent: the first without the line, the second without the questions and
-their answers, in both the `matomo-develop` hand-back and the PR description (as for a third-party
-PR). A defect the skill's guidance describes is reported once, under the Matomo rule or companion
-label that covers it, not also here.
+A borderline selection, one that careful selections can make either way, is not a finding,
+whichever way the line decided it. When neither a `matomo-develop` hand-back nor the PR
+description carries the line (as for a third-party PR), each case is reported under "Not
+verified", never as a finding. A defect the skill's guidance describes is reported once, under the Matomo rule or
+companion label that covers it, not also here.
 
 ### DEV-10 · Required companion skills are installed
 `process` `major`

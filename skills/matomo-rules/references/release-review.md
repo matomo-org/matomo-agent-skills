@@ -61,10 +61,9 @@ continue with core rules for that component.
 
 Select the companion skills per component from the resolver's `installed_companion_skills` and the
 component's `companion_skills` by what their descriptions say they are for (`companion-skills.md`,
-"Selecting"), recording why each was selected or not; load every file each selected skill points
-to for a topic the change touches ("Loading"), and write the companion questions ("Questions") for
-the briefs, steps 6–8 and the report line. A required skill that is not installed is a gap the
-entry skill reports (`companion-skills.md`, "Gaps"); the review continues.
+"Selecting"), recording why each was selected or not; each selected skill gets a companion pass in
+step 7. A required skill that is not installed is a gap the entry skill reports
+(`companion-skills.md`, "Gaps"); the review continues.
 
 A profile the range changes applies from the next change, not to the range itself. When the range
 changes an `AGENTS.md` with a `matomo-skills` block, or a rule, variant or risk-area file a profile
@@ -118,6 +117,10 @@ candidates; the main context copies the answer lines unchanged into its working 
 and question has a written answer. A row without written answer lines was not reviewed, whatever
 the report says.
 
+The **companion passes** (step 7) run one sub-agent per selected companion skill at every size
+whenever the agent can delegate, like the security pass, and return candidates and topic lines
+(`companion-skills.md`, "Companion pass").
+
 The verification sub-agent runs whenever step 8 has a candidate to verify, at any size: none is
 reported without it, and the context that raised a candidate never verifies it. Budget, cost or time
 is never a reason to verify inline, even when the review then exceeds its budget; only a missing
@@ -128,8 +131,8 @@ is never withheld because no verifier sub-agent was available. The inventories a
 recall, not where they run.
 
 Sub-agents are only used where the agent can delegate; otherwise run the same step inline, the
-security pass first and on its own, then the stored-state and behaviour passes, still writing every
-answer line, and say so under "Not reviewed" (`matomo-ci-review`) or "Not verified" (`matomo-dev-review`). The report states how each pass ran (the entry
+security pass first and on its own, then the stored-state and behaviour passes, then one companion
+pass per selected skill, still writing every answer line, and say so under "Not reviewed" (`matomo-ci-review`) or "Not verified" (`matomo-dev-review`). The report states how each pass ran (the entry
 skill's `Passes` line), so a skipped pass is visible. Sub-agents return rows or
 candidates with evidence, never final severities: merging, de-duplicating and scoring stay in the
 main context.
@@ -340,9 +343,9 @@ C01 Q2c open — traced to plugins/Foo/API.php and plugins/Bar/Model.php; not re
 ```
 
 The **floor-carrying questions** are input questions 1–3, sink questions 1–3, stored-state questions
-1–6 and each kind's own, behaviour questions 2a–2f, 4 and 5, and the floor-carrying companion
-security questions, by their merged answer (`companion-skills.md`, "Questions"). An `open` answer to
-one of them means the review cannot vouch that no floor is met there; the entry skill reports it as
+1–6 and each kind's own, behaviour questions 2a–2f, 4 and 5; a companion pass's `open` topic counts
+as an `open` answer to one (`companion-skills.md`, "Companion pass"). An `open` answer to one of
+them means the review cannot vouch that no floor is met there; the entry skill reports it as
 such.
 
 An answer that rests on core behaviour ("core validates this parameter", "this hook runs once per
@@ -358,11 +361,7 @@ and the text of the rules they name (`SEC-02`, `SEC-06`, `SEC-08`..`SEC-11`, `CO
 pass sub-agent gets the behaviour rows with their callers and the behaviour questions (2a–2f answered separately) with `COR-01..04`,
 `TEST-01`, `DOC-01`, `PERF-07`, `DEP-02` and `DEP-03`. For all of them, give the sub-agent: the repository root, the pinned `<range>`, the rows, the hunks that contain
 them, the question list above with the text of the rules it names, the answer format with its
-definition of `met`, `unmet`, `n/a` and `open`, the companion briefing (`companion-skills.md`,
-"Sub-agent briefs"), whose questions it answers where they bear on its rows, and section 0. Only
-the security pass also gets the security-pass part of the briefing: it answers every security
-question and may add questions; the other passes never add one (`companion-skills.md`, "Sub-agent
-briefs"). Ask it to trace each row as far as needed to answer — callers, core code the value flows
+definition of `met`, `unmet`, `n/a` and `open`, and section 0. Ask it to trace each row as far as needed to answer — callers, core code the value flows
 into, the PrivacyManager paths a table is reached through — and to return the answer lines in the
 format above, then its candidates. Nothing else. The sub-agent returns synchronously; the main
 context waits for it.
@@ -391,29 +390,27 @@ inventory results as given; do not redo them.
    docblocks, plugin changelog and version, user docs and help text, user-facing strings and their
    translation wiring, changed expected test output that implies a behaviour change.
 
-Answer every companion question (`companion-skills.md`, "Questions") that bears on the files and
-that no inventory pass answered, under the question its consequence belongs to; an `unmet` answer
-is a candidate, and one no Matomo rule covers cites the question's companion label
-(`companion-skills.md`, "Findings").
-
 Trace outside the diff as far as needed to confirm or disprove a candidate — and no further.
 
 A slice sub-agent gets its files, the pinned `<range>`, the five questions with the loaded rule
-text, the inventory results, the companion briefing and section 0, and
-returns candidates as `<path>:<line>` — `<rule or companion label>` — defect — evidence.
+text, the inventory results and section 0, and
+returns candidates as `<path>:<line>` — `<rule>` — defect — evidence.
+
+**Companion passes.** Each selected companion skill gets one companion pass, a read-only sub-agent
+with the brief, task and output `companion-skills.md`, "Companion pass", defines, at every size
+(step 4). It covers the changed files of the components the skill was selected for, whatever their
+review depth. Its candidates go to step 8 with the others; its `open` topics are reported as
+`open` answers to floor-carrying questions (step 6).
 
 ## 8. Verify before reporting
 
 Every candidate is verified, whichever pass raised it, except `RISK-*` ones (the risk pass is their
-separate context); `matomo-ci-review` verifies only the gating ones: a candidate whose rule is
+separate context); `matomo-ci-review` verifies only the gating ones, companion candidates included: a candidate whose rule is
 `locked` or defaults to `blocking`, or that meets a floor in `severity.md`; `matomo-dev-review`
 skips `quality`-tier candidates in its `light` files. A candidate found after step 8 is verified
 before it is reported.
 
-So is every conflict between companion answers at one place that `companion-skills.md`, "Questions",
-sends to the verifier, with both answers; an `unmet` answer's conflict is verified with its own
-candidate, once, and in `matomo-ci-review` a conflict on a floor-carrying security question is
-gating. So is every `met` or `n/a` answer to a floor-carrying question (step 6) that rests on a
+So is every `met` or `n/a` answer to a floor-carrying question (step 6) that rests on a
 claim about core behaviour. The verifier re-reads the cited core code and returns `holds` or
 `wrong`; a `wrong` answer becomes `unmet` and its row a candidate, verified like the others.
 
@@ -426,13 +423,13 @@ claim about core behaviour. The verifier re-reads the cited core code and return
 4. Keep it only if it survives; if it still rests on something no readable code settles, keep it
    and add an `Unconfirmed:` sentence naming that fact.
 
-One verification sub-agent gets all candidates at once, with section 0 and the companion briefing,
-and returns per candidate `keep` or `drop` with evidence, and `base: same | different`. The main
-context marks each candidate that rests on companion guidance with the IDs of the companion
-questions it answers; for each such candidate the verifier opens the source file of each question
-named, and its verdict also quotes the line or lines it checked, from the file, not from the brief:
-`companion: <absolute path>:<line>[-<line>] "<lines, verbatim>"`, at least for each question's
-first, most specific source (`companion-skills.md`, "Sub-agent briefs"). It judges facts — is the
+One verification sub-agent gets all candidates at once, with section 0, and returns per candidate
+`keep` or `drop` with evidence, and `base: same | different`. A **companion candidate** (one a
+companion pass returned) comes with its `companion:` quote and the absolute paths of its skill's
+`SKILL.md` and directory; the verifier re-reads the quoted lines from the file, and its verdict
+quotes the lines it checked, from the file, not from the brief, as
+`companion: <absolute path>:<line>[-<line>] "<lines, verbatim>"` (`companion-skills.md`,
+"Findings"). It judges facts — is the
 defect real and reachable as described — never severity: do not give it severities, and ignore any
 severity opinion it returns. `base` comes from `git show <base-sha>:<path>`: `same` when the
 behaviour described already happened at base for the same input; a file absent at base is
@@ -441,14 +438,12 @@ input, path or default that reaches it and the candidate is not that the change 
 intent or a rule requires (an incomplete protection, a missing migration, doc or test). It did not
 raise the candidates, so it has no stake in them.
 
-A verdict on a candidate that rests on companion guidance whose `companion:` quote of a question's
-first source is missing, or does not match the file at that range, is void, `keep` and `drop` alike.
-The main context dispatches the verifier once more, for those candidates only, with the same brief.
-A candidate whose new verdict still lacks a matching quote is **not verified**: it is kept as a
-finding (a conflict whose stronger answer is `open`: as an `open` answer) with the sentence
-`Unconfirmed: verifier did not check <skill>/<path>`, one per unchecked first source, its question's
-merged answer stays the stronger one (`companion-skills.md`, "Questions"), and the entry skill
-counts it on its Verification line. Its severity is set in step 9 as for any finding:
+A verdict on a companion candidate whose `companion:` quote is missing, or does not match the file
+at that range, is void, `keep` and `drop` alike. The main context dispatches the verifier once more,
+for those candidates only, with the same brief. A candidate whose new verdict still lacks a
+matching quote is **not verified**: it is kept as a finding with the sentence
+`Unconfirmed: verifier did not check <skill>/<path>`, and the entry skill counts it on its
+Verification line. Its severity is set in step 9 as for any finding:
 `matomo-ci-review` keeps a floor's severity, so a gating one makes the result `fail`, never
 `incomplete`; `matomo-dev-review` caps it at `major` when the unchecked criterion is itself the
 defect (its cap for an `Unconfirmed:` fact that is the defect).

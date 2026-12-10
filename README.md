@@ -13,7 +13,7 @@ for the domains the Matomo rules do not cover.
 - Runs tools: yes (ddev checks, builds, tests; in a host repository's own code, the host's documented tooling).
 2. `matomo-ci-review`
 - Unattended PR gate for a Matomo core, plugin or host repository: would this break customers once released? Fails only on security or privacy defects, data loss, directly broken UI/UX/API, broken installs or upgrades, severely degraded performance; `incomplete` when it could not finish such a check.
-- Applies: release rules, and the criteria of the companion skills that cover the change for what meets a floor; reports blocking and all security findings; `incomplete` when a required companion skill is not installed.
+- Applies: release rules, and the criteria of the companion skills that cover the change for what meets a floor; reports blocking and all security findings; `incomplete` when a required companion skill is not installed or a companion pass leaves a security topic open.
 - Runs tools: read-only, never tests.
 3. `matomo-dev-review`
 - Reviewing a branch/PR of a Matomo core, plugin or host repository before merge: everything CI checks, plus engineering quality and whether the development guardrails were applied.
@@ -135,19 +135,19 @@ skills: every installed skill whose description covers the changed code, by the 
 skill for developing WordPress plugins covers Matomo for WordPress's plugin code) or by the APIs,
 subsystems and topics the changed and enclosing code use, including when in doubt, plus those the
 profile's `companion_skills` requires, minus those it excludes. Reviews leave out a skill that only
-sets up environments, triages projects, routes to other skills or runs tooling. Each selected
-skill's `SKILL.md` is read and followed to every file it points to for a topic the change touches;
-the criteria that apply become numbered companion questions, each quoting its criterion verbatim
-with the source file's absolute path, which every review sub-agent except the risk pass gets and
-answers where they bear on its part of the change. Security questions go to the security pass, the
-only pass that may add questions, and an open answer to one on authentication, permissions, input,
-escaping or information exposure leaves the CI review `incomplete`. The
-verifier's verdict on a finding that rests on a companion skill quotes the source lines it checked,
-or the finding counts as not verified. Findings cite a
-Matomo rule where one covers the mechanism, else a companion label `<skill>:<ref>`, with severity
-from the Matomo severity rules. Reviews never run a companion skill's scripts or environments; every
-report names the selected skills with their reasons, the ones not selected, and how many companion
-questions were unmet, dropped or open. A required skill that is not installed makes the CI review `incomplete` and
+sets up environments, triages projects, routes to other skills or runs tooling. Each selected skill
+gets one read-only companion pass: a sub-agent that loads the skill as the agent harness would
+(its `SKILL.md`, then every file it points to for what the change touches, always including its
+authentication, permissions, input, escaping and information-exposure guidance), reviews the
+change against it and returns candidates that quote their criterion with its source lines. The
+candidates are verified like any other, and the verifier quotes the source lines it checked, or the
+finding counts as not verified. A security topic a pass could not decide leaves the CI review
+`incomplete`. `matomo-develop` loads the selected skills while planning and runs the same pass in
+its self-review. Findings cite a Matomo rule where one covers the mechanism, else a companion label
+`<skill>:<ref>`, with severity from the Matomo severity rules. Reviews never run a companion
+skill's scripts or environments; every report names the selected skills with their reasons, the
+ones not selected, how many companion candidates were kept or dropped, and the security topics
+left open. A required skill that is not installed makes the CI review `incomplete` and
 is a `DEV-10` finding in the dev review. Details:
 [`skills/matomo-rules/references/companion-skills.md`](skills/matomo-rules/references/companion-skills.md).
 

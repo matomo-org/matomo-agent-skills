@@ -37,9 +37,8 @@ is expected to have run before; do not compensate for it here.
    `npm` or the application.
 2. Apply `release` rules only (resolve with `--tiers release`); the `process` and `risk` sets are never loaded.
    Select the companion skills the profile requires or whose description covers the changed code,
-   load every file they point to for a topic the change touches, and answer their companion
-   questions only to find what meets a floor; never run anything they describe
-   (`matomo-rules/references/companion-skills.md`).
+   and run one read-only companion pass per selected skill, applying its guidance only to find what
+   meets a floor; never run anything they describe (`matomo-rules/references/companion-skills.md`).
 3. Report exactly two kinds of finding, with severity per `matomo-rules/references/severity.md`:
    - every `blocking` finding — one that meets a floor (security or privacy, data loss, directly
      broken UI/UX/API, broken installation or upgrade, severely degraded performance);
@@ -77,8 +76,8 @@ headings and line labels literally, without added markup.
 
 **Scope:** `<sha7>...<sha7>` · <name> (<kind>, php ≥<php_min>, matomo ≥<matomo_min>[, <set>: <variant>]), ... · rule sets: <resolver rule_sets, union>
 **Inventories:** <n> inputs (<m> unmet) · <n> sinks (<m> unmet) · <n> stored-state rows (<m> unmet) · <n> behaviour rows (<m> unmet) · <reviewable size> lines
-**Passes:** security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows>
-**Companion skills:** <the report line of `matomo-rules/references/companion-skills.md`, with `below the gate`>
+**Passes:** security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows> · companion <skill>: <sub-agent | inline: reason>; ... | companion: none selected
+**Companion skills:** <the report line of `matomo-rules/references/companion-skills.md`>
 **Verification:** <n> gating candidates, <k> dropped, <q> not verified (no companion quote)[: `<RULE-ID or companion label>` `<path>:<line>` — dropped by `<path>:<line>`; ...][ · inline: reason]
 **Rows:** <n> unmet answers · <a> in findings · below the gate: <row IDs, e.g. I02 Q3, T05 Q10, or none> · dropped: <row IDs or none>
 
@@ -90,6 +89,7 @@ headings and line labels literally, without added markup.
 
 ### Open
 - `<row> <question>` — <what was traced, what was not reached>
+- companion skill `<skill>` — <topic | did not run>: <why the companion pass left it open>
 - companion skill `<skill>` — required by <components>, not installed
 - companion skill entry `<name>` — invalid in <AGENTS.md path>: <resolver error>
 
@@ -102,13 +102,13 @@ headings and line labels literally, without added markup.
   second. A finding that names a `locked` rule after its own (`release-review.md` step 9) carries both
   IDs in its rule slot and appears in one section only.
 - `Companion skills` is the report line defined in `matomo-rules/references/companion-skills.md`,
-  "Report line", with its `below the gate` field.
-- `Passes` says how each inventory pass of `release-review.md` step 4 ran. `inline` needs its
+  "Report line".
+- `Passes` says how each inventory pass and each companion pass of `release-review.md` step 4 ran. `inline` needs its
   reason (the agent cannot delegate), and is valid only when every row's answer lines were written.
 - `Open` lists every `open` answer to a floor-carrying question (`release-review.md` step 6), copied
-  from its answer line, the floor-carrying companion security questions included, by their merged
-  answer (`matomo-rules/references/companion-skills.md`, "Questions"; an `open` answer to another
-  companion question is not listed and does not gate), every companion skill a component's profile requires that is not
+  from its answer line, every `open` topic of a companion pass (one per skill and topic, or one
+  `did not run` per skill, as on the Companion skills line's `open:`; `matomo-rules/references/companion-skills.md`, "Companion pass"),
+  every companion skill a component's profile requires that is not
   installed (the resolver's `missing`), and every rejected `companion_skills` entry (`invalid`), as
   `matomo-rules/references/companion-skills.md`, "Gaps", says; `open=` counts them. Omit the section when there are none.
 - `result`: `fail` if `Blocking` or `Security` has a finding; otherwise `incomplete` if `Open` has an

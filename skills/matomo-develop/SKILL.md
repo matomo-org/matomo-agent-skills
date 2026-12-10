@@ -32,12 +32,10 @@ skills (other skills installed beside these) are selected and applied per
    companion skills and the host repository's own documented tooling (tooling.md, "Host
    repositories").
 4. Read the rule files the resolver lists, plus content-signal sets (`matomo-rules/SKILL.md`).
-   Select the companion skills per component by what their descriptions say they cover, load every
-   file each selected skill points to for a topic the change touches, and write the companion
-   questions (`matomo-rules/references/companion-skills.md`, "Selecting" to "Questions"). The plan
-   names the selected skills with their reasons (`DEV-09`) and answers each question with the
-   mechanism you will use; a required skill that is not installed (`missing`) is a gap to state
-   (`DEV-10`).
+   Select the companion skills per component by what their descriptions say they cover and load
+   each selected skill (`matomo-rules/references/companion-skills.md`, "Selecting" and "Loading").
+   The plan names the selected skills with their reasons (`DEV-09`) and the guidance it follows; a
+   required skill that is not installed (`missing`) is a gap to state (`DEV-10`).
    Read the code around the change and one or two neighbours that already do something similar.
 
 ## 2. Plan the minimal change
@@ -95,6 +93,7 @@ marker — approving the plan answers the question. Write the record only after 
 ## 3. Implement
 
 - Match the surrounding code (`DEV-03`); use the plugin's variant where the profile selects one.
+- Write the code against the loaded guidance of the selected companion skills.
 - Reuse existing helpers and components (`ARCH-04`, `VUE-07`) before writing new ones.
 - Add or update the test that proves the change (`TEST-02`, `TEST-03`) — lightest level that works.
 - Write the extra tests the plan marked "now" (`RISK-03`).
@@ -111,14 +110,12 @@ lighter one.
 1. `git status --porcelain` and `git diff HEAD` — review your own hunks, not just file names.
    Include untracked files you created.
 2. Re-run the resolver with `--worktree` so newly touched files pick up their rule sets, and
-   select the companion skills again from the diff, load every file a selected skill points to for
-   a topic the diff touches that is not loaded yet, and write the companion questions again from
-   the diff for every selected skill
-   (`matomo-rules/references/companion-skills.md`, "Questions").
+   select the companion skills again from the diff (`matomo-rules/references/companion-skills.md`,
+   "Selecting").
 3. Run `matomo-rules/references/release-review.md` steps 4–9 on the working tree, with all tiers:
    the mechanical checks, all four inventories with every question answered per row from the code
-   (not from the plan), the five questions, every companion question answered from the code,
-   verification and scoring. A row the plan did not list,
+   (not from the plan), the five questions, one companion pass per selected skill
+   (`companion-skills.md`, "Companion pass"), verification and scoring. A row the plan did not list,
    or an answer that differs from the plan, is fixed or re-planned, not carried forward. `<range>` is `HEAD` (working tree against the last commit)
    or `<base>` when the change spans commits. Section 0 does not exclude the untracked files the
    change itself adds. Enumerate the rows with
@@ -170,14 +167,16 @@ Report briefly:
 
 - What changed, per file group, and why it is the minimal change.
 - Checks and tests run with their result; anything skipped and why (`DEV-07`).
-- Companion skills: the report line of `matomo-rules/references/companion-skills.md`, with each
-  required skill that is not installed (`DEV-09`, `DEV-10`). Offer it for the PR description.
+- Companion skills: the report line of `matomo-rules/references/companion-skills.md`, from the last
+  self-review pass, with each required skill that is not installed (`DEV-09`, `DEV-10`), and each
+  `open:` topic as a gap the user must see, with its reason (`DEV-07`). Offer it for the PR
+  description.
 - Self-review result: `clean`, or each remaining finding with its rule ID and why it was not
-  fixed.
+  fixed. It is not `clean` while a companion topic is `open` for a reason you could resolve (a
+  pointed-to file not loaded, a pass not run); an open topic you cannot resolve is reported, never
+  hidden.
 - Inventory: each row with its answers and file:line evidence, one line per row, e.g.
-  `I01 idSite (plugins/Foo/API.php:42) — authority met plugins/Foo/API.php:45 · out-of-set met core/Site.php:120 · bound n/a (int) · sinks: S02`,
-  then each companion question with its answer lines and each `not asked:` line, every source
-  cited as `<skill>/<path inside the skill directory>` (`companion-skills.md`, "Questions").
+  `I01 idSite (plugins/Foo/API.php:42) — authority met plugins/Foo/API.php:45 · out-of-set met core/Site.php:120 · bound n/a (int) · sinks: S02`.
   Offer it as an "Inventory" section for the PR description. Every answer in it must be true
   (`DEV-08`): reviews re-derive it.
 - Risk: the "Risk" section for the PR description in the form of

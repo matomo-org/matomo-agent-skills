@@ -36,12 +36,12 @@ runs inline for budget, cost or time, even when the review then exceeds its budg
 
 | Depth | Pass 1 | Pass 2 | Verified (step 8) |
 | --- | --- | --- | --- |
-| `deep` | after the inventory passes and at every size, the general read (step 7, questions 2–5) of these files runs in one high-risk sub-agent with the slice brief of step 7 (companion briefing included) and the area lines; it also traces, at head and base, the callers and consumers of each `high` trigger that no behaviour row covers, and reports an expected test the diff lacks as `TEST-03` | in full | every candidate |
+| `deep` | after the inventory passes and at every size, the general read (step 7, questions 2–5) of these files runs in one high-risk sub-agent with the slice brief of step 7 and the area lines; it also traces, at head and base, the callers and consumers of each `high` trigger that no behaviour row covers, and reports an expected test the diff lacks as `TEST-03` | in full | every candidate |
 | `standard` | as `release-review.md` | in full | every candidate |
 | `light` | as `release-review.md` | `Check:` hits and `TEST-03` only | every candidate except `quality`-tier ones |
 
-Candidates the high-risk sub-agent raises are always verified. Companion questions are answered in
-every file whatever its depth (`matomo-rules/references/companion-skills.md`, "Questions"). The security pass, mechanical checks,
+Candidates the high-risk sub-agent raises are always verified. Companion passes cover every changed
+file of their components whatever its depth (`release-review.md` step 7). The security pass, mechanical checks,
 inventories and `locked` rules ignore depth; depth never changes a severity.
 
 ## Pass 1 — Release (the CI procedure, all findings)
@@ -103,9 +103,9 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 - `DEV-08` — compare the PR's "Inventory" section, if any, with the inventories pass 1 derived.
   Every row it claims `met` that pass 1 found `unmet` is a `DEV-08` finding next to the pass 1
   finding for the defect. Rows pass 1 found that the section omits are listed in the same finding.
-- `DEV-09` — compare the companion-skills line and the companion questions of the `matomo-develop`
-  hand-back or the PR description with the selection and questions of pass 1 (`release-review.md`
-  step 2): a finding only in the cases `DEV-09` names, and "Not verified" where it says so.
+- `DEV-09` — compare the companion-skills line of the `matomo-develop` hand-back or the PR
+  description with the selection of pass 1 (`release-review.md` step 2): a finding only in the
+  cases `DEV-09` names, and "Not verified" where it says so.
 - `DEV-10` — each skill the resolver reports as `missing`, and each `invalid` entry, for a reviewed
   component is a `DEV-10` finding naming it and the components it applies to; the review ran without
   its criteria there (`matomo-rules/references/companion-skills.md`, "Gaps").
@@ -143,14 +143,12 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
 ### Checked
 - Rule sets: <list> · disabled by profile: <IDs with reason, or none>
 - Companion skills: <the report line of `matomo-rules/references/companion-skills.md`>
-- Not asked: <none, or one sub-bullet per `not asked:` line of `companion-skills.md`, "Questions", its source as `<skill>/<path inside the skill directory>`>
-  - <`not asked:` line>
 - Inventories: <n> inputs (<m> unmet) · <n> sinks (<m> unmet) · <n> stored-state rows (<m> unmet) · <n> behaviour rows (<m> unmet) · <reviewable size> lines
-- Passes: security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows> · risk <sub-agent | inline: reason> · high-risk <sub-agent | none>
+- Passes: security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows> · risk <sub-agent | inline: reason> · high-risk <sub-agent | none> · companion <skill>: <sub-agent | inline: reason>; ... | companion: none selected
 - Depth: deep <paths, or none> · standard <n> files · light <n> files
 - Verification: <n> candidates, <k> dropped, <u> unverified (light), <q> not verified (no companion quote)[: `<RULE-ID or companion label>` `<path>:<line>` — dropped by `<path>:<line>`; ...][ · inline: reason]
 - Rows: <n> unmet answers, all in findings above[, dropped: <row IDs>]
-- Open: <every `open` answer line to a floor-carrying question (for a companion question, its `open` merged answer), and the `Unconfirmed:` fact of each finding capped at major, or none>
+- Open: <every `open` answer line to a floor-carrying question, every `open:` entry of the Companion skills line, and the `Unconfirmed:` fact of each finding capped at major, or none>
 - Not verified: <what could not be assessed and why, or none>
 ```
 
@@ -165,7 +163,7 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
   never annotated as accepted.
 - Copy the template's headings and line labels literally (`- Passes:`, not `- **Passes:**`).
 - The Companion skills line is the report line defined in
-  `matomo-rules/references/companion-skills.md`, "Report line", without `below the gate`.
+  `matomo-rules/references/companion-skills.md`, "Report line".
 - Omit empty sections, except `Risk`, which is always present unless the verdict is
   `Not applicable` (`Overall: none listed` when your classification lists no area); say `No findings.` under Release when it is empty. `RISK-*`
   findings go under Guardrails.
@@ -182,6 +180,6 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
   under Quality, never `no-rule`, and names the precedent. `no-rule` is only for a Quality
   finding no rule covers, at `major` or `minor` by impact. Before using it, check the rules of
   the finding's topic (a test finding against `tests.md`, a performance one against
-  `performance.md`) and cite one that fits, then the companion questions' labels; if none does, file
-  `no-rule`.
+  `performance.md`) and cite one that fits, then a companion label where a companion criterion
+  fits; if none does, file `no-rule`.
 - Do not fix code during the review unless the user asks; then switch to `matomo-develop`.

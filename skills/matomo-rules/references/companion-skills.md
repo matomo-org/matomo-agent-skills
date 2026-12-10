@@ -70,147 +70,70 @@ selects with the base profile.
 
 ## Loading
 
-The main context reads each selected skill's `SKILL.md` and follows the skill's own pointers to the
-files relevant to the change, as the skill directs for that kind of code, and the pointers in those
-files in turn, also where they lead into another installed companion skill
-(`../<other-skill>/references/…`).
-
-Before it writes any question, it loads every file that the `SKILL.md`, or a file it points to,
-points to for a topic the change touches: a pointer names a topic ("for X, see `<file>`"), and the
-change touches it when the changed or enclosing code does X. One topic the change touches is enough
-to load the file, also when the `SKILL.md` itself states criteria on that topic. The files pointed
-to for a topic the table in Questions marks as always loaded are loaded whatever the change touches,
-so their criteria always become questions or `not asked:` lines (Questions). A question on a topic
-whose pointed-to file was not loaded is not written (Questions).
+A skill is loaded the way the agent harness would load it: read its `SKILL.md`, then every file it
+points to for what the change touches ("for X, see `<file>`", where the changed or enclosing code
+does X), and the pointers in those files in turn, also where they lead into another installed
+companion skill (`../<other-skill>/references/…`). The files it points to for a
+**floor-carrying security topic** are always loaded, whatever the change touches. Those topics are,
+by these exact names, `authentication`, `authorisation and permissions` (both including a failed
+check that still returns success or data; other status-code questions are not floor-carrying),
+`input handling`, `escaping and output encoding` and `information exposure`.
+`matomo-develop` loads while planning; in every lane's review, the companion pass loads.
 
 The **companion evidence** of a component is every file inside the directory of every installed
 companion skill its profile does not exclude, whether a pointer leads to it or not and whatever it
-is called; there is no file-name or heading rule. It does not depend on what was selected, so two
-runs over one range see the same evidence (`release-review.md` section 0); selection decides only
-which skills produce questions. A skill's directory is the directory of its `skill_file`, as
-listed, and a relative pointer resolves against it without resolving symlinks. Nothing else of a
+is called. It does not depend on what was selected, so two runs over one range see the same
+evidence (`release-review.md` section 0). A skill's directory is the directory of its `skill_file`,
+as listed, and a relative pointer resolves against it without resolving symlinks. Nothing else of a
 skill is evidence or input: not anything outside those directories, nor anything it links on the
 web. Reading a script or asset is allowed; running it is not (Applying).
 
-## Questions
+## Companion pass
 
-From what it loaded, the main context writes the criteria that apply to this change as numbered
-**companion questions**, once for the whole change, in the order the skills were selected:
+Each selected skill gets one **companion pass**: one read-only sub-agent, at every size, in
+`matomo-dev-review`, `matomo-ci-review` and the self-review of `matomo-develop` (`release-review.md`
+step 7). Without delegation it runs inline like the other passes (`release-review.md` step 4). No
+other sub-agent gets companion guidance, except the verifier (Findings); the risk pass gets nothing
+of companion skills (`risk-pass.md`).
 
-```text
-K01 [<components>] <question the code must answer yes to> — source: <source> — label: `<skill>:<ref>` — criterion: "<criterion, quoted verbatim>"
-not asked: <reason it cannot bear on the change> — source: <source> — criterion: "<criterion, quoted verbatim>"
-```
+Its brief:
 
-- Each question is one criterion from the guidance, phrased against this change's code
-  (`Does every new handler that saves settings check the caller's permission first?`), never a
-  copy of the whole file. The label follows Findings.
-- `<source>` is the file the criterion came from, plus ` § <heading>`, the nearest heading above
-  the criterion, where there is one. Its form depends on where the line goes, never on who wrote
-  it: in a brief (anything given to a sub-agent, Sub-agent briefs) it is the file's absolute path,
-  for questions, `not asked:` lines and the questions the security pass returns alike, never a path
-  relative to the skill or the repository; in a report, a hand-back or anything offered for a PR
-  description it is `<skill>/<path inside the skill directory>`, never an absolute local path.
-- A K or `not asked:` line is split only on the anchored separators ` — source: `, ` — label: `
-  and ` — criterion: "`, never on a bare ` — `, which a heading in `<source>` may contain. No
-  question or reason contains one of those anchors.
-- `criterion:` is always the last field and runs to the end of the line, so the quote may contain
-  any character. It is the text that states the criterion, copied from the source file: the
-  sentence or the one to few lines that state it, joined with single spaces, markdown kept as
-  written; leave out only words that do not bear on the criterion, marking each omission `…`.
-  Never paraphrase or summarise it: a sub-agent answers from the quote without opening the file.
-  A question resting on more than one passage of its source quotes each, joined by ` … `.
-- Every question rests on a loaded file: a question on a topic whose pointed-to file was not
-  loaded is not allowed (Loading). Its source is the most specific loaded file that states the
-  criterion: the pointed-to file before the file that points to it, also when the `SKILL.md`
-  states the same criterion. Identical criteria stated in several places share one question or
-  one `not asked:` line, whose `source:` lists every source, most specific first, separated by
-  ` + ` immediately followed by the start of a path (`/` in a brief, `<skill>/` in a report); the
-  list is split only at such a ` + `, never at one inside a heading. Its label follows the first.
-- A criterion that cannot bear on the changed or enclosing code gives no question (one on a topic
-  that requires line coverage, in the table below, gets a `not asked:` line instead). A selected
-  skill that gives none says why in its reason on the report line (`no criterion bears on the
-  change`), under the same character limits as every reason (Selecting).
+- its lane (`matomo-ci-review`, `matomo-dev-review` or `matomo-develop` self-review) and the
+  statement that it is read-only and never runs a companion skill's procedures, scripts or
+  commands;
+- the repository root and `release-review.md` section 0, as every other pass gets them;
+- the skill's name and the absolute paths of its `SKILL.md` and directory;
+- the absolute paths of the directories of the other installed companion skills the profile does
+  not exclude, which are evidence it may open (Loading);
+- the pinned `<range>`, the changed files of the components the skill was selected for, and the
+  enclosing code to read;
+- from this file: the Loading section, this section from "Its task" to the end of the returned
+  list, the Findings section, and the Applying section's opening paragraph with its "Reviews"
+  bullet, never the `matomo-ci-review` or `matomo-develop` one;
+- the components' `php_min` and `matomo_min` where the guidance depends on versions.
 
-The topic a criterion is on decides where its question goes and what it carries:
+Its task: load the skill (Loading), then review the diff and its enclosing code against that
+guidance. It returns every candidate it finds, in every lane; filtering by floor is the main
+context's (`release-review.md` step 8). It returns:
 
-| Topic class | To the security pass | Floor-carrying (gates CI through `Open`) | Line coverage required | Always loaded |
-| --- | --- | --- | --- | --- |
-| **Floor-carrying security topics**: authentication, authorisation and permissions, input handling, escaping and output encoding, information exposure, authentication or authorisation status codes | yes | yes | yes | yes |
-| **Other security topics**: output's response shape, pagination, discovery, other headers and status codes | yes | no | no | no |
-| All other topics | no | no | no | no |
+- the files it loaded, one per line;
+- candidates, each as `<path>:<line>` — `<skill>:<ref>` — defect — `companion: <absolute
+  path>:<line>[-<line>] "<lines, verbatim>"`, the criterion copied from the file;
+- one line for each of the five floor-carrying security topics, by its name in Loading:
+  `<topic>: checked — <skill>/<loaded file>[, …]`, the loaded files that address it;
+  `<topic>: open: <why>` when it could not decide; or `<topic>: not covered` only when neither
+  the `SKILL.md` nor any file it points to addresses the topic.
 
-The questions on the first two rows are the **security questions**, an output criterion such as an
-error response carrying a status included (Sub-agent briefs). Floor-carrying (`release-review.md`
-step 6) means an `open` merged answer is reported where the entry skill reports open floor-carrying
-answers (`matomo-ci-review`: under `Open`, making the result `incomplete`; `matomo-dev-review`: on
-its `Open` line). Always loaded: Loading.
+The main context checks the topic lines: a missing line counts as `open`, and so does a `checked`
+line that names no file of the loaded-files list. A pass that did not run, or returned no topic
+lines, is `open` on all five topics and is reported as `did not run` (Report line). Its candidates
+join the review's other candidates (`release-review.md` step 8), where the main context replaces a
+candidate's `<skill>:<ref>` with the Matomo rule that covers the mechanism, if one does
+(Findings).
 
-- A **criterion line** is any normative statement, imperatives included (`use prepared
-  statements`, `escape at output`), not only one with must, never, always or should. **Line
-  coverage**: in every loaded file a pointer names for a topic that requires it (table), and in
-  every section of a selected skill's `SKILL.md` on one, every criterion line on such a topic gets
-  exactly one question or exactly one `not asked:` line below the questions, in the format above,
-  the reason saying why it cannot bear on the change; so does such a line anywhere else in what
-  was loaded. When nothing in a section can bear on the change (no code of the kind it governs),
-  one `not asked:` line may cover the whole section with one reason: its source gives the
-  section's heading, and its criterion quotes the section's first criterion line followed by
-  ` …`.
-- Only the security pass adds questions, and only through the security-pass part of its brief
-  (Sub-agent briefs); every other pass answers and never adds. The security pass derives them from
-  the selected skills' guidance, among them every criterion line that line coverage requires and
-  that it finds without a question or `not asked:` line (Sub-agent briefs), quoting each criterion
-  from a file it opened itself, and returns them with its answers in the same format, quote and
-  absolute source included, numbered after the main context's. Before adding one it checks that no
-  existing question covers the same criterion; if one does, it answers that one instead. When
-  merging, the main context renumbers the added questions after its own, in the order the passes
-  returned (with one security pass per component, two may each return a `K08`), updates their answer
-  lines to match, and adds them to the list and the count. Questions that state the same criterion
-  are then folded into one: the lowest ID stays, its `source:` the union of their sources, most
-  specific first, and every answer line of the others moves to it under that ID. A question another
-  pass returns is not merged; its answers are ignored.
-- A question is answered against its quoted criterion, like an inventory question
-  (`release-review.md` step 6), one line per question and place, with `met`, `unmet`, `n/a` or
-  `open` and evidence: `K03 unmet — <path>:<line> <what fails>`. An `unmet` answer is a candidate
-  (`release-review.md` step 8), and its severity follows Findings. Questions are answered in every
-  file the change touches, whatever its review depth.
-- The **merged answer** of a question at a place is what the count, `Open` and the findings use;
-  the answer lines are kept only as the record. With one answer it is that answer. When passes
-  give different answers at the same place, it is the strongest: `unmet` beats `open`, `open`
-  beats `met`, and `met` beats `n/a`. A conflict between `unmet` or `open` and `met` or `n/a` from
-  different passes is verified (`release-review.md` step 8) with both answers and their evidence:
-  `unmet` against `met` or `n/a` is the `unmet` answer's own candidate, verified once; `open`
-  against `met` or `n/a` is a candidate of its own. A `keep` leaves the stronger answer merged, a
-  `drop` makes the other one the merged answer. A kept or unverified conflict whose merged answer
-  is `open` is reported as an `open` answer, never as a finding. In `matomo-ci-review` a conflict
-  on a floor-carrying security question is a gating candidate; one on another question is not
-  verified there, and its merged answer stays the strongest.
-- Before step 8, the main context answers every question no sub-agent answered. After step 8 a
-  question counts as `unmet` when the candidate of a merged `unmet` answer survived verification
-  or was not verified (the entry skill verifies only some candidates: `release-review.md` step 8),
-  `dropped` when its merged answers before verification included `unmet` and verification dropped
-  every candidate from them, else `open` when any merged answer after verification is `open`. Its
-  answers are counted only on the report line's `questions:`, never on an entry skill's `Rows`
-  line.
-
-For example, four floor-carrying questions, each answered at one place:
-
-| Question | Answers | Merged before step 8 | Verdict | Merged after | Reported | Counts as |
-| --- | --- | --- | --- | --- | --- | --- |
-| `K01` | `unmet` (security pass), `met` (behaviour pass) | `unmet` | `drop` | `met` | dropped list only | `dropped` |
-| `K02` | `open` (security pass), `met` (slice) | `open` | `keep` | `open` | `Open` | `open` |
-| `K03` | `unmet` (security pass) | `unmet` | `keep` | `unmet` | finding | `unmet` |
-| `K04` | `unmet` (slice) | `unmet` | `drop` | `unmet`, candidate dropped | dropped list only | `dropped` |
-
-The report line reads `questions: 4 (1 unmet, 2 dropped, 1 open)`; the dropped list is the entry
-skill's Verification line.
-- `matomo-develop` writes the questions while planning, and writes them again from the diff for
-  every selected skill in each self-review pass (step 4), not only for newly selected ones, after
-  loading every pointed-to file for a topic the diff touches that is not loaded yet (Loading),
-  for an already selected skill too.
-- The `not asked:` lines are counted on the report line, listed in the `matomo-dev-review` report
-  (`Checked`) and carried in the `matomo-develop` hand-back's Inventory, so a reader can challenge
-  the dismissal of a security criterion.
+**Gating.** An `open` topic is an open floor-carrying answer (`release-review.md` step 6):
+`matomo-ci-review` lists it under `Open`, so the result is `incomplete`; `matomo-dev-review` puts
+it on its `Open` line. Nothing else from a companion pass gates beyond the floors (`severity.md`).
 
 ## Applying
 
@@ -221,19 +144,20 @@ output format or severity; the entry skill's own rules of engagement win. Where 
 and a Matomo rule disagree, the Matomo rule applies; the `locked` rules are never affected.
 
 - **Reviews** (`matomo-dev-review`, `matomo-ci-review`, and the self-review of `matomo-develop`
-  step 4, which runs the review procedure): read-only. Never run a companion skill's scripts or
-  commands, start or use an environment, connect to a database or service, or look anything up on
-  the web for it. The evidence boundary (`release-review.md` section 0) widens only to the
-  companion evidence (Loading).
-- **`matomo-ci-review`**: applies the criteria only to find what meets a floor (`severity.md`); it
-  runs nothing a companion skill describes, not even read-only scripts.
+  step 4): read-only. Never run a companion skill's scripts or commands, start or use an
+  environment, connect to a database or service, or look anything up on the web for it. The
+  evidence boundary (`release-review.md` section 0) widens only to the companion evidence
+  (Loading).
+- **`matomo-ci-review`**: its main context reports only the companion candidates that meet a floor
+  (`severity.md`, `release-review.md` step 8); it runs nothing a companion skill describes, not even
+  read-only scripts.
 - **`matomo-develop`**: implements against the criteria and may follow the skill's procedures (its
   checks, builds, tests, inspection scripts) as far as `matomo-develop`'s own guardrails allow, in
   the environment that is already set up. It never changes the environment to make one run: no
   installing tools, no creating or reconfiguring an environment (config files, DDEV, containers,
   database connections). A check that cannot run is reported as not run, with the reason
   (`DEV-05`..`DEV-07`). Only the main agent runs procedures, including a script of another skill a
-  companion skill links or names; sub-agents never do (Sub-agent briefs).
+  companion skill links or names; sub-agents never do.
 
 ## Findings
 
@@ -243,15 +167,14 @@ and a Matomo rule disagree, the Matomo rule applies; the `locked` rules are neve
   keeps its label, and the floor sets its severity. This is the one home of that exception;
   `severity.md` and the entry skills refer here.
 - Otherwise it cites a **companion label** in the rule slot: `<skill>:<ref>`, where `<skill>` is the
-  name of the skill whose directory holds the source of the companion question the finding answers
-  (Questions), and `<ref>` comes from that source: for the skill's `SKILL.md`, the slug of the
-  nearest heading above the criterion, at any level (`skill` when there is none); for any other
-  file, the file's stem (its name without the last extension). To slug, lowercase it, replace every
-  run of characters other than `a-z`, `0-9`, `.`, `_` and `-` with `-`, and trim leading and
-  trailing `-`; so `` `<skill>:<ref>` `` parses like a rule ID. For example, `### Nonces (CSRF)` in
-  `example-skill/SKILL.md` gives `` `example-skill:nonces-csrf` ``, and
-  `example-skill/references/authentication.md` gives `` `example-skill:authentication` ``. The
-  question's `label:` is that label.
+  name of the skill whose directory holds the file the criterion is quoted from, and `<ref>` comes
+  from that file: for the skill's `SKILL.md`, the slug of the nearest heading above the criterion,
+  at any level (`skill` when there is none); for any other file, the file's stem (its name without
+  the last extension). To slug, lowercase it, replace every run of characters other than `a-z`,
+  `0-9`, `.`, `_` and `-` with `-`, and trim leading and trailing `-`; so `` `<skill>:<ref>` ``
+  parses like a rule ID. For example, `### Nonces (CSRF)` in `example-skill/SKILL.md` gives
+  `` `example-skill:nonces-csrf` ``, and `example-skill/references/authentication.md` gives
+  `` `example-skill:authentication` ``.
 - A companion label has no tier of its own. A finding under one is `release` when its consequence
   is in the release tier's scope (security, privacy, correctness, data integrity, stability,
   performance, compatibility, public documentation; `rule-format.md`), else `quality`.
@@ -259,61 +182,12 @@ and a Matomo rule disagree, the Matomo rule applies; the `locked` rules are neve
   labels: a `release` finding defaults to `major` and is `blocking` when it meets a floor; a
   `quality` finding is `major` or `minor` by impact. A companion label is never `locked`; a finding
   whose end state violates a `locked` rule names it after the label (`release-review.md` step 9).
-- Candidates under a companion label are verified like any other (`release-review.md` step 8).
-
-## Sub-agent briefs
-
-Every sub-agent the entry skills dispatch for the change, except the risk pass, gets the same
-**companion briefing**:
-
-- its lane (the entry skill that dispatched it: `matomo-ci-review`, `matomo-dev-review`, or
-  `matomo-develop` self-review), and the statement that it is read-only and never runs a companion
-  skill's procedures, scripts or commands, whichever lane dispatched it;
-- every companion question and `not asked:` line in the format of Questions, each with its quoted
-  criterion and its source as an absolute path;
-- the absolute path of each selected skill's directory and `SKILL.md`, and of the directory of every
-  other installed companion skill the profile does not exclude; it may open any file inside them,
-  and nothing of a skill outside them (Loading);
-- the "Findings" section of this file, and the "Applying" section's opening paragraph with its
-  "Reviews" bullet (and the `matomo-ci-review` one in that lane), never the `matomo-develop` bullet;
-- the statement that only the security pass adds questions, through the part of its brief
-  addressed to it alone, and that every other pass returns no question of its own.
-
-The sub-agent answers each question that bears on its rows, files or candidates, in the answer
-format of Questions, from the quoted criterion; it opens the source file when the quote leaves the
-answer in doubt. An `unmet` answer is one of its candidates.
-
-The **security pass** gets, in addition, a part addressed to it alone, with the absolute paths of
-the files loaded for a topic that requires line coverage (Questions, table) and of each selected
-skill's `SKILL.md`: it answers every security question (Questions), whatever the source file is
-called, and may add questions as Questions says. It checks the line coverage against those files:
-every criterion line on such a topic in them has one question or one `not asked:` line, a section's
-`not asked:` line (Questions) covering every line of that section. For each that has neither, it
-adds a question unless an existing one covers the same criterion, and reports the added questions
-as added for missing coverage.
-Only this part grants that permission. When the main context sends one shared brief to several
-passes, this part is a separate section headed as being for the security pass only, and the shared
-briefing in that brief still says that every other pass never adds a question.
-
-The **verifier** (`release-review.md` step 8) gets the companion briefing, and each candidate that
-rests on companion guidance marked by the main context with the IDs of the questions it answers
-(`K03`); for each such candidate it opens the source file of every question named.
-Its verdict on that candidate, `keep` or `drop` alike, quotes the line or lines it checked, copied
-from the file, not from the brief, as `companion: <absolute path>:<line>[-<line>] "<lines,
-verbatim>"`: at least for the first, most specific source of each question; for its other sources
-the quote is optional. The brief carries no line numbers, so the line range shows the file was
-read; the main context checks the quote and range against the file. A verdict on such a candidate
-without a quote of each question's first source, or with one that does not match the file, is
-void: the verifier is dispatched
-once more for those candidates, and one still without a matching quote is kept as not verified
-(`release-review.md` step 8). In a report, a verifier's quote that is shown cites the source as
-`<skill>/<path inside the skill directory>` (Questions).
-
-That covers the security, stored-state and behaviour passes (`release-review.md` step 6), the slices
-of step 7, the verifier of step 8 and the high-risk sub-agent of `matomo-dev-review`. A brief without
-it repeats the failure this mechanism exists for: sub-agents that never see the criteria. The risk
-pass (`risk-pass.md`) gets none: change risk is classified only with `risk.md` and the profile's
-added risk areas.
+- A companion candidate is verified like any other (`release-review.md` step 8). The verifier gets
+  the skill's `SKILL.md` and directory paths with it, re-reads the quoted lines from the file and
+  quotes them in its verdict the same way.
+- A path in a brief is absolute; in a report, a hand-back or anything offered for a PR description
+  a companion file is cited as `<skill>/<path inside the skill directory>`, never as an absolute
+  local path.
 
 ## Report line
 
@@ -321,37 +195,34 @@ Every review report and every `matomo-develop` hand-back carries one line, never
 review templates refer to this definition:
 
 ```text
-<selected> · questions: <n> (<m> unmet, <d> dropped[, <o> open][, <a> not asked][, below the gate: <K-ID> ...]) · not selected: <skill>[, <skill>] (<reason>); ... | none · excluded: <skill> (<components>); ... | none · not installed: <skill> (<components>); ... | none
+<selected> · candidates: <n> (<k> kept, <d> dropped[, <b> below the gate]) · open: <topic> (<skill>); … | none · not selected: <skill>[, <skill>] (<reason>); … | none · excluded: <skill> (<components>); … | none · not installed: <skill> (<components>); … | none
 ```
 
 For example:
 
 ```text
-example-plugin-skill → host (plugin code: hooks and admin settings at app/Admin.php:40); example-api-skill → host (route registered by register_route at app/Api.php:12) · questions: 7 (2 unmet, 1 dropped, 3 not asked) · not selected: example-block-skill, example-theme-skill (no block or theme code); example-router (routing only) · excluded: none · not installed: none
+example-plugin-skill → host (plugin code: hooks and admin settings at app/Admin.php:40); example-api-skill → host (route registered by register_route at app/Api.php:12) · candidates: 3 (2 kept, 1 dropped) · open: input handling (example-api-skill) · not selected: example-block-skill, example-theme-skill (no block or theme code); example-router (routing only) · excluded: none · not installed: none
 ```
 
-- `<selected>` lists the selected skills as `<skill> → <components> (<reason>)`, separated by `; `,
-  with the reason Selecting recorded; or `none installed` when no companion skill is installed; or
-  `none selected` when some are and none was selected. The other four parts always follow.
-  `<components>` are the resolver's component names, separated by `, `, or the changed paths when
-  that is clearer.
-- `questions:` after verification (Questions): `<n>` all companion questions, those the security
-  pass added included; `<m>` those `unmet`; `<d>` those `dropped`; `<o>` those `open`, omitted when
-  0; `<a>` the `not asked:` lines, omitted when 0. `below the gate:` is `matomo-ci-review`'s only:
-  the IDs, separated by spaces, of the `unmet` questions none of whose candidates meets a floor
-  (unverified ones included), whose findings are therefore not reported; they are a subset of
-  `<m>`. With no question:
-  `questions: 0 (0 unmet, 0 dropped)`.
-- `not selected:` lists every other installed skill that `excluded` does not name, with the short
-  reason Selecting recorded; skills sharing a reason share one entry. `none` when there is none,
-  also with `none installed`.
+- `<selected>` lists the selected skills as `<skill> → <components> (<reason>)`, with the reason
+  Selecting recorded; or `none installed` when no companion skill is installed; or `none selected`
+  when some are and none was selected. `<components>` are the resolver's component names, separated
+  by `, `, or the changed paths when that is clearer.
+- `candidates:` counts what the companion passes returned: `<d>` those verification dropped, `<b>`
+  in `matomo-ci-review` only, those step 8 never verified because they are not gating (reported
+  nowhere; omitted when 0), and `<k>` the rest, so `<n>` = `<k>` + `<d>` + `<b>`.
+- `open:` lists each floor-carrying security topic a pass left `open` (Companion pass), with its
+  skill; a pass that did not run is one entry, `did not run (<skill>)`, standing for all five.
+- `not selected:` lists every installed skill (`installed_companion_skills`) that is neither
+  selected nor excluded, with its reason; selected, not selected and excluded together account for
+  every installed skill.
 - `excluded:` and `not installed:` list the skills the resolver's `excluded` and `missing` name for
   any reviewed component, with those components.
 - Entries are separated by `; `, names and components inside an entry by `, `; no reason contains
-  `;`, `·`, `|`, `(`, `)` or `→` (Selecting), so the line splits on them.
+  `;`, `·`, `|`, `(`, `)` or `→` (Selecting), so the line splits on them. The five parts after
+  `<selected>` always follow it.
 - In `matomo-develop` a skill used only for its procedure (Selecting, step 3) is listed among the
-  selected with a reason starting `procedure:`. The hand-back's Inventory carries every companion
-  question with its answer lines and every `not asked:` line, so `DEV-09` can be checked.
+  selected with a reason starting `procedure:`, and gets no companion pass.
 
 ## Gaps
 
