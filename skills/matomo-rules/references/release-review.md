@@ -340,9 +340,10 @@ C01 Q2c open — traced to plugins/Foo/API.php and plugins/Bar/Model.php; not re
 ```
 
 The **floor-carrying questions** are input questions 1–3, sink questions 1–3, stored-state questions
-1–6 and each kind's own, behaviour questions 2a–2f, 4 and 5, and the companion security questions
-(`companion-skills.md`, "Questions"). An `open` answer to one of them means the
-review cannot vouch that no floor is met there; the entry skill reports it as such.
+1–6 and each kind's own, behaviour questions 2a–2f, 4 and 5, and the floor-carrying companion
+security questions, by their merged answer (`companion-skills.md`, "Questions"). An `open` answer to
+one of them means the review cannot vouch that no floor is met there; the entry skill reports it as
+such.
 
 An answer that rests on core behaviour ("core validates this parameter", "this hook runs once per
 request") cites the core `file:line` it read; an unread claim about core is not evidence.
@@ -409,9 +410,12 @@ separate context); `matomo-ci-review` verifies only the gating ones: a candidate
 skips `quality`-tier candidates in its `light` files. A candidate found after step 8 is verified
 before it is reported.
 
-So is every `met` or `n/a` answer to a floor-carrying question (step 6) that rests on a claim about
-core behaviour. The verifier re-reads the cited core code and returns `holds` or `wrong`; a `wrong`
-answer becomes `unmet` and its row a candidate, verified like the others.
+So is every conflict between companion answers at one place that `companion-skills.md`, "Questions",
+sends to the verifier, with both answers; an `unmet` answer's conflict is verified with its own
+candidate, once, and in `matomo-ci-review` a conflict on a floor-carrying security question is
+gating. So is every `met` or `n/a` answer to a floor-carrying question (step 6) that rests on a
+claim about core behaviour. The verifier re-reads the cited core code and returns `holds` or
+`wrong`; a `wrong` answer becomes `unmet` and its row a candidate, verified like the others.
 
 1. Re-read the code at head that the finding rests on, including what calls it.
 2. Try to disprove it: an access check higher up, a validator, an unreachable path, behaviour the
@@ -427,26 +431,27 @@ and returns per candidate `keep` or `drop` with evidence, and `base: same | diff
 context marks each candidate that rests on companion guidance with the IDs of the companion
 questions it answers; for each such candidate the verifier opens the source file of each question
 named, and its verdict also quotes the line or lines it checked, from the file, not from the brief:
-`companion: <absolute path>:<line>[-<line>] "<lines, verbatim>"`, one per source
-(`companion-skills.md`, "Sub-agent briefs"). It judges facts — is the defect real
-and reachable as described — never severity: do not give it severities, and ignore any severity
-opinion it returns. `base` comes from `git show <base-sha>:<path>`: `same` when the behaviour
-described already happened at base for the same input; a file absent at base is `different` unless
-moved. `same` is a `drop` as pre-existing only when the range adds no caller, input, path or default
-that reaches it and the candidate is not that the change omits what its intent or a rule requires
-(an incomplete protection, a missing migration, doc or test). It did not raise the candidates, so it
-has no stake in them.
+`companion: <absolute path>:<line>[-<line>] "<lines, verbatim>"`, at least for each question's
+first, most specific source (`companion-skills.md`, "Sub-agent briefs"). It judges facts — is the
+defect real and reachable as described — never severity: do not give it severities, and ignore any
+severity opinion it returns. `base` comes from `git show <base-sha>:<path>`: `same` when the
+behaviour described already happened at base for the same input; a file absent at base is
+`different` unless moved. `same` is a `drop` as pre-existing only when the range adds no caller,
+input, path or default that reaches it and the candidate is not that the change omits what its
+intent or a rule requires (an incomplete protection, a missing migration, doc or test). It did not
+raise the candidates, so it has no stake in them.
 
-A verdict on a candidate that rests on companion guidance whose `companion:` quote is missing, or
-does not match the file at that range, is void, `keep` and `drop` alike. The main context dispatches
-the verifier once more, for those candidates only, with the same brief. A candidate whose new
-verdict still lacks a matching quote is **not verified**: it is kept as a finding with the sentence
-`Unconfirmed: verifier did not check <skill>/<path>`, one per unchecked source, its question
-counts `unmet` (`companion-skills.md`, "Questions"), and the entry skill counts it on its
-Verification line. Its severity is set in step 9 as for any finding: `matomo-ci-review` keeps a
-floor's severity, so a gating one makes the result `fail`, never `incomplete`;
-`matomo-dev-review` caps it at `major` when the unchecked criterion is itself the defect (its cap
-for an `Unconfirmed:` fact that is the defect).
+A verdict on a candidate that rests on companion guidance whose `companion:` quote of a question's
+first source is missing, or does not match the file at that range, is void, `keep` and `drop` alike.
+The main context dispatches the verifier once more, for those candidates only, with the same brief.
+A candidate whose new verdict still lacks a matching quote is **not verified**: it is kept as a
+finding (a conflict whose stronger answer is `open`: as an `open` answer) with the sentence
+`Unconfirmed: verifier did not check <skill>/<path>`, one per unchecked first source, its question's
+merged answer stays the stronger one (`companion-skills.md`, "Questions"), and the entry skill
+counts it on its Verification line. Its severity is set in step 9 as for any finding:
+`matomo-ci-review` keeps a floor's severity, so a gating one makes the result `fail`, never
+`incomplete`; `matomo-dev-review` caps it at `major` when the unchecked criterion is itself the
+defect (its cap for an `Unconfirmed:` fact that is the defect).
 
 The main context applies the verdicts. A `drop` is applied only when corroborated:
 

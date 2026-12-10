@@ -140,7 +140,8 @@ skill's `SKILL.md` is read and followed to every file it points to for a topic t
 the criteria that apply become numbered companion questions, each quoting its criterion verbatim
 with the source file's absolute path, which every review sub-agent except the risk pass gets and
 answers where they bear on its part of the change. Security questions go to the security pass, the
-only pass that may add questions, and an open answer to one leaves the CI review `incomplete`. The
+only pass that may add questions, and an open answer to one on authentication, permissions, input,
+escaping or information exposure leaves the CI review `incomplete`. The
 verifier's verdict on a finding that rests on a companion skill quotes the source lines it checked,
 or the finding counts as not verified. Findings cite a
 Matomo rule where one covers the mechanism, else a companion label `<skill>:<ref>`, with severity

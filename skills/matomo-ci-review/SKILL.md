@@ -106,7 +106,8 @@ headings and line labels literally, without added markup.
 - `Passes` says how each inventory pass of `release-review.md` step 4 ran. `inline` needs its
   reason (the agent cannot delegate), and is valid only when every row's answer lines were written.
 - `Open` lists every `open` answer to a floor-carrying question (`release-review.md` step 6), copied
-  from its answer line, the companion security questions included (an `open` answer to another
+  from its answer line, the floor-carrying companion security questions included, by their merged
+  answer (`matomo-rules/references/companion-skills.md`, "Questions"; an `open` answer to another
   companion question is not listed and does not gate), every companion skill a component's profile requires that is not
   installed (the resolver's `missing`), and every rejected `companion_skills` entry (`invalid`), as
   `matomo-rules/references/companion-skills.md`, "Gaps", says; `open=` counts them. Omit the section when there are none.

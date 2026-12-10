@@ -79,9 +79,9 @@ Before it writes any question, it loads every file that the `SKILL.md`, or a fil
 points to for a topic the change touches: a pointer names a topic ("for X, see `<file>`"), and the
 change touches it when the changed or enclosing code does X. One topic the change touches is enough
 to load the file, also when the `SKILL.md` itself states criteria on that topic. The files pointed
-to for security, authentication, permissions, input or output are always loaded, whatever the
-change touches, so their criteria always become questions or `not asked:` lines (Questions). A
-question on a topic whose pointed-to file was not loaded is not written (Questions).
+to for a topic the table in Questions marks as always loaded are loaded whatever the change touches,
+so their criteria always become questions or `not asked:` lines (Questions). A question on a topic
+whose pointed-to file was not loaded is not written (Questions).
 
 The **companion evidence** of a component is every file inside the directory of every installed
 companion skill its profile does not exclude, whether a pointer leads to it or not and whatever it
@@ -122,37 +122,88 @@ not asked: <reason it cannot bear on the change> — source: <source> — criter
   A question resting on more than one passage of its source quotes each, joined by ` … `.
 - Every question rests on a loaded file: a question on a topic whose pointed-to file was not
   loaded is not allowed (Loading). Its source is the most specific loaded file that states the
-  criterion: the pointed-to file before the file that points to it.
-- A criterion that cannot bear on the changed or enclosing code gives no question. A selected skill
-  that gives none says why in its reason on the report line (`no criterion bears on the change`),
-  under the same character limits as every reason (Selecting).
-- Every criterion on security, authentication, permissions, input or output in a selected skill's
-  `SKILL.md`, and in the files it points to for those topics, becomes a question, or is recorded
-  below the questions as a `not asked:` line in the format above, the reason saying why it cannot
-  bear on the change. These are the **security questions**: they go to the
-  security pass (Sub-agent briefs) and are floor-carrying (`release-review.md` step 6), so an `open`
-  answer to one is reported where the entry skill reports open floor-carrying answers
-  (`matomo-ci-review`: under `Open`, making the result `incomplete`; `matomo-dev-review`: on its
-  `Open` line). The other companion questions are not floor-carrying.
+  criterion: the pointed-to file before the file that points to it, also when the `SKILL.md`
+  states the same criterion. Identical criteria stated in several places share one question or
+  one `not asked:` line, whose `source:` lists every source, most specific first, separated by
+  ` + ` immediately followed by the start of a path (`/` in a brief, `<skill>/` in a report); the
+  list is split only at such a ` + `, never at one inside a heading. Its label follows the first.
+- A criterion that cannot bear on the changed or enclosing code gives no question (one on a topic
+  that requires line coverage, in the table below, gets a `not asked:` line instead). A selected
+  skill that gives none says why in its reason on the report line (`no criterion bears on the
+  change`), under the same character limits as every reason (Selecting).
+
+The topic a criterion is on decides where its question goes and what it carries:
+
+| Topic class | To the security pass | Floor-carrying (gates CI through `Open`) | Line coverage required | Always loaded |
+| --- | --- | --- | --- | --- |
+| **Floor-carrying security topics**: authentication, authorisation and permissions, input handling, escaping and output encoding, information exposure, authentication or authorisation status codes | yes | yes | yes | yes |
+| **Other security topics**: output's response shape, pagination, discovery, other headers and status codes | yes | no | no | no |
+| All other topics | no | no | no | no |
+
+The questions on the first two rows are the **security questions**, an output criterion such as an
+error response carrying a status included (Sub-agent briefs). Floor-carrying (`release-review.md`
+step 6) means an `open` merged answer is reported where the entry skill reports open floor-carrying
+answers (`matomo-ci-review`: under `Open`, making the result `incomplete`; `matomo-dev-review`: on
+its `Open` line). Always loaded: Loading.
+
+- A **criterion line** is any normative statement, imperatives included (`use prepared
+  statements`, `escape at output`), not only one with must, never, always or should. **Line
+  coverage**: in every loaded file a pointer names for a topic that requires it (table), and in
+  every section of a selected skill's `SKILL.md` on one, every criterion line on such a topic gets
+  exactly one question or exactly one `not asked:` line below the questions, in the format above,
+  the reason saying why it cannot bear on the change; so does such a line anywhere else in what
+  was loaded. When nothing in a section can bear on the change (no code of the kind it governs),
+  one `not asked:` line may cover the whole section with one reason: its source gives the
+  section's heading, and its criterion quotes the section's first criterion line followed by
+  ` …`.
 - Only the security pass adds questions, and only through the security-pass part of its brief
   (Sub-agent briefs); every other pass answers and never adds. The security pass derives them from
-  the selected skills' guidance, quoting each criterion from a file it opened itself, and returns
-  them with its answers in the same format, quote and absolute source included, numbered after the
-  main context's. When merging, the main context renumbers the added questions after its own, in the
-  order the passes returned (with one security pass per component, two may each return a `K08`),
-  updates their answer lines to match, and adds them to the list and the count. A question another
+  the selected skills' guidance, among them every criterion line that line coverage requires and
+  that it finds without a question or `not asked:` line (Sub-agent briefs), quoting each criterion
+  from a file it opened itself, and returns them with its answers in the same format, quote and
+  absolute source included, numbered after the main context's. Before adding one it checks that no
+  existing question covers the same criterion; if one does, it answers that one instead. When
+  merging, the main context renumbers the added questions after its own, in the order the passes
+  returned (with one security pass per component, two may each return a `K08`), updates their answer
+  lines to match, and adds them to the list and the count. Questions that state the same criterion
+  are then folded into one: the lowest ID stays, its `source:` the union of their sources, most
+  specific first, and every answer line of the others moves to it under that ID. A question another
   pass returns is not merged; its answers are ignored.
 - A question is answered against its quoted criterion, like an inventory question
   (`release-review.md` step 6), one line per question and place, with `met`, `unmet`, `n/a` or
   `open` and evidence: `K03 unmet — <path>:<line> <what fails>`. An `unmet` answer is a candidate
   (`release-review.md` step 8), and its severity follows Findings. Questions are answered in every
   file the change touches, whatever its review depth.
+- The **merged answer** of a question at a place is what the count, `Open` and the findings use;
+  the answer lines are kept only as the record. With one answer it is that answer. When passes
+  give different answers at the same place, it is the strongest: `unmet` beats `open`, `open`
+  beats `met`, and `met` beats `n/a`. A conflict between `unmet` or `open` and `met` or `n/a` from
+  different passes is verified (`release-review.md` step 8) with both answers and their evidence:
+  `unmet` against `met` or `n/a` is the `unmet` answer's own candidate, verified once; `open`
+  against `met` or `n/a` is a candidate of its own. A `keep` leaves the stronger answer merged, a
+  `drop` makes the other one the merged answer. A kept or unverified conflict whose merged answer
+  is `open` is reported as an `open` answer, never as a finding. In `matomo-ci-review` a conflict
+  on a floor-carrying security question is a gating candidate; one on another question is not
+  verified there, and its merged answer stays the strongest.
 - Before step 8, the main context answers every question no sub-agent answered. After step 8 a
-  question counts as `unmet` when a candidate from one of its answers survived verification or was
-  not verified (the entry skill verifies only some candidates: `release-review.md` step 8),
-  `dropped` when it had `unmet` answers and verification dropped every candidate from them, else
-  `open` when any answer is `open`. Its answers are counted only on the report line's `questions:`,
-  never on an entry skill's `Rows` line.
+  question counts as `unmet` when the candidate of a merged `unmet` answer survived verification
+  or was not verified (the entry skill verifies only some candidates: `release-review.md` step 8),
+  `dropped` when its merged answers before verification included `unmet` and verification dropped
+  every candidate from them, else `open` when any merged answer after verification is `open`. Its
+  answers are counted only on the report line's `questions:`, never on an entry skill's `Rows`
+  line.
+
+For example, four floor-carrying questions, each answered at one place:
+
+| Question | Answers | Merged before step 8 | Verdict | Merged after | Reported | Counts as |
+| --- | --- | --- | --- | --- | --- | --- |
+| `K01` | `unmet` (security pass), `met` (behaviour pass) | `unmet` | `drop` | `met` | dropped list only | `dropped` |
+| `K02` | `open` (security pass), `met` (slice) | `open` | `keep` | `open` | `Open` | `open` |
+| `K03` | `unmet` (security pass) | `unmet` | `keep` | `unmet` | finding | `unmet` |
+| `K04` | `unmet` (slice) | `unmet` | `drop` | `unmet`, candidate dropped | dropped list only | `dropped` |
+
+The report line reads `questions: 4 (1 unmet, 2 dropped, 1 open)`; the dropped list is the entry
+skill's Verification line.
 - `matomo-develop` writes the questions while planning, and writes them again from the diff for
   every selected skill in each self-review pass (step 4), not only for newly selected ones, after
   loading every pointed-to file for a topic the diff touches that is not loaded yet (Loading),
@@ -232,8 +283,14 @@ The sub-agent answers each question that bears on its rows, files or candidates,
 format of Questions, from the quoted criterion; it opens the source file when the quote leaves the
 answer in doubt. An `unmet` answer is one of its candidates.
 
-The **security pass** gets, in addition, a part addressed to it alone: it answers every security
-question (Questions), whatever the source file is called, and may add questions as Questions says.
+The **security pass** gets, in addition, a part addressed to it alone, with the absolute paths of
+the files loaded for a topic that requires line coverage (Questions, table) and of each selected
+skill's `SKILL.md`: it answers every security question (Questions), whatever the source file is
+called, and may add questions as Questions says. It checks the line coverage against those files:
+every criterion line on such a topic in them has one question or one `not asked:` line, a section's
+`not asked:` line (Questions) covering every line of that section. For each that has neither, it
+adds a question unless an existing one covers the same criterion, and reports the added questions
+as added for missing coverage.
 Only this part grants that permission. When the main context sends one shared brief to several
 passes, this part is a separate section headed as being for the security pass only, and the shared
 briefing in that brief still says that every other pass never adds a question.
@@ -243,9 +300,11 @@ rests on companion guidance marked by the main context with the IDs of the quest
 (`K03`); for each such candidate it opens the source file of every question named.
 Its verdict on that candidate, `keep` or `drop` alike, quotes the line or lines it checked, copied
 from the file, not from the brief, as `companion: <absolute path>:<line>[-<line>] "<lines,
-verbatim>"`, one per source. The brief carries no line numbers, so the line range shows the file was
+verbatim>"`: at least for the first, most specific source of each question; for its other sources
+the quote is optional. The brief carries no line numbers, so the line range shows the file was
 read; the main context checks the quote and range against the file. A verdict on such a candidate
-without that quote, or with one that does not match the file, is void: the verifier is dispatched
+without a quote of each question's first source, or with one that does not match the file, is
+void: the verifier is dispatched
 once more for those candidates, and one still without a matching quote is kept as not verified
 (`release-review.md` step 8). In a report, a verifier's quote that is shown cites the source as
 `<skill>/<path inside the skill directory>` (Questions).

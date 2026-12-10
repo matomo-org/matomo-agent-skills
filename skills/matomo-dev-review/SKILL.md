@@ -150,7 +150,7 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
 - Depth: deep <paths, or none> · standard <n> files · light <n> files
 - Verification: <n> candidates, <k> dropped, <u> unverified (light), <q> not verified (no companion quote)[: `<RULE-ID or companion label>` `<path>:<line>` — dropped by `<path>:<line>`; ...][ · inline: reason]
 - Rows: <n> unmet answers, all in findings above[, dropped: <row IDs>]
-- Open: <every `open` answer line to a floor-carrying question, and the `Unconfirmed:` fact of each finding capped at major, or none>
+- Open: <every `open` answer line to a floor-carrying question (for a companion question, its `open` merged answer), and the `Unconfirmed:` fact of each finding capped at major, or none>
 - Not verified: <what could not be assessed and why, or none>
 ```
 
