@@ -46,6 +46,8 @@ precedent.
 
 PHPCBF + PHPCS and PHPStan ran on touched PHP; `vue:build` (which lints) ran for touched Vue
 plugins; stylelint ran on touched Less/CSS; findings in touched code are fixed, not suppressed.
+For a host repository's own code (`host`, `references/profiles.md`), the static checks are those the
+host repository documents.
 
 ### DEV-06 · Relevant tests ran and pass
 `process` `major`
@@ -66,3 +68,24 @@ An inventory answer, check result or test result stated in the hand-back or PR d
 what the review re-derives. A claim of `met` for a question the review finds `unmet`, or a check
 reported as run that could not have produced the stated result, is a finding in addition to the
 defect itself. Claims in the Risk section are `RISK-04`'s.
+
+### DEV-09 · Matching companion skills were applied
+`process` `major`
+
+The companion skills that `references/companion-skills.md`, "Selecting", selects for a component
+(required by its profile, or matched by a specific API, hook, file type or subsystem its changed
+lines use) were applied to that component as criteria, and the hand-back names them per component
+in the companion-skills line, or says that none were installed or none matched. A skill that rule
+selects and the line omits is a finding under this rule; a review without the line has no evidence
+either way; a defect the skill's guidance describes is reported once, under the Matomo rule or
+companion label that covers it, not also here.
+
+### DEV-10 · Required companion skills are installed
+`process` `major`
+
+A companion skill a component's profile requires (`companion_skills`, `references/profiles.md`) is
+installed where the change is developed or reviewed. When it is not, its criteria were not applied
+to the components that require it: the hand-back or review names the skill and those components, and
+the work counts as finished only once the skill is installed and applied or the gap is explicitly
+accepted. A `companion_skills` entry the resolver rejects counts as such a skill: what it meant to
+require was not applied.

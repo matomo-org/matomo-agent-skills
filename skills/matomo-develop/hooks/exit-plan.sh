@@ -2,7 +2,7 @@
 #
 # matomo-develop: PreToolUse hook for ExitPlanMode (Claude Code only).
 #
-# In a Matomo checkout or plugin repository, denies presenting a plan that does not carry the
+# In a Matomo checkout, plugin repository or host repository, denies presenting a plan that does not carry the
 # matomo-develop marker. Takes no decision elsewhere or when MATOMO_DEVELOP_GATE=off.
 set -euo pipefail
 [ "${MATOMO_DEVELOP_GATE:-on}" = "off" ] && exit 0

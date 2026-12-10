@@ -1,6 +1,6 @@
 ---
 name: matomo-rules
-description: Matomo rule library shared by matomo-develop, matomo-ci-review and matomo-dev-review — security, API, architecture, PHP, performance, migrations, compatibility, i18n, Twig, Vue, CSS, frontend direction, tests, public docs, repository hygiene and development guardrails, each rule with a stable ID, tier and severity, plus per-plugin profiles (PHP/Matomo version envelope from plugin.json, variants such as the Vue Composition API, rule exclusions and plugin-local rules declared in a plugin's AGENTS.md), for a Matomo checkout, a plugin repository, or a host repository that vendors Matomo core in a subdirectory, such as Matomo for WordPress. Use it directly when asked what a Matomo rule is, which rules apply to a path or plugin, or how to configure a plugin's rule profile.
+description: Matomo rule library shared by matomo-develop, matomo-ci-review and matomo-dev-review — security, API, architecture, PHP, performance, migrations, compatibility, i18n, Twig, Vue, CSS, frontend direction, tests, public docs, repository hygiene and development guardrails, each rule with a stable ID, tier and severity, plus per-plugin profiles (PHP/Matomo version envelope from plugin.json, variants such as the Vue Composition API, rule exclusions and plugin-local rules declared in a plugin's AGENTS.md), for a Matomo checkout, a plugin repository, or a host repository that vendors Matomo core in a subdirectory, such as Matomo for WordPress, and how the entry skills select and apply the companion skills installed beside them (other domains' skills in the same skill set). Use it directly when asked what a Matomo rule is, which rules or companion skills apply to a path or plugin, or how to configure a plugin's rule profile.
 ---
 
 # Matomo Rules
@@ -25,12 +25,14 @@ skill defines *what* the rules are and *which apply where*.
   Informal; never affects severity.
 - `references/risk-pass.md` — the sub-agent that classifies risk with `risk.md`: input, output, the
   Risk section format.
+- `references/companion-skills.md` — companion skills (other skills installed beside these):
+  discovery, profile override, selection, evidence, finding labels, sub-agent briefs, report line.
 - `references/review-target.md` — choosing and pinning base/head.
 - `references/release-review.md` — the shared release review procedure (CI review, dev review pass 1).
 - `references/tooling.md` — ddev commands for checks, tests, builds, updates.
 - `references/api-doc-templates.md` — PHPDoc templates for public API parameters.
 - `scripts/resolve_profile.py` — changed paths → components → rule files, variants, exclusions,
-  added risk areas.
+  added risk areas, required and excluded companion skills; the installed companion skills.
 - `scripts/inventory.py` — the change's input, sink, stored-state and behaviour rows with head file lines,
   and the risk signals that fire (`references/risk.md`).
 
@@ -54,7 +56,7 @@ skill defines *what* the rules are and *which apply where*.
 | `tests` | TEST | expected-output changes, regression tests, coverage level, flakiness |
 | `docs` | DOC | developer changelog, API/event docblocks, user docs, plugin releases, comments |
 | `repo` | REPO | conflict markers, leftovers, lockstep, submodules, generated artefacts, third-party licences |
-| `process` | DEV | minimal change, no drive-bys, precedent, checks and tests actually run, self-review claims true |
+| `process` | DEV | minimal change, no drive-bys, precedent, checks and tests actually run, self-review claims true, companion skills applied and installed |
 | `risk` | RISK | change risk classified while planning, high risk confirmed, extra tests and evidence done or listed, Risk section true |
 
 Variants shipped: `vue: composition-api`.
@@ -78,7 +80,9 @@ Variants shipped: `vue: composition-api`.
    each rule file, take `php_min`/`matomo_min` from `plugin.json` `require` (or core
    `composer.json` / `core/Version.php`; in a host repository, the vendored core's), and read the
    root and the component's `AGENTS.md` `matomo-skills` blocks yourself (in a host repository the
-   host root's, not the vendored core's). Say that the profile was resolved by hand.
+   host root's, not the vendored core's). List the installed companion skills by hand
+   (`references/companion-skills.md`, "Installed"). Say that the profile was resolved by hand.
+5. Select the companion skills per component (`references/companion-skills.md`, "Selecting").
 
 ## Precedence
 

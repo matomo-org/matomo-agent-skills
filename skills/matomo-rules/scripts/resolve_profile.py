@@ -16,6 +16,12 @@ never the vendored core's. A `--root` below a host repository's top level holdin
 tracks (the core dir, `<core dir>/plugins/<Name>`, `plugins/<Name>`; not a directory that is its own
 repository or that the host does not track) resolves from the host repository's top level.
 
+It also lists the companion skills installed next to this skill (`installed_companion_skills`: the
+skill directories beside `matomo-rules` in the directory the script was invoked through, symlinks
+not resolved, minus the skills of this repository) and, per component, the companion skills its
+profile requires or excludes and the required ones that are not installed. See
+references/companion-skills.md.
+
 Exit codes: 0 ok, 1 invalid profile (details in output and on stderr), 2 usage/environment error,
 3 the root is neither a Matomo checkout, a plugin repository nor a host repository with exactly one
 vendored core (`out_of_scope` in the output). Python 3 standard library only.
@@ -28,7 +34,27 @@ import re
 import subprocess
 import sys
 
-SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def logical_abspath(path):
+    """`path` made absolute against the logical working directory: `$PWD` when it names the same
+    directory as `os.getcwd()`, which resolves symlinks. Run from inside a skill set (a directory of
+    symlinked skills), the script then still sees the set's other skills."""
+    if os.path.isabs(path):
+        return os.path.normpath(path)
+    cwd, pwd = os.getcwd(), os.environ.get("PWD")
+    try:
+        if pwd and os.path.isabs(pwd) and os.path.samefile(pwd, cwd):
+            cwd = pwd
+    except OSError:
+        pass
+    return os.path.normpath(os.path.join(cwd, path))
+
+
+# Run as a script, `sys.argv[0]` is the path as invoked; `__file__` is already made absolute against
+# the physical working directory.
+SKILL_DIR = os.path.dirname(os.path.dirname(logical_abspath(
+    sys.argv[0] if __name__ == "__main__" and sys.argv[0] else __file__)))
 RULES_DIR = os.path.join(SKILL_DIR, "rules")
 VARIANTS_DIR = os.path.join(SKILL_DIR, "variants")
 RISK_FILE = os.path.join(SKILL_DIR, "references", "risk.md")
@@ -36,7 +62,14 @@ RISK_FILE = os.path.join(SKILL_DIR, "references", "risk.md")
 # Minimum PHP per Matomo major, used when a plugin declares no `require.php`.
 PHP_MIN_BY_MATOMO_MAJOR = {3: "5.5.9", 4: "7.2.5", 5: "7.2.5", 6: "8.1.0"}
 
-PROFILE_KEYS = {"php", "matomo", "variants", "exclude", "rules", "risk_areas"}
+PROFILE_KEYS = {"php", "matomo", "variants", "exclude", "rules", "risk_areas", "companion_skills"}
+COMPANION_MODES = ("require", "exclude")
+# The Matomo skills: this repository's, and those of its sibling branches. Never companion skills,
+# wherever and however they are installed. A name list, not a `matomo-` prefix: third-party skills
+# with such names exist.
+OWN_SKILLS = {"matomo-ci-review", "matomo-dev-review", "matomo-develop", "matomo-orchestrate",
+              "matomo-qa", "matomo-rules"}
+SKILL_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 RULE_HEADING = re.compile(r"^### ([A-Z][A-Z0-9]*-[A-Z]?\d+) · (.+)$")
 TAG = re.compile(r"`([a-z]+)`")
 TIERS = {"release", "quality", "process"}
@@ -110,9 +143,35 @@ def load_rule_file(path):
 
 
 def unquote(value):
+    """`value` without its enclosing quotes; in a single-quoted value `''` is one quote, as in YAML."""
     if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-        return value[1:-1]
+        return value[1:-1].replace("''", "'") if value[0] == "'" else value[1:-1]
     return value
+
+
+def strip_comment(value):
+    """`value` without a trailing comment: outside quotes, a `#` that starts the value or follows
+    whitespace, and is itself followed by whitespace or the end of the line, starts one. So
+    `see #123` and `#123 legacy` stay whole. In a single-quoted string `''` is a quote, as in YAML;
+    in a double-quoted one `\\"` is."""
+    quote, i = None, 0
+    while i < len(value):
+        char = value[i]
+        if quote == "'" and value.startswith("''", i):
+            i += 2
+            continue
+        if quote == '"' and char == "\\":
+            i += 2
+            continue
+        if quote:
+            quote = None if char == quote else quote
+        elif char in "\"'" and (i == 0 or value[i - 1].isspace()):
+            quote = char
+        elif char == "#" and (i == 0 or value[i - 1].isspace()) \
+                and (i + 1 == len(value) or value[i + 1].isspace()):
+            return value[:i].strip()
+        i += 1
+    return value.strip()
 
 
 def parse_profile_block(text, path):
@@ -131,6 +190,7 @@ def parse_profile_block(text, path):
         if indent == 0:
             key, sep, value = line.partition(":")
             key = key.strip()
+            value = strip_comment(value)
             if not sep or key not in PROFILE_KEYS:
                 raise ProfileError(f"{path}: unknown profile key {key!r} "
                                    f"(allowed: {', '.join(sorted(PROFILE_KEYS))})")
@@ -144,7 +204,7 @@ def parse_profile_block(text, path):
                 profile[current] = []
             if not isinstance(profile[current], list):
                 raise ProfileError(f"{path}: {current} mixes list and map entries")
-            profile[current].append(unquote(line[2:].strip()))
+            profile[current].append(unquote(strip_comment(line[2:])))
         else:
             key, sep, value = line.partition(":")
             if not sep:
@@ -153,7 +213,7 @@ def parse_profile_block(text, path):
                 profile[current] = {}
             if not isinstance(profile[current], dict):
                 raise ProfileError(f"{path}: {current} mixes list and map entries")
-            profile[current][key.strip()] = unquote(value.strip())
+            profile[current][unquote(key.strip())] = unquote(strip_comment(value))
     for key in ("php", "matomo"):
         if key in profile and not isinstance(profile[key], str):
             raise ProfileError(f"{path}: {key} must be a constraint string")
@@ -163,7 +223,143 @@ def parse_profile_block(text, path):
     for key in ("rules", "risk_areas"):
         if key in profile and not isinstance(profile[key], list):
             raise ProfileError(f"{path}: {key} must be a list")
+    if "companion_skills" in profile:
+        profile["companion_skills"], invalid = parse_companion_map(profile["companion_skills"], path)
+        if invalid:
+            profile["companion_invalid"] = invalid
     return profile
+
+
+def parse_companion_map(entries, path):
+    """The `companion_skills` map as (valid entries: bare skill name -> `require` or `exclude`,
+    invalid entries: name -> error message). An invalid entry does not drop the valid ones: a value
+    other than `require` or `exclude`, a name that is not bare (`<set>:<skill>`, a path), a Matomo
+    skill (`OWN_SKILLS`). A key that is not a map is one invalid entry named `companion_skills`."""
+    if not isinstance(entries, dict):
+        return {}, {"companion_skills": f"{path}: companion_skills must be a map of skill name to "
+                                        f"{' or '.join(COMPANION_MODES)}"}
+    parsed, invalid = {}, {}
+    for name, mode in entries.items():
+        if mode not in COMPANION_MODES:
+            hint = " (use the bare skill name, without a set prefix)" if ":" in mode else ""
+            invalid[name] = (f"{path}: companion_skills {name}: {mode!r} is not "
+                             f"{' or '.join(COMPANION_MODES)}{hint}")
+        elif not SKILL_NAME.match(name):
+            invalid[name] = f"{path}: companion_skills: {name!r} is not a bare skill name"
+        elif name in OWN_SKILLS:
+            invalid[name] = (f"{path}: companion_skills names {name}, a Matomo skill, not a "
+                             "companion skill")
+        else:
+            parsed[name] = mode
+    return parsed, invalid
+
+
+# ---------------------------------------------------------------------------- companion skills
+
+FRONTMATTER = re.compile(r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)", re.S)
+
+
+def skill_frontmatter(path):
+    """`name` and `description` of a SKILL.md, read leniently: quoted (also over several lines),
+    plain, folded (`>`) and literal (`|`) values; other keys are skipped; a byte that is not UTF-8
+    is replaced. A file that cannot be read or has no frontmatter gives {}: a third-party skill
+    never fails the resolver."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            match = FRONTMATTER.match(fh.read())
+    except OSError:
+        return {}
+    if not match:
+        return {}
+    meta, key, open_quote = {}, None, False
+    for line in match.group(1).splitlines():
+        if key and (open_quote or line[:1] in (" ", "\t") or not line.strip()):
+            meta[key] = f"{meta[key]} {line.strip()}".strip()
+            open_quote = open_quote and not closes_quote(meta[key])
+            continue
+        key, open_quote = None, False
+        found = re.match(r"^(name|description):[ \t]*(.*)$", line)
+        if not found:
+            continue
+        field, value = found.group(1), found.group(2).strip()
+        meta[field] = "" if re.match(r"^[>|][+-]?$", value) else value
+        key = field
+        open_quote = value[:1] in ("'", '"') and not closes_quote(value)
+    return {k: scalar(v) for k, v in meta.items()}
+
+
+def closes_quote(value):
+    """True when the quoted scalar `value` (starting with its quote) ends with its closing quote."""
+    body = value[1:]
+    if value[0] == '"':
+        body = re.sub(r"\\.", "", body)
+    else:
+        body = body.replace("''", "")
+    return body.endswith(value[0])
+
+
+def scalar(value):
+    """A frontmatter value with whitespace runs collapsed and its quotes removed; an unterminated
+    quote is dropped rather than kept as text."""
+    value = " ".join(value.split())
+    if value[:1] == '"':
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value.strip('"')
+    if value[:1] == "'":
+        return value[1:-1].replace("''", "'") if len(value) > 1 and value.endswith("'") \
+            else value.strip("'")
+    return value
+
+
+def installed_companions():
+    """The companion skills installed next to this skill, sorted by name.
+
+    Listed from the directory this script was invoked through, without resolving symlinks: a skill
+    set is a directory of symlinked skill directories, and its other skills are found only there.
+    A directory with a SKILL.md is a skill; one named like a skill of this repository
+    (`OWN_SKILLS`, by directory or frontmatter name) is not a companion, whether symlinked or copied.
+    `name` is the frontmatter name, else the directory name; both are bare names (no `<set>:`
+    prefix)."""
+    skills_dir = os.path.dirname(SKILL_DIR)
+    try:
+        entries = sorted(os.listdir(skills_dir))
+    except OSError:
+        return []
+    found = []
+    for entry in entries:
+        skill_dir = os.path.join(skills_dir, entry)
+        skill_file = os.path.join(skill_dir, "SKILL.md")
+        if entry in OWN_SKILLS or not os.path.isfile(skill_file):
+            continue
+        meta = skill_frontmatter(skill_file)
+        if meta.get("name") in OWN_SKILLS:
+            continue
+        found.append({"name": meta.get("name") or entry, "directory": entry,
+                      "description": meta.get("description", ""), "skill_file": skill_file})
+    return sorted(found, key=lambda s: (s["name"], s["directory"]))
+
+
+def resolve_companions(layers, installed):
+    """Per-component `companion_skills`: the merged `companion_skills` maps of `layers`, each
+    (valid entries, invalid entries), the root block's first; a later layer's entry for a skill
+    replaces the earlier one, other entries stay. Returns sorted `required` and `excluded` names, the
+    `missing` required ones that are not installed, and the `invalid` entry names. A name matches an
+    installed skill by frontmatter name or directory name."""
+    merged, invalid = {}, set()
+    for valid, bad in layers:
+        for name, mode in (valid or {}).items():
+            merged[name] = mode
+            invalid.discard(name)
+        for name in bad or {}:
+            merged.pop(name, None)
+            invalid.add(name)
+    names = {s["name"] for s in installed} | {s["directory"] for s in installed}
+    required = sorted(s for s, mode in merged.items() if mode == "require")
+    return {"required": required,
+            "excluded": sorted(s for s, mode in merged.items() if mode == "exclude"),
+            "missing": [s for s in required if s not in names], "invalid": sorted(invalid)}
 
 
 # ---------------------------------------------------------------------------- risk areas
@@ -503,10 +699,14 @@ def replace_rules(target, by_path, replaces, rules, disabled, errors):
             disabled[rule_id] = f"replaced by {os.path.relpath(by_path, target)}"
 
 
-def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=None):
+def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=None, installed=()):
     if comp.get("profile_error"):
         errors.append(comp["profile_error"])
     profile = dict(root_profile[0] or {}) if root_profile else {}
+    # Unlike the other keys, `companion_skills` merges per skill name: a component entry for a skill
+    # replaces the root's, the root's other entries stay.
+    # Invalid root entries are reported once, in main().
+    companion_layers = [(profile.pop("companion_skills", None), profile.pop("companion_invalid", None))]
     sources = [root_profile[1]] if root_profile and root_profile[1] else []
     # Unlike the other keys, `risk_areas` adds up: each layer's files, relative to its AGENTS.md.
     risk_layers = [(os.path.dirname(sources[0]), profile.pop("risk_areas", None) or [])] \
@@ -524,6 +724,9 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
             own, own_path = None, None
         if own:
             risk_layers.append((comp["abs_root"], own.pop("risk_areas", None) or []))
+            own_invalid = own.pop("companion_invalid", None) or {}
+            errors.extend(own_invalid.values())
+            companion_layers.append((own.pop("companion_skills", None), own_invalid))
             if "rules" in own:
                 rules_base = comp["abs_root"]
             profile.update(own)
@@ -602,6 +805,7 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
         "local_rule_files": local_files,
         **risk,
         "disabled": dict(sorted(disabled.items())),
+        "companion_skills": resolve_companions(companion_layers, installed),
     }
 
 
@@ -817,11 +1021,15 @@ def main():
             root_profile = agents_profile(profile_root)
         except ProfileError as exc:
             errors.append(str(exc))
+        if root_profile and root_profile[0]:
+            errors.extend((root_profile[0].get("companion_invalid") or {}).values())
 
+    installed = installed_companions()
     try:
         paths = changed_paths(args)
         comps = build_components(args.root, paths, core_dir)
-        resolved = [resolve_component(c, sets, rules, variants, root_profile, errors, tiers)
+        resolved = [resolve_component(c, sets, rules, variants, root_profile, errors, tiers,
+                                      installed)
                     for c in comps]
     except ProfileError as exc:
         errors.append(str(exc))
@@ -829,7 +1037,8 @@ def main():
 
     result = {"root": args.root, "matomo_root": matomo_root, "layout": layout,
               "core_dir": core_dir,
-              "tiers": sorted(tiers) if tiers else sorted(TIERS), "components": resolved,
+              "tiers": sorted(tiers) if tiers else sorted(TIERS),
+              "installed_companion_skills": installed, "components": resolved,
               "errors": errors}
     print(json.dumps(result, indent=2))
     for err in errors:

@@ -4,7 +4,10 @@
 vendoring Matomo core in a tracked subdirectory): their detection, the out-of-scope cases (untracked
 core, nested repository, more than one core), `--root <core dir>` and `--root` at a plugin directory
 in it, the component kinds with their files and envelope, and the host root's block applying to every
-component while the vendored core's is ignored.
+component while the vendored core's is ignored; companion skills: the installed ones listed from the
+directory the resolver is invoked through (a skill set of symlinked skill directories), this
+repository's own skills left out, and the `companion_skills` key with its per-name layering, its
+validation and the required skills that are not installed.
 
 Each case builds a throwaway git repository (by default a Matomo checkout with `core/Version.php`),
 runs the resolver on explicit paths and asserts the exit code, the errors and selected output
@@ -14,13 +17,18 @@ fields. Run after changing how the resolver reads profiles or classifies compone
 
 Exit codes: 0 all passed, 1 a case failed. Python 3 standard library and git only.
 """
+import importlib.util
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
 
 RESOLVER = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'resolve_profile.py')
+# This repository, also when the test runs through a skill set of symlinked skills.
+REPO = os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', '..', '..', '..'))
 VERSION = "<?php\nfinal class Version\n{\n    public const VERSION = '6.0.0';\n}\n"
 AREA = ('### %s\n\nSignals: `Licensing/**`, `Usage.php`\n\nLicence checks.\n\n'
         '| Level | When | Expected tests and evidence |\n| --- | --- | --- |\n'
@@ -45,12 +53,14 @@ def commit(d):
         subprocess.run(['git', '-C', d, *cmd], check=True, capture_output=True)
 
 
-def resolve(files, paths, *args, root='', core=True, untracked=None, nested=None, link=False, change=None):
+def resolve(files, paths, *args, root='', core=True, untracked=None, nested=None, link=False, change=None,
+            resolver=RESOLVER, cwd=None, env=None):
     """Return (exit code, output) of the resolver for `paths` in a repository holding `files`.
 
     core: add a root `core/Version.php` (a Matomo checkout); change: files committed in a second
     commit; untracked: files written after the commits; nested: {dir: files} committed as a separate git repository in `dir` after the commit;
-    link: pass `--root` through a symlink to the repository.
+    link: pass `--root` through a symlink to the repository; resolver: the resolver path to invoke;
+    cwd, env: the working directory and environment of the resolver process.
     Output paths of profile, rule and risk-area files are made relative to the repository.
     """
     with tempfile.TemporaryDirectory() as d:
@@ -69,8 +79,8 @@ def resolve(files, paths, *args, root='', core=True, untracked=None, nested=None
             if link:
                 base = os.path.join(link_dir, 'repo')
                 os.symlink(d, base)
-            out = subprocess.run([sys.executable, RESOLVER, '--root', os.path.join(base, root), *args, *paths],
-                                 capture_output=True, text=True)
+            out = subprocess.run([sys.executable, resolver, '--root', os.path.join(base, root), *args, *paths],
+                                 capture_output=True, text=True, cwd=cwd, env=env)
         data = json.loads(out.stdout)
         data['root'] = os.path.relpath(data['root'], d)
         for comp in data['components']:
@@ -345,6 +355,173 @@ check_fields('a plugin repository mounted in a Matomo checkout stays a plugin re
              comps={'.': {'kind': 'plugin-repository', 'files': ['Ext.php'], 'profile_sources': ['AGENTS.md']}})
 check_fields('a tracked plugin directory of a Matomo checkout stays a plugin repository',
              resolve(LAYERS, ['API.php'], root='plugins/Foo'), top={'root': 'plugins/Foo', 'layout': 'plugin'})
+
+
+# companion skills: listed from the directory the resolver is invoked through, symlinks unresolved
+SKILLS = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(RESOLVER))))
+COMPANIONS = {
+    'wp-rest-api/SKILL.md': '---\nname: wp-rest-api\ndescription: "Use when: REST routes"\nlicense: x\n---\n# A\n',
+    'bad-utf/SKILL.md': b'---\nname: bad-utf\ndescription: \xff\xfe bad\n---\n',
+    'multi-quote/SKILL.md': '---\nname: multi-quote\ndescription: "first line\n  second line"\n---\n',
+    'ch-best/SKILL.md': '---\nname: ch-best\ndescription: >\n  MUST USE for ClickHouse\n  schemas.\nmetadata:\n  v: 1\n---\n',
+    'dir-x/SKILL.md': '---\nname: named-x\ndescription: Plain text\n---\n',
+    'no-front/SKILL.md': '# No frontmatter\n',
+    'not-a-skill/README.md': 'x\n'}
+
+
+def in_set(files, paths, *args, companions=None, copy=False, relative=False, **kw):
+    """resolve() through a skill set: a directory of companion skills plus this repository's
+    matomo-rules and matomo-develop, symlinked (or copied: `copy`), the resolver invoked through the
+    set's path (`relative`: as `scripts/resolve_profile.py` from the set's matomo-rules, with the
+    set's logical path in PWD, as a shell sets it)."""
+    with tempfile.TemporaryDirectory() as set_dir:
+        write(set_dir, COMPANIONS if companions is None else companions)
+        for own in ('matomo-rules', 'matomo-develop'):
+            if copy:
+                shutil.copytree(os.path.join(SKILLS, own), os.path.join(set_dir, own),
+                                ignore=shutil.ignore_patterns('__pycache__'))
+            else:
+                os.symlink(os.path.join(SKILLS, own), os.path.join(set_dir, own))
+        rules = os.path.join(set_dir, 'matomo-rules')
+        if relative:
+            kw.update(resolver=os.path.join('scripts', 'resolve_profile.py'), cwd=rules,
+                      env=dict(os.environ, PWD=rules))
+        else:
+            kw.update(resolver=os.path.join(rules, 'scripts', 'resolve_profile.py'))
+        code, data = resolve(files, paths, *args, **kw)
+        for skill in data['installed_companion_skills']:
+            skill['skill_file'] = os.path.relpath(skill['skill_file'], set_dir)
+        return code, data
+
+
+def companions(block):
+    return '```matomo-skills\ncompanion_skills:\n' + ''.join(f'  {k}: {v}\n' for k, v in block.items()) + '```\n'
+
+
+INSTALLED = [
+    {'name': 'bad-utf', 'directory': 'bad-utf', 'description': '\ufffd\ufffd bad', 'skill_file': 'bad-utf/SKILL.md'},
+    {'name': 'ch-best', 'directory': 'ch-best', 'description': 'MUST USE for ClickHouse schemas.',
+     'skill_file': 'ch-best/SKILL.md'},
+    {'name': 'multi-quote', 'directory': 'multi-quote', 'description': 'first line second line',
+     'skill_file': 'multi-quote/SKILL.md'},
+    {'name': 'named-x', 'directory': 'dir-x', 'description': 'Plain text', 'skill_file': 'dir-x/SKILL.md'},
+    {'name': 'no-front', 'directory': 'no-front', 'description': '', 'skill_file': 'no-front/SKILL.md'},
+    {'name': 'wp-rest-api', 'directory': 'wp-rest-api', 'description': 'Use when: REST routes',
+     'skill_file': 'wp-rest-api/SKILL.md'}]
+NONE = {'required': [], 'excluded': [], 'missing': [], 'invalid': []}
+check_fields("companion skills: none installed beside the repository's own skills",
+             in_set({}, ['core/Piwik.php'], companions={}), top={'installed_companion_skills': []},
+             comps={'.': {'companion_skills': NONE}})
+check_fields('companion skills: listed through the invoked skill-set path, own skills and non-skills left out',
+             in_set({}, ['core/Piwik.php']), top={'installed_companion_skills': INSTALLED},
+             comps={'.': {'companion_skills': NONE}})
+ROOT_COMPANIONS = companions({'wp-rest-api': 'require', 'ch-best': 'exclude', 'absent-skill': 'require   # why'})
+check_fields('companion_skills: required, excluded and missing per component; component entries override by name',
+             in_set({**PLUGIN, 'AGENTS.md': ROOT_COMPANIONS,
+                     'plugins/Foo/AGENTS.md': companions({'wp-rest-api': 'exclude', 'named-x': 'require'})},
+                    ['core/Piwik.php', 'plugins/Foo/API.php']),
+             comps={'.': {'companion_skills': {'required': ['absent-skill', 'wp-rest-api'], 'excluded': ['ch-best'],
+                                               'missing': ['absent-skill'], 'invalid': []}},
+                    'plugins/Foo': {'companion_skills': {'required': ['absent-skill', 'named-x'],
+                                                         'excluded': ['ch-best', 'wp-rest-api'],
+                                                         'missing': ['absent-skill'], 'invalid': []}}})
+check_fields('companion skills: a copied (not symlinked) set lists the same skills, and a require is valid',
+             in_set({'AGENTS.md': companions({'wp-rest-api': 'require'})}, ['core/Piwik.php'], copy=True),
+             top={'installed_companion_skills': INSTALLED},
+             comps={'.': {'companion_skills': {'required': ['wp-rest-api'], 'excluded': [], 'missing': [], 'invalid': []}}})
+check_fields('companion skills: a relative invocation from inside the set finds the set (logical PWD)',
+             in_set({}, ['core/Piwik.php'], relative=True), top={'installed_companion_skills': INSTALLED})
+check_fields('companion_skills: quoted name and value with a trailing comment',
+             in_set({'AGENTS.md': companions({'"wp-rest-api"': '"require"  # REST routes'})}, ['core/Piwik.php']),
+             comps={'.': {'companion_skills': {'required': ['wp-rest-api'], 'excluded': [], 'missing': [], 'invalid': []}}})
+check_fields('companion_skills: a name that is not a bare skill name fails',
+             resolve({'AGENTS.md': companions({'skills/wp-rest-api': 'require'})}, ['core/Piwik.php']), 1,
+             "'skills/wp-rest-api' is not a bare skill name")
+code, own_data = resolve({**PLUGIN, 'AGENTS.md': companions({'matomo-develop': 'require'})},
+                         ['core/Piwik.php', 'plugins/Foo/API.php'])
+own_errors = [e for e in own_data['errors'] if 'a Matomo skill' in e]
+results.append((code == 1 and len(own_errors) == 1,
+                "companion_skills: a root-block error is reported once, not per component",
+                [f'exit {code}, errors {own_errors}'], own_data['errors']))
+spec = importlib.util.spec_from_file_location('resolve_profile', RESOLVER)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+REPO_SKILLS = os.path.join(REPO, 'skills')
+own_dirs = {d for d in os.listdir(REPO_SKILLS) if os.path.isfile(os.path.join(REPO_SKILLS, d, 'SKILL.md'))}
+results.append((own_dirs <= (getattr(module, "OWN_SKILLS", None) or set()),
+                "OWN_SKILLS names every skill directory of this repository",
+                [f"OWN_SKILLS {getattr(module, 'OWN_SKILLS', None)}, skills/ {sorted(own_dirs)}"], []))
+check_fields('companion_skills: a skill matches by directory name too',
+             in_set({'AGENTS.md': companions({'dir-x': 'require'})}, ['core/Piwik.php']),
+             comps={'.': {'companion_skills': {'required': ['dir-x'], 'excluded': [], 'missing': [], 'invalid': []}}})
+check_fields('companion_skills: resolved and reported under --tiers release',
+             in_set({'AGENTS.md': ROOT_COMPANIONS}, ['core/Piwik.php'], '--tiers', 'release'),
+             comps={'.': {'companion_skills': {'required': ['absent-skill', 'wp-rest-api'], 'excluded': ['ch-best'],
+                                               'missing': ['absent-skill'], 'invalid': []}}})
+check_fields('companion_skills: the host root block applies to host and plugin-host components',
+             in_set({**HOST, 'AGENTS.md': ROOT_COMPANIONS}, ['classes/Foo.php', 'plugins/WordPress/WordPress.php'],
+                    core=False),
+             comps={'.': {'companion_skills': {'required': ['absent-skill', 'wp-rest-api'], 'excluded': ['ch-best'],
+                                               'missing': ['absent-skill'], 'invalid': []}},
+                    'plugins/WordPress': {'companion_skills': {'required': ['absent-skill', 'wp-rest-api'],
+                                                               'excluded': ['ch-best'], 'missing': ['absent-skill'], 'invalid': []}}})
+check_fields('companion_skills: a mode other than require or exclude fails',
+             resolve({'AGENTS.md': companions({'wp-rest-api': 'yes'})}, ['core/Piwik.php']), 1,
+             "companion_skills wp-rest-api: 'yes' is not require or exclude")
+check_fields('companion_skills: a set-prefixed name fails with a hint',
+             resolve({'AGENTS.md': companions({'wordpress:wp-rest-api': 'require'})}, ['core/Piwik.php']), 1,
+             'without a set prefix')
+check_fields('companion_skills: a list fails',
+             resolve({'AGENTS.md': '```matomo-skills\ncompanion_skills:\n  - wp-rest-api\n```\n'}, ['core/Piwik.php']),
+             1, 'companion_skills must be a map')
+check_fields("companion_skills: naming one of this repository's skills fails",
+             resolve({'AGENTS.md': companions({'matomo-develop': 'require'})}, ['core/Piwik.php']), 1,
+             'a Matomo skill, not a companion skill')
+
+# README's own example block parses without errors: `# comments` are stripped from every value
+with open(os.path.join(REPO, 'README.md'), encoding='utf-8') as fh:
+    README_BLOCK = re.search(r'^````markdown\n(```matomo-skills\n.*?^```)\n````', fh.read(), re.M | re.S).group(1)
+check_fields("README's example matomo-skills block parses, comments stripped",
+             resolve({'AGENTS.md': README_BLOCK + '\n', '.agents/matomo-rules.md': LOCAL % 1,
+                      '.agents/risk-areas.md': AREA % 'Billing', 'plugins/Foo/plugin.json': '{"name": "Foo"}'},
+                     ['plugins/Foo/vue/src/A.vue']),
+             comps={'plugins/Foo': {'local_rule_files': ['.agents/matomo-rules.md'],
+                                    'risk_area_files': ['.agents/risk-areas.md'],
+                                           'disabled': {'CSS-05': 'Legacy nesting kept until the UI redesign (#123)',
+                                                 'VUE-05': 'replaced by variants/vue-composition-api.md'}}})
+
+# comments: whitespace + `#` + whitespace or end of line, outside quotes ('' escapes a single quote)
+check_fields('a # inside a value is text unless it starts a comment',
+             resolve({'AGENTS.md': '```matomo-skills\nexclude:\n  CSS-01: Fixed upstream, see #123\n'
+                      '  CSS-02: #123 legacy\n  CSS-03: value  # comment\n  CSS-04: keep #\n'
+                      "  CSS-06: 'it''s # x' # c\n```\n"}, ['plugins/Foo/vue/src/A.less']),
+             comps={'plugins/Foo': {'disabled': {'CSS-01': 'Fixed upstream, see #123', 'CSS-02': '#123 legacy',
+                                                 'CSS-03': 'value', 'CSS-04': 'keep', 'CSS-06': "it's # x"}}})
+
+# an invalid companion_skills entry is reported and leaves the valid ones in place
+code, partial = in_set({**PLUGIN, 'AGENTS.md': companions({'wp-rest-api': 'require', 'absent-skill': 'requre'})},
+                       ['core/Piwik.php', 'plugins/Foo/API.php'])
+partial_errors = [e for e in partial['errors'] if "absent-skill: 'requre'" in e]
+partial_comps = {c['root']: c['companion_skills'] for c in partial['components']}
+results.append((code == 1 and len(partial_errors) == 1 and all(
+    comp == {'required': ['wp-rest-api'], 'excluded': [], 'missing': [], 'invalid': ['absent-skill']}
+    for comp in partial_comps.values()) and len(partial_comps) == 2,
+    'companion_skills: an invalid entry is one error and listed as invalid; the valid entries still apply',
+    [f'exit {code}, {partial_comps}'], partial['errors']))
+check_fields("companion_skills: a component's valid entry replaces the root's invalid one",
+             in_set({**PLUGIN, 'AGENTS.md': companions({'wp-rest-api': 'requre'}),
+                     'plugins/Foo/AGENTS.md': companions({'wp-rest-api': 'require'})}, ['plugins/Foo/API.php']),
+             1, "wp-rest-api: 'requre'",
+             comps={'plugins/Foo': {'companion_skills': {'required': ['wp-rest-api'], 'excluded': [], 'missing': [],
+                                                         'invalid': []}}})
+check_fields('companion skills: the Matomo family of sibling branches is never a companion',
+             in_set({}, ['core/Piwik.php'], companions={
+                 'matomo-qa/SKILL.md': '---\nname: matomo-qa\ndescription: QA\n---\n',
+                 'matomo-orchestrate/SKILL.md': '---\nname: matomo-orchestrate\ndescription: O\n---\n',
+                 'matomo-qa-test-plan-support/SKILL.md': '---\nname: matomo-qa-test-plan-support\ndescription: T\n---\n'}),
+             top={'installed_companion_skills': [{'name': 'matomo-qa-test-plan-support',
+                                                  'directory': 'matomo-qa-test-plan-support', 'description': 'T',
+                                                  'skill_file': 'matomo-qa-test-plan-support/SKILL.md'}]})
 
 failed = [r for r in results if not r[0]]
 for ok, name, why, errors in results:

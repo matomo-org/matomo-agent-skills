@@ -1,6 +1,6 @@
 ---
 name: matomo-dev-review
-description: Full developer review of a Matomo core or plugin change, including a repository that vendors Matomo core in a subdirectory, such as Matomo for WordPress — everything the CI release review checks (security, privacy, correctness, stability, compatibility, public docs), plus engineering quality (idiomatic code, conventions, structure, test adequacy) and verification that the local development guardrails were applied (minimal change, no drive-by refactors, checks and tests run, gaps stated). Respects the owning plugin's profile (PHP/Matomo envelope, Vue style variant, exclusions). Use when asked to review a branch, PR, commit range or working tree before pushing or merging, or to review a colleague's or third-party Matomo PR in depth.
+description: Full developer review of a Matomo core or plugin change, including a repository that vendors Matomo core in a subdirectory, such as Matomo for WordPress — everything the CI release review checks (security, privacy, correctness, stability, compatibility, public docs), plus engineering quality (idiomatic code, conventions, structure, test adequacy) and verification that the local development guardrails were applied (minimal change, no drive-by refactors, checks and tests run, gaps stated). Respects the owning plugin's profile (PHP/Matomo envelope, Vue style variant, exclusions) and applies the criteria of the companion skills installed beside it (other domains' skills in the same skill set) that the change matches or the profile requires. Use when asked to review a branch, PR, commit range or working tree before pushing or merging, or to review a colleague's or third-party Matomo PR in depth.
 ---
 
 # Matomo Dev Review
@@ -36,7 +36,7 @@ runs inline for budget, cost or time, even when the review then exceeds its budg
 
 | Depth | Pass 1 | Pass 2 | Verified (step 8) |
 | --- | --- | --- | --- |
-| `deep` | after the inventory passes and at every size, the general read (step 7, questions 2–5) of these files runs in one high-risk sub-agent with the slice brief of step 7 and the area lines; it also traces, at head and base, the callers and consumers of each `high` trigger that no behaviour row covers, and reports an expected test the diff lacks as `TEST-03` | in full | every candidate |
+| `deep` | after the inventory passes and at every size, the general read (step 7, questions 2–5) of these files runs in one high-risk sub-agent with the slice brief of step 7 (companion briefing included) and the area lines; it also traces, at head and base, the callers and consumers of each `high` trigger that no behaviour row covers, and reports an expected test the diff lacks as `TEST-03` | in full | every candidate |
 | `standard` | as `release-review.md` | in full | every candidate |
 | `light` | as `release-review.md` | `Check:` hits and `TEST-03` only | every candidate except `quality`-tier ones |
 
@@ -55,7 +55,8 @@ once, after passes 2 and 3, over the candidates of all three passes.
 
 In `light` files only the `Check:` lines and `TEST-03` apply; the reading below is skipped. Apply
 the `quality`-tier rules of the resolved profile to the changed lines, running their `Check:` lines
-as `release-review.md` step 5 does, and read the change for:
+as `release-review.md` step 5 does, and the selected companion skills' criteria whose findings are
+`quality` (`matomo-rules/references/companion-skills.md`, "Findings"), and read the change for:
 
 - **Idiom and precedent** — does it look like the code around it and use the existing helpers,
   components and patterns (`DEV-03`, `ARCH-04`, `VUE-07`)? Name the precedent it should follow.
@@ -102,6 +103,13 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 - `DEV-08` — compare the PR's "Inventory" section, if any, with the inventories pass 1 derived.
   Every row it claims `met` that pass 1 found `unmet` is a `DEV-08` finding next to the pass 1
   finding for the defect. Rows pass 1 found that the section omits are listed in the same finding.
+- `DEV-09` — compare the companion-skills line of the `matomo-develop` hand-back or the PR
+  description, if any, with the selection pass 1 made by `companion-skills.md`, "Selecting"
+  (`release-review.md` step 2): a skill that rule selects that the line omits is a `DEV-09` finding. With no
+  such line, report no finding and say so under "Not verified".
+- `DEV-10` — each skill the resolver reports as `missing`, and each `invalid` entry, for a reviewed
+  component is a `DEV-10` finding naming it and the components it applies to; the review ran without
+  its criteria there (`matomo-rules/references/companion-skills.md`, "Gaps").
 - `RISK-*` — from the risk pass run for the depth. Copy its `Overall`, area and `differs` lines into
   the `Risk` block unchanged and its `unverified` lines into "Not verified"; report its candidates
   under Guardrails at their rule's severity. Claims and gaps in the Risk section are reported only
@@ -120,7 +128,7 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 1. **blocking** `<path>:<line>` — `<RULE-ID>` [<rows>] — <defect, consequence, fix>
 
 ### Quality
-2. **major** `<path>:<line>` — `<RULE-ID or "no-rule">` — <issue, precedent to follow, fix>
+2. **major** `<path>:<line>` — `<RULE-ID, companion label or "no-rule">` — <issue, precedent to follow, fix>
 
 ### Guardrails
 3. **major** — `DEV-02` — <hunks that do not belong, or missing evidence>
@@ -135,10 +143,11 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
 
 ### Checked
 - Rule sets: <list> · disabled by profile: <IDs with reason, or none>
+- Companion skills: <the report line of `matomo-rules/references/companion-skills.md`>
 - Inventories: <n> inputs (<m> unmet) · <n> sinks (<m> unmet) · <n> stored-state rows (<m> unmet) · <n> behaviour rows (<m> unmet) · <reviewable size> lines
 - Passes: security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows> · risk <sub-agent | inline: reason> · high-risk <sub-agent | none>
 - Depth: deep <paths, or none> · standard <n> files · light <n> files
-- Verification: <n> candidates, <k> dropped, <u> unverified (light)[: `<RULE-ID>` `<path>:<line>` — dropped by `<path>:<line>`; ...][ · inline: reason]
+- Verification: <n> candidates, <k> dropped, <u> unverified (light)[: `<RULE-ID or companion label>` `<path>:<line>` — dropped by `<path>:<line>`; ...][ · inline: reason]
 - Rows: <n> unmet answers, all in findings above[, dropped: <row IDs>]
 - Open: <every `open` answer line to a floor-carrying question, and the `Unconfirmed:` fact of each finding capped at major, or none>
 - Not verified: <what could not be assessed and why, or none>
@@ -163,10 +172,13 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
   one file or several — into one finding listing the locations (`release-review.md` step 9). A
   defect that several rules cover is one finding, under the most specific rule; the other rules are
   named in it, not reported again.
-- Every finding cites a rule ID or `no-rule`. General behaviour defects cite `COR-*` under Release; a
+- Every finding cites a rule ID, a companion label (`matomo-rules/references/companion-skills.md`,
+  "Findings": only where no Matomo rule covers the mechanism, under Release or Quality by its tier)
+  or `no-rule`. General behaviour defects cite `COR-*` under Release; a
   departure from the surrounding code that no more specific rule covers cites `DEV-03` (`minor`)
   under Quality, never `no-rule`, and names the precedent. `no-rule` is only for a Quality
   finding no rule covers, at `major` or `minor` by impact. Before using it, check the rules of
   the finding's topic (a test finding against `tests.md`, a performance one against
-  `performance.md`) and cite one that fits; if none does, file `no-rule`.
+  `performance.md`) and cite one that fits, then the selected companion skills; if none does, file
+  `no-rule`.
 - Do not fix code during the review unless the user asks; then switch to `matomo-develop`.

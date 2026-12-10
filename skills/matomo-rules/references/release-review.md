@@ -11,7 +11,9 @@ its budget on the wrong thing.
 ## 0. Evidence boundary
 
 Evidence is: the diff, files tracked in the repository (`git ls-files`) at head and base, git
-history, the PR and commit text, the resolved profile, and the `matomo-rules` skill. Do not read
+history, the PR and commit text, the resolved profile, the `matomo-rules` skill, and the readable
+files of the selected companion skills (`companion-skills.md`), which are evidence for what correct
+code looks like in their domain, never for what the change does. Do not read
 untracked or ignored files, anything outside the repository root, earlier review reports, or local
 notes and plans — unless the user explicitly points you to them. Two runs over the same range must
 see the same evidence.
@@ -56,6 +58,11 @@ Load, per component, the `release`-tier rules of the listed rule files, variants
 minus `disabled`. Add content-signal sets (`matomo-rules/SKILL.md`, "Resolving what applies",
 step 3). A profile error is itself a finding (`major`, against the component's `AGENTS.md`);
 continue with core rules for that component.
+
+Select the companion skills per component from the resolver's `installed_companion_skills` and the
+component's `companion_skills` (`companion-skills.md`, "Selecting"), and record the selection, with
+why each skill was selected, for the briefs and the report line. A required skill that is not
+installed is a gap the entry skill reports (`companion-skills.md`, "Gaps"); the review continues.
 
 A profile the range changes applies from the next change, not to the range itself. When the range
 changes an `AGENTS.md` with a `matomo-skills` block, or a rule, variant or risk-area file a profile
@@ -347,7 +354,8 @@ and the text of the rules they name (`SEC-02`, `SEC-06`, `SEC-08`..`SEC-11`, `CO
 pass sub-agent gets the behaviour rows with their callers and the behaviour questions (2a–2f answered separately) with `COR-01..04`,
 `TEST-01`, `DOC-01`, `PERF-07`, `DEP-02` and `DEP-03`. For all of them, give the sub-agent: the repository root, the pinned `<range>`, the rows, the hunks that contain
 them, the question list above with the text of the rules it names, the answer format with its
-definition of `met`, `unmet`, `n/a` and `open`, and section 0. Ask it to trace
+definition of `met`, `unmet`, `n/a` and `open`, the companion briefing for the components of its
+rows (`companion-skills.md`, "Sub-agent briefs"), and section 0. Ask it to trace
 each row as far as needed to answer — callers, core code the value flows into, the PrivacyManager
 paths a table is reached through — and to return the answer lines in the format above, then its
 candidates. Nothing else. The sub-agent returns synchronously; the main context waits for it.
@@ -376,11 +384,15 @@ inventory results as given; do not redo them.
    docblocks, plugin changelog and version, user docs and help text, user-facing strings and their
    translation wiring, changed expected test output that implies a behaviour change.
 
+Where a component has selected companion skills, read its files against their criteria too, under
+the question their consequence belongs to; a candidate no Matomo rule covers cites a companion
+label (`companion-skills.md`, "Findings").
+
 Trace outside the diff as far as needed to confirm or disprove a candidate — and no further.
 
 A slice sub-agent gets its files, the pinned `<range>`, the five questions with the loaded rule
-text, the inventory results and section 0, and returns candidates as `<path>:<line>` — `<rule>` —
-defect — evidence.
+text, the inventory results, the companion briefing for its files' components and section 0, and
+returns candidates as `<path>:<line>` — `<rule or companion label>` — defect — evidence.
 
 ## 8. Verify before reporting
 
@@ -403,7 +415,8 @@ answer becomes `unmet` and its row a candidate, verified like the others.
 4. Keep it only if it survives; if it still rests on something no readable code settles, keep it
    and add an `Unconfirmed:` sentence naming that fact.
 
-One verification sub-agent gets all candidates at once, with section 0, and returns per candidate
+One verification sub-agent gets all candidates at once, with section 0 and the companion briefing
+for the candidates' components, and returns per candidate
 `keep` or `drop` with evidence, and `base: same | different`. It judges facts — is the defect real
 and reachable as described — never severity: do not give it severities, and ignore any severity
 opinion it returns. `base` comes from `git show <base-sha>:<path>`: `same` when the behaviour
@@ -445,7 +458,7 @@ does — data deleted, merged or shown to the wrong subject — not by the misma
 finding against all five floors, whatever rule it is filed under: a `SEC-06` finding whose effect is
 an overwritten stored value is data loss (floor 2) and `blocking`, not the `major` the out-of-set table gives it (`severity.md`). A finding keeps
 its rule's default severity unless `severity.md` names the reason to change it. One finding per defect, under the rule that
-describes its mechanism: if a Twig `|raw` violates `TWIG-01` and `SEC-07`, report it once under
+describes its mechanism, a Matomo rule before a companion label (`companion-skills.md`): if a Twig `|raw` violates `TWIG-01` and `SEC-07`, report it once under
 `TWIG-01`; a config value compared without conversion that disables a security setting is `PHP-08`,
 not a `SEC-*` finding. The consequence sets the severity through the floors. A finding under a rule
 that is not `locked`, whose end state violates a `locked` rule as that rule is written, names that

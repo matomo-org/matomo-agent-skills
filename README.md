@@ -1,25 +1,26 @@
 # Agent Skills for Matomo
 
 Skills that let coding agents (Claude Code, Codex) develop and review Matomo core and Matomo
-plugins at Matomo's quality bar. The reviews also cover host repositories that vendor Matomo core in
-a subdirectory, such as Matomo for WordPress; `matomo-develop` does not.
+plugins at Matomo's quality bar. They also cover host repositories that vendor Matomo core in a
+subdirectory, such as Matomo for WordPress, and apply the companion skills installed beside them
+for the domains the Matomo rules do not cover.
 
 ## Available Skills
 
 1. `matomo-develop`
-- Writing or changing code: smallest change that works, idiomatic, secure, self-reviewed, checked and tested.
-- Applies: release + quality + process rules.
-- Runs tools: yes (ddev checks, builds, tests).
+- Writing or changing code in a Matomo core, plugin or host repository: smallest change that works, idiomatic, secure, self-reviewed, checked and tested.
+- Applies: release + quality + process rules, plus matching companion skills (their procedures within its guardrails).
+- Runs tools: yes (ddev checks, builds, tests; in a host repository's own code, the host's documented tooling).
 2. `matomo-ci-review`
 - Unattended PR gate for a Matomo core, plugin or host repository: would this break customers once released? Fails only on security or privacy defects, data loss, directly broken UI/UX/API, broken installs or upgrades, severely degraded performance; `incomplete` when it could not finish such a check.
-- Applies: release rules; reports blocking and all security findings.
+- Applies: release rules, and matching companion skills' criteria for what meets a floor; reports blocking and all security findings; `incomplete` when a required companion skill is not installed.
 - Runs tools: read-only, never tests.
 3. `matomo-dev-review`
 - Reviewing a branch/PR of a Matomo core, plugin or host repository before merge: everything CI checks, plus engineering quality and whether the development guardrails were applied.
-- Applies: release + quality + process rules.
+- Applies: release + quality + process rules, plus matching companion skills' criteria.
 - Runs tools: read-only (offers to run checks).
 4. `matomo-rules`
-- The shared rule library and plugin profiles the other three use; ask it directly which rules apply where.
+- The shared rule library, plugin profiles and companion-skill mechanism the other three use; ask it directly which rules apply where.
 - Runs tools: profile resolver and inventory script.
 
 `matomo-develop`, `matomo-ci-review` and `matomo-dev-review` never define rules of their own. They read the same rules from
@@ -29,7 +30,7 @@ a subdirectory, such as Matomo for WordPress; `matomo-develop` does not.
   performance, compatibility, public documentation.
 - `quality` — engineering quality: idiom, structure, conventions, test adequacy.
 - `process` — how the change was made: minimal scope, no drive-bys, checks and tests actually run,
-  and the change's risk classified with the tests and evidence it calls for
+  matching companion skills applied, and the change's risk classified with the tests and evidence it calls for
   (`skills/matomo-rules/references/risk.md`; informal, never gates a release).
 
 So the dev review is a superset of the CI review (it only caps findings resting on an unconfirmed
@@ -66,6 +67,9 @@ rules:
   - .agents/matomo-rules.md     # the repository's own rules
 risk_areas:
   - .agents/risk-areas.md       # the repository's own risk areas
+companion_skills:
+  some-framework-skill: require # applied even if discovery would not select it
+  some-ops-skill: exclude       # never applied here
 ```
 ````
 
@@ -122,14 +126,29 @@ change or lower a core area. A plugin's areas apply to changes in that plugin, t
 every change. They appear in planning, the Risk section and the developer review like core areas;
 the CI review ignores risk.
 
+### Companion skills
+
+A skill set can install other skills beside the Matomo skills, for example WordPress skills for
+Matomo for WordPress or ClickHouse skills for a ClickHouse-backed plugin. The Matomo skills call them
+**companion skills**. Per component, the entry skills select the installed ones whose description
+names a specific API, hook, file type or subsystem the changed lines use (not just the platform),
+plus those the profile's `companion_skills` requires, minus those it excludes, and apply their
+guidance as criteria: findings cite a Matomo rule where one covers the
+mechanism, else a companion label `<skill>:<ref>`, with severity from the Matomo severity rules.
+Reviews never run a companion skill's scripts or environments; every report names the companion
+skills it considered. A required skill that is not installed makes the CI review `incomplete` and
+is a `DEV-10` finding in the dev review. Details:
+[`skills/matomo-rules/references/companion-skills.md`](skills/matomo-rules/references/companion-skills.md).
+
 ### Checking a profile
 
 ```sh
 python3 skills/matomo-rules/scripts/resolve_profile.py --root /path/to/matomo-plugin-or-host --worktree
 ```
 
-It prints each component's rule files (local ones included), variants, exclusions and
-`risk_area_files`, or the profile errors, and exits `1` on an error. Details, including how a host
+It prints each component's rule files (local ones included), variants, exclusions, `risk_area_files`
+and `companion_skills`, the installed companion skills, or the profile errors, and exits `1` on an
+error. Details, including how a host
 repository is detected:
 [`skills/matomo-rules/references/profiles.md`](skills/matomo-rules/references/profiles.md).
 
@@ -142,15 +161,18 @@ repository is detected:
 /plugin install matomo@matomo-agent-skills
 ```
 
-The plugin also installs two Claude Code hooks for `matomo-develop`: inside a Matomo checkout or
-plugin repository, the first edit is denied until a development plan has been recorded, and a
+The plugin also installs two Claude Code hooks for `matomo-develop`: inside a Matomo checkout,
+plugin repository or host repository, the first edit is denied until a development plan has been recorded, and a
 plan-mode plan must be built with the skill. They take no decision anywhere else. Set
 `MATOMO_DEVELOP_GATE=off` to disable them (do so in CI). Details:
 [`skills/matomo-develop/hooks/README.md`](skills/matomo-develop/hooks/README.md).
 
+A plugin install holds only these skills, so no companion skill is discovered beside them there.
+
 ### Codex and other agents with `SKILL.md` support
 
-Install all skill directories side by side (they reference each other by relative path):
+Install all skill directories side by side (they reference each other by relative path). Companion
+skills installed in the same directory are discovered there:
 
 ```sh
 git clone https://github.com/matomo-org/matomo-agent-skills.git
@@ -170,7 +192,7 @@ skills/
   matomo-rules/
     rules/               core rule sets (one file per set, stable rule IDs)
     variants/            opt-in style variants for plugins
-    references/          profiles, severity, change risk, review target, release review procedure, tooling
+    references/          profiles, companion skills, severity, change risk, review target, release review procedure, tooling
     scripts/             resolve_profile.py, inventory.py
 hooks/hooks.json         Claude Code plugin hook registration
 scripts/                 repository validators (see AGENTS.md)

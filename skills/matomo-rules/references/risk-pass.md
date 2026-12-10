@@ -29,7 +29,8 @@ rubric cites) and `release-review.md` section 0, and:
   `record: <file>`, a PR description or hand-back saved outside the checkout (or the line
   `no Risk section`); or `record: none`.
 
-Nothing else. One sub-agent at every size, read-only. It returns synchronously; the main context
+Nothing else: no companion skills (`references/companion-skills.md`), since change risk is classified
+only with `references/risk.md` and the added risk areas. One sub-agent at every size, read-only. It returns synchronously; the main context
 waits for it.
 
 ## Order

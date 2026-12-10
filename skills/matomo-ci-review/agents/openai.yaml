@@ -1,4 +1,4 @@
 interface:
   display_name: "Matomo CI Review"
   short_description: "Read-only release gate for a Matomo core, plugin or host-repository PR: fails only on customer-breaking defects and any security finding; never runs tests"
-  default_prompt: "Use $matomo-ci-review to review the pull request between the given base and head SHAs with release-tier Matomo rules only, without running tests or builds; report only blocking findings, every locked (security) rule finding and every floor-carrying check left open (result incomplete), and write the fixed-format report with its result marker."
+  default_prompt: "Use $matomo-ci-review to review the pull request between the given base and head SHAs with release-tier Matomo rules only, plus the criteria of the matching companion skills installed beside it for what meets a floor, without running tests, builds or anything a companion skill describes; report only blocking findings, every locked (security) rule finding and every floor-carrying check left open or required companion skill not installed (result incomplete), and write the fixed-format report with its result marker and companion-skills line."

@@ -1,10 +1,12 @@
 # Shared by the matomo-develop hooks. Sourced, not executed.
 #
-# matomo_root <dir>: prints the Matomo checkout or standalone plugin repository that contains <dir>,
-# or nothing. A Matomo checkout has core/Version.php and plugins/; a standalone plugin repository
-# has plugin.json at its root. Inside a submodule plugin of a checkout, the checkout wins.
+# matomo_root <dir>: prints the Matomo checkout, standalone plugin repository or host repository that
+# contains <dir>, or nothing. A Matomo checkout has core/Version.php and plugins/; a standalone plugin
+# repository has plugin.json at its root; a host repository has neither and tracks exactly one
+# vendored core, `<d>/core/Version.php` in one immediate subdirectory (as the profile resolver detects
+# it). Inside a submodule plugin of a checkout, the checkout wins.
 matomo_root() {
-  local probe="$1" root
+  local probe="$1" root cores
   while [ ! -d "$probe" ] && [ "$probe" != "/" ] && [ "$probe" != "." ]; do
     probe="$(dirname "$probe")"
   done
@@ -14,7 +16,13 @@ matomo_root() {
   fi
   root="$(git -C "$probe" rev-parse --show-toplevel 2>/dev/null || true)"
   if [ -n "$root" ] && { { [ -f "$root/core/Version.php" ] && [ -d "$root/plugins" ]; } || [ -f "$root/plugin.json" ]; }; then
-    printf '%s\n' "$root"
+    printf '%s\n' "$root"; return
+  fi
+  if [ -n "$root" ] && [ ! -f "$root/core/Version.php" ] && [ ! -f "$root/plugin.json" ]; then
+    cores="$(git -C "$root" ls-files -- '*/core/Version.php' 2>/dev/null | awk -F/ 'NF == 3 { print $1 }')"
+    if [ -n "$cores" ] && [ "$(printf '%s\n' "$cores" | wc -l)" -eq 1 ] && [ -f "$root/$cores/core/Version.php" ]; then
+      printf '%s\n' "$root"
+    fi
   fi
 }
 

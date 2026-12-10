@@ -2,7 +2,7 @@
 #
 # matomo-develop: PreToolUse hook for the file-editing tools (Claude Code only).
 #
-# Denies an edit to a file a Matomo checkout or plugin repository would commit until the
+# Denies an edit to a file a Matomo checkout, plugin repository or host repository would commit until the
 # matomo-develop plan record for that repository and branch exists. It does not plan; it only
 # enforces that planning ran. Takes no decision outside Matomo repositories, for paths git ignores,
 # or when MATOMO_DEVELOP_GATE=off (set by the CI review workflow).

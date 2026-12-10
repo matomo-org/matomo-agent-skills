@@ -1,6 +1,6 @@
 ---
 name: matomo-develop
-description: Local development cycle for Matomo core and plugins — scope the task to the smallest change that works, implement it idiomatically and securely against the matching Matomo rules and the owning plugin's profile (PHP/Matomo version envelope, Vue style variant, exclusions), self-review the diff, then run the relevant PHPCS/PHPStan checks, Vue builds and tests via ddev. Use this skill whenever writing, fixing, or changing code in a Matomo checkout or a Matomo plugin repository, including bug fixes, features, refactors the user asked for, migrations, translations, Vue/Twig/CSS changes, and tests. Not for a repository that vendors Matomo core in a subdirectory, such as Matomo for WordPress (the reviews cover those).
+description: Local development cycle for Matomo core and plugins — scope the task to the smallest change that works, implement it idiomatically and securely against the matching Matomo rules and the owning plugin's profile (PHP/Matomo version envelope, Vue style variant, exclusions), self-review the diff, then run the relevant PHPCS/PHPStan checks, Vue builds and tests via ddev. Also applies the companion skills installed beside it (other domains' skills in the same skill set) that the change matches or the profile requires. Use this skill whenever writing, fixing, or changing code in a Matomo checkout, a Matomo plugin repository, or a repository that vendors Matomo core in a subdirectory, such as Matomo for WordPress (its own code developed with the matching companion skills and its own documented tooling), including bug fixes, features, refactors the user asked for, migrations, translations, Vue/Twig/CSS changes, and tests.
 ---
 
 # Matomo Develop
@@ -9,7 +9,9 @@ The local development cycle. Goal: **the least change that makes the thing work*
 Matomo's quality bar, with the checks and tests that prove it.
 
 Rules live in the sibling `matomo-rules` skill (`<this-skill-dir>/../matomo-rules/`). Apply tiers
-`release`, `quality` and `process`. Commands are in `matomo-rules/references/tooling.md`.
+`release`, `quality` and `process`. Commands are in `matomo-rules/references/tooling.md`. Companion
+skills (other skills installed beside these) are selected and applied per
+`matomo-rules/references/companion-skills.md`.
 
 ## 1. Understand and scope
 
@@ -23,10 +25,16 @@ Rules live in the sibling `matomo-rules` skill (`<this-skill-dir>/../matomo-rule
    `python3 <this-skill-dir>/../matomo-rules/scripts/resolve_profile.py --root <root> <paths you expect to touch>`
    Note `php_min`, `matomo_min`, variants and disabled rules. A plugin in its own repository is
    resolved from its own root. Exit `3` means the skills do not apply to the repository: stop
-   (`matomo-rules/references/profiles.md`). `layout: host` (a repository that vendors Matomo core,
-   also for a `--root` at any directory of it holding files it tracks, such as its core dir or a
-   plugin directory) is supported by the reviews only; this skill and its tooling do not apply there: stop and say so.
+   (`matomo-rules/references/profiles.md`). With `layout: host` (a repository that vendors Matomo
+   core, also for a `--root` at any directory of it holding files it tracks), every component gets
+   the rules the resolver lists; the vendored core and the Matomo plugins are built and tested with
+   `matomo-rules/references/tooling.md`, and the `host` component's own code with the matching
+   companion skills and the host repository's own documented tooling (tooling.md, "Host
+   repositories").
 4. Read the rule files the resolver lists, plus content-signal sets (`matomo-rules/SKILL.md`).
+   Select the companion skills per component and read their readable files
+   (`matomo-rules/references/companion-skills.md`); the plan names them (`DEV-09`), and a required
+   skill that is not installed (`missing`) is a gap to state (`DEV-10`).
    Read the code around the change and one or two neighbours that already do something similar.
 
 ## 2. Plan the minimal change
@@ -99,7 +107,8 @@ lighter one.
 
 1. `git status --porcelain` and `git diff HEAD` — review your own hunks, not just file names.
    Include untracked files you created.
-2. Re-run the resolver with `--worktree` so newly touched files pick up their rule sets.
+2. Re-run the resolver with `--worktree` so newly touched files pick up their rule sets, and
+   select the companion skills again from the diff (`matomo-rules/references/companion-skills.md`).
 3. Run `matomo-rules/references/release-review.md` steps 4–9 on the working tree, with all tiers:
    the mechanical checks, all four inventories with every question answered per row from the code
    (not from the plan), the five questions, verification and scoring. A row the plan did not list,
@@ -109,7 +118,7 @@ lighter one.
    `python3 <this-skill-dir>/../matomo-rules/scripts/inventory.py --root <root> --base <range-base>`
    (no `--head`: it reads the working tree; `git add -N` new files first so the diff shows them).
 4. Then the `matomo-dev-review` pass 2 (engineering quality) and pass 3 (guardrails) questions on
-   the same diff, except the rules that judge the record of what was done (`DEV-05`..`DEV-08`,
+   the same diff, except the rules that judge the record of what was done (`DEV-05`..`DEV-10`,
    `RISK-03`, `RISK-04`); section 6 checks those. When steps 3 and 4 otherwise find nothing, run the risk
    pass on the diff with the step 3 inventory and `record: none`, unless only test files changed since
    the last one. An area that is new or higher than in the plan or the previous pass is a finding of
@@ -124,7 +133,8 @@ lighter one.
 
 ## 5. Verify
 
-Run from the Matomo checkout root, one command at a time (`matomo-rules/references/tooling.md`):
+Run from the Matomo checkout root, one command at a time (`matomo-rules/references/tooling.md`; in
+a host repository, as its "Host repositories" section says):
 
 1. PHP touched → `phpcbf`, `phpcs`, PHPStan on the touched paths, using the plugin's `phpcs.xml` /
    `phpstan.neon` when present. Fix findings in touched code; no new baseline entries (`PHP-04`).
@@ -144,7 +154,7 @@ do not claim they passed.
 
 ## 6. Hand back
 
-Before handing back, check `DEV-05`..`DEV-08` against what you are about to report, the way
+Before handing back, check `DEV-05`..`DEV-10` against what you are about to report, the way
 `matomo-dev-review` pass 3 would without a PR (the evidence is your step 5 runs, never CI status),
 and `RISK-03` and `RISK-04` against the last risk pass's lines, without a further risk pass: fix the
 gap, or state it.
@@ -153,6 +163,8 @@ Report briefly:
 
 - What changed, per file group, and why it is the minimal change.
 - Checks and tests run with their result; anything skipped and why (`DEV-07`).
+- Companion skills: the report line of `matomo-rules/references/companion-skills.md`, with each
+  required skill that is not installed (`DEV-09`, `DEV-10`). Offer it for the PR description.
 - Self-review result: `clean`, or each remaining finding with its rule ID and why it was not
   fixed.
 - Inventory: each row with its answers and file:line evidence, one line per row, e.g.

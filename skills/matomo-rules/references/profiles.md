@@ -12,7 +12,7 @@ ultimately to the Matomo core rules in `rules/`.
 3. **`matomo-skills` blocks in `AGENTS.md`** — the root `AGENTS.md` block (the Matomo checkout's, or
    the host repository's) applies to every component in the repository; a
    `plugins/<Plugin>/AGENTS.md` block applies to that plugin and overrides the root block key by key
-   (`risk_areas` adds up instead).
+   (`risk_areas` adds up instead; `companion_skills` merges per skill name).
 
 Run the resolver instead of doing this by hand:
 
@@ -25,8 +25,9 @@ python3 <skill-dir>/scripts/resolve_profile.py ... --tiers release              
 
 `<skill-dir>` is this skill's directory. The output is JSON: per component, its kind, versioning,
 whether core ships it, version envelope, the rule files to read, variant files, plugin-local rule
-files, the files of added risk areas, and the rule IDs that are disabled with their reason. It
-exits `1` with a message when a profile is invalid (unknown key, unknown variant, exclusion of a
+files, the files of added risk areas, the rule IDs that are disabled with their reason, and its
+`companion_skills`. The top-level `installed_companion_skills` lists the companion skills installed
+beside this skill (`references/companion-skills.md`). It exits `1` with a message when a profile is invalid (unknown key, unknown variant, exclusion of a
 `locked` rule), and `2` on usage errors. Treat exit `1` as a finding against the profile itself;
 continue with core defaults for that component.
 
@@ -102,7 +103,10 @@ The root block is the host root's `AGENTS.md` and applies to every component. Th
 
 Put it anywhere in the component's `AGENTS.md`, as a fenced block with the info string
 `matomo-skills`. The content is a restricted YAML subset: top-level `key: value`, two-space nested
-`key: value` maps, and `- item` lists. Comments start with `#`.
+`key: value` maps, and `- item` lists. A line whose first non-blank character is `#` is a comment.
+A trailing comment starts at a `#` that follows whitespace and is followed by whitespace or the end
+of the line, outside quotes: `value  # note` and `value #` give `value`, while `see #123` and
+`#123 legacy` stay as written. A value may be quoted; in single quotes `''` is one `'`.
 
 ````markdown
 ## Agent skill profile
@@ -128,6 +132,11 @@ rules:
 # Additional risk areas, relative to this AGENTS.md
 risk_areas:
   - .agents/risk-areas.md
+
+# Companion skills, by bare name: required, or excluded from discovery
+companion_skills:
+  some-framework-skill: require
+  some-environment-skill: exclude
 ```
 ````
 
@@ -141,6 +150,7 @@ Keys:
 | `exclude` | Map of rule ID → reason. Locked rules cannot be excluded. |
 | `rules` | List of local rule files, relative to the `AGENTS.md` naming them. They may `replaces:` non-locked rules. |
 | `risk_areas` | List of files of additional risk areas, relative to the `AGENTS.md` naming them. Root and plugin entries add up. |
+| `companion_skills` | Map of bare skill name → `require` or `exclude` (`references/companion-skills.md`). A plugin's entry for a skill replaces the root's entry for it; the root's other entries still apply. An entry with a `<set>:` prefix, another value, or a Matomo skill's name is an error; the other entries still apply. |
 
 Nothing else is accepted, so a typo fails loudly rather than silently doing nothing.
 
@@ -168,6 +178,17 @@ equals a core area or an area of the other layer, ignoring case, is a profile er
 lists the files as `risk_area_files`; without the `process` tier (`--tiers`) it neither checks nor
 lists them.
 
+## Companion skills
+
+Each component's `companion_skills` is
+`{"required": [...], "excluded": [...], "missing": [...], "invalid": [...]}`: the skill names the
+merged `companion_skills` maps require and exclude, sorted, the required ones that are not
+installed, and the names of the entries that are invalid (each also a profile error, exit `1`;
+a component block's valid entry for the name replaces a root block's invalid one). A name matches an installed skill by its frontmatter `name` or its
+directory name. A missing skill is not a profile error (exit `0`): the entry skills report it as a
+gap (`references/companion-skills.md`, "Gaps"). The key is resolved and reported with every
+`--tiers`.
+
 ## How the entry skills use a profile
 
 1. Read the rule files listed for the component, filtered by the tiers the entry skill applies.
@@ -179,3 +200,5 @@ lists them.
 5. When a changed path's owner is unclear, treat it as core (in a host repository: as `host`).
 6. A review does not apply a profile change made in the range it reviews (`release-review.md`
    step 2).
+7. Select the companion skills per component from `installed_companion_skills` and the component's
+   `companion_skills` (`references/companion-skills.md`).
