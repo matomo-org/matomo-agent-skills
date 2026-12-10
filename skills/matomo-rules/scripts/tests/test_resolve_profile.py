@@ -2,9 +2,9 @@
 """Fixture tests for resolve_profile.py: the `risk_areas` key, its validation and its layering;
 `rules` paths relative to the AGENTS.md that supplied them; and host repositories (a repository
 vendoring Matomo core in a tracked subdirectory): their detection, the out-of-scope cases (untracked
-core, nested repository, more than one core), `--root <core dir>`, the component kinds with their
-files and envelope, and the host root's block applying to every component while the vendored core's
-is ignored.
+core, nested repository, more than one core), `--root <core dir>` and `--root` at a plugin directory
+in it, the component kinds with their files and envelope, and the host root's block applying to every
+component while the vendored core's is ignored.
 
 Each case builds a throwaway git repository (by default a Matomo checkout with `core/Version.php`),
 runs the resolver on explicit paths and asserts the exit code, the errors and selected output
@@ -45,11 +45,11 @@ def commit(d):
         subprocess.run(['git', '-C', d, *cmd], check=True, capture_output=True)
 
 
-def resolve(files, paths, *args, root='', core=True, untracked=None, nested=None, link=False):
+def resolve(files, paths, *args, root='', core=True, untracked=None, nested=None, link=False, change=None):
     """Return (exit code, output) of the resolver for `paths` in a repository holding `files`.
 
-    core: add a root `core/Version.php` (a Matomo checkout); untracked: files written after the
-    commit; nested: {dir: files} committed as a separate git repository in `dir` after the commit;
+    core: add a root `core/Version.php` (a Matomo checkout); change: files committed in a second
+    commit; untracked: files written after the commits; nested: {dir: files} committed as a separate git repository in `dir` after the commit;
     link: pass `--root` through a symlink to the repository.
     Output paths of profile, rule and risk-area files are made relative to the repository.
     """
@@ -57,6 +57,9 @@ def resolve(files, paths, *args, root='', core=True, untracked=None, nested=None
         d = os.path.realpath(d)
         write(d, {'core/Version.php': VERSION, **files} if core else files)
         commit(d)
+        if change:
+            write(d, change)
+            commit(d)
         write(d, untracked or {})
         for sub, sub_files in (nested or {}).items():
             write(os.path.join(d, sub), sub_files)
@@ -205,21 +208,21 @@ HOST = {'composer.json': '{"require": {"php": ">=7.2.5"}}', 'classes/Foo.php': '
         'plugins/Req/Req.php': '<?php\n'}
 HOST_PATHS = ['classes/Foo.php', 'app/core/Updates/6.0.1.php', 'app/plugins/Goals/Goals.php',
               'plugins/WordPress/WordPress.php', 'plugins/Req/Req.php', 'plugins/Gone/Gone.php']
-NULL = {'versioning': None, 'shipped_with_core': None}
+HOST_CODE = {'versioning': None, 'shipped_with_core': True}
 check_fields('host repository: every component kind', resolve(HOST, HOST_PATHS, core=False),
              top={'root': '.', 'layout': 'host', 'core_dir': 'app'}, only=True, comps={
                  '.': {'kind': 'host', 'name': 'host', 'files': ['classes/Foo.php'], 'php_min': '7.2.5',
-                       'matomo_min': '6.0.0', **NULL},
+                       'matomo_min': '6.0.0', **HOST_CODE},
                  'app': {'kind': 'core', 'files': ['core/Updates/6.0.1.php'], 'php_min': '8.1.0',
                          'matomo_min': '6.0.0', 'versioning': 'core'},
                  'app/plugins/Goals': {'kind': 'plugin-bundled', 'files': ['Goals.php'], 'php_min': '8.1.0',
                                        'matomo_min': '6.0.0', 'versioning': 'core', 'shipped_with_core': True},
                  'plugins/WordPress': {'kind': 'plugin-host', 'name': 'WordPress', 'files': ['WordPress.php'],
-                                       'php_min': '7.2.5', 'matomo_min': '6.0.0', **NULL},
+                                       'php_min': '7.2.5', 'matomo_min': '6.0.0', **HOST_CODE},
                  'plugins/Req': {'kind': 'plugin-host', 'files': ['Req.php'], 'php_min': '8.2.0',
-                                 'matomo_min': '6.1.0', **NULL},
+                                 'matomo_min': '6.1.0', **HOST_CODE},
                  'plugins/Gone': {'kind': 'plugin-host', 'files': ['Gone.php'], 'php_min': '7.2.5',
-                                  'matomo_min': '6.0.0', **NULL}})
+                                  'matomo_min': '6.0.0', **HOST_CODE}})
 code, host_data = resolve(HOST, ['app/core/Updates/6.0.1.php'], core=False)
 host_sets = host_data['components'][0]['rule_sets'] if host_data['components'] else []
 results.append((code == 0 and 'migrations' in host_sets, 'host core files match core rule globs (core/Updates/**)',
@@ -280,6 +283,68 @@ check_fields('plugin-host reads its own block on top of the host root block',
                      core=False),
              comps={'plugins/WordPress': {'profile_sources': ['AGENTS.md', 'plugins/WordPress/AGENTS.md'],
                                           'risk_area_files': ['RISKS.md', 'plugins/WordPress/docs/RISKS.md']}})
+
+
+# `--root` at a tracked directory of a host repository resolves from the host, with or without plugin.json (most
+# core plugins have none); its own repository and an untracked directory do not
+HOST_GOALS = {**HOST_PROFILE, 'app/plugins/Goals/plugin.json': '{"name": "Goals"}'}
+for fixture, linked, label in ((HOST_PROFILE, False, 'without plugin.json'), (HOST_PROFILE, True, 'symlinked'),
+                               (HOST_GOALS, False, 'with plugin.json')):
+    check_fields(f'--root <core dir>/plugins/<Name> resolves from the host repository ({label})',
+                 resolve(fixture, ['Goals.php', '../../core/Piwik.php'], root='app/plugins/Goals', core=False,
+                         link=linked),
+                 top={'root': '.', 'layout': 'host', 'core_dir': 'app'}, only=True,
+                 comps={'app/plugins/Goals': {'kind': 'plugin-bundled', 'files': ['Goals.php'],
+                                              'shipped_with_core': True, 'profile_sources': ['AGENTS.md']},
+                        'app': {'kind': 'core', 'files': ['core/Piwik.php'], 'profile_sources': ['AGENTS.md']}})
+check_fields('--root plugins/<Name> of a host resolves from the host repository',
+             resolve(HOST_PROFILE, ['WordPress.php', '../../classes/Foo.php'], root='plugins/WordPress', core=False),
+             top={'root': '.', 'layout': 'host', 'core_dir': 'app'}, only=True,
+             comps={'plugins/WordPress': {'kind': 'plugin-host', 'files': ['WordPress.php'], **HOST_CODE,
+                                          'profile_sources': ['AGENTS.md']},
+                    '.': {'kind': 'host', 'files': ['classes/Foo.php'], 'profile_sources': ['AGENTS.md']}})
+check_fields('--root plugins/<Name> of a host with --worktree: git paths are host-relative',
+             resolve(HOST, ['--worktree'], root='plugins/WordPress', core=False,
+                     untracked={'plugins/WordPress/New.php': '<?php\n'}),
+             top={'root': '.', 'layout': 'host'}, only=True,
+             comps={'plugins/WordPress': {'kind': 'plugin-host', 'files': ['New.php']}})
+# git paths are relative to --root and limited to it, also below the top level without re-rooting
+NEW = {'plugins/New/plugin.json': '{"name": "New", "version": "1.0.0"}', 'plugins/New/New.php': '<?php\n'}
+check_fields('--worktree at an untracked plugin directory of a host lists only its files',
+             resolve(HOST, ['--worktree'], root='plugins/New', core=False,
+                     untracked={**NEW, 'classes/Foo.php': '<?php\n$x = 1;\n'}),
+             top={'root': 'plugins/New', 'layout': 'plugin'}, only=True,
+             comps={'.': {'kind': 'plugin-repository', 'files': ['New.php', 'plugin.json']}})
+check_fields('--base at an untracked plugin directory of a host lists none of the host\'s commits',
+             resolve(HOST, ['--base', 'HEAD~1'], root='plugins/New', core=False,
+                     change={'classes/Foo.php': '<?php\n$x = 1;\n'}, untracked=NEW),
+             top={'root': 'plugins/New', 'layout': 'plugin'}, only=True, comps={'.': {'files': []}})
+check_fields('--root at any tracked directory of a host resolves from the host repository',
+             resolve(HOST, ['Foo.php'], root='classes', core=False),
+             top={'root': '.', 'layout': 'host'}, only=True,
+             comps={'.': {'kind': 'host', 'files': ['classes/Foo.php']}})
+check_fields("an ignored, untracked plugin in a host's core is not re-rooted and reads no root block",
+             resolve({**HOST_PROFILE, '.gitignore': 'app/plugins/Market/\n'}, ['Market.php'], root='app/plugins/Market',
+                     core=False, untracked={'app/plugins/Market/plugin.json': '{"name": "Market", "version": "1.0.0"}',
+                                            'app/plugins/Market/Market.php': '<?php\n'}),
+             top={'root': 'app/plugins/Market', 'layout': 'plugin', 'core_dir': None}, only=True,
+             comps={'.': {'kind': 'plugin-repository', 'files': ['Market.php'], 'profile_sources': []}})
+EXT = {'plugin.json': '{"name": "Ext", "version": "1.0.0"}', 'Ext.php': '<?php\n'}
+check_fields("a plugin in its own repository in a host's core stays a plugin repository and reads no root block",
+             resolve(HOST_PROFILE, ['Ext.php'], root='app/plugins/Ext', core=False, nested={'app/plugins/Ext': EXT}),
+             top={'root': 'app/plugins/Ext', 'layout': 'plugin', 'core_dir': None}, only=True,
+             comps={'.': {'kind': 'plugin-repository', 'files': ['Ext.php'], 'profile_sources': [],
+                          'disabled': {}}})
+check_fields("a plugin in its own repository at a host's plugins/ stays a plugin repository",
+             resolve(HOST, ['Ext.php'], root='plugins/Ext', core=False, nested={'plugins/Ext': EXT}),
+             top={'root': 'plugins/Ext', 'layout': 'plugin'}, only=True,
+             comps={'.': {'kind': 'plugin-repository', 'files': ['Ext.php']}})
+check_fields('a plugin repository mounted in a Matomo checkout stays a plugin repository',
+             resolve(ROOT, ['Ext.php'], root='plugins/Ext', nested={'plugins/Ext': EXT}),
+             top={'root': 'plugins/Ext', 'layout': 'plugin'}, only=True,
+             comps={'.': {'kind': 'plugin-repository', 'files': ['Ext.php'], 'profile_sources': ['AGENTS.md']}})
+check_fields('a tracked plugin directory of a Matomo checkout stays a plugin repository',
+             resolve(LAYERS, ['API.php'], root='plugins/Foo'), top={'root': 'plugins/Foo', 'layout': 'plugin'})
 
 failed = [r for r in results if not r[0]]
 for ok, name, why, errors in results:

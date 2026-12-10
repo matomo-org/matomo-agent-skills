@@ -786,6 +786,58 @@ results.append((planned_dot[0] == 0 and planned_dot == planned_app
                 'host: --planned paths are relative to --root as given', [planned_dot[1][:300], planned_app[1][:300]],
                 {}))
 
+# --root at a plugin directory of the host resolves from the host repository too, with or without plugin.json
+b, c = php('app/core/Archive.php')
+_, _, _, (core_plugin, core_plugin_diff, host_plugin) = host(
+    {**b, 'app/plugins/CoreHome/CoreHome.php': '<?php\n', 'plugins/WordPress/plugin.json': '{"name": "WordPress"}'},
+    c,
+    lambda d: (cli(os.path.join(d, 'app', 'plugins', 'CoreHome'), '--planned', 'RecordBuilders/R.php',
+                   '../../core/Archive.php'),
+               cli(os.path.join(d, 'app', 'plugins', 'CoreHome'), '--base', 'HEAD~1', '--head', 'HEAD'),
+               cli(os.path.join(d, 'plugins', 'WordPress'), '--planned', '../../app/core/Archive.php')))
+results.append((core_plugin[0] == 0 and area(json.loads(core_plugin[1])['risk_signals'], 'Archiving')['files']
+                == ['app/core/Archive.php', 'app/plugins/CoreHome/RecordBuilders/R.php'],
+                'host: --root app/plugins/<Name> without plugin.json --planned gives host paths', [core_plugin[1][:300]],
+                {}))
+results.append((core_plugin_diff[0] == 0
+                and area(json.loads(core_plugin_diff[1])['risk_signals'], 'Archiving')['files'] == ['app/core/Archive.php'],
+                'host: --root app/plugins/<Name> without plugin.json fires signals of the whole host diff',
+                [core_plugin_diff[1][-300:]], {}))
+results.append((host_plugin[0] == 0 and area(json.loads(host_plugin[1])['risk_signals'], 'Archiving')['files']
+                == ['app/core/Archive.php'],
+                'host: --root plugins/<Name> --planned gives host paths', [host_plugin[1][:300]], {}))
+
+# a plugin in its own repository in a host's core stays a plugin repository and reads no root-block areas: the
+# vendored core's are upstream's, the host root's globs are host-relative
+
+
+def nested_ext(d):
+    ext = os.path.join(d, 'app', 'plugins', 'Ext')
+    write(ext, {'plugin.json': '{"name": "Ext"}', 'Limits/Quota.php': '<?php\n'})
+    git(ext, 'init', '-q')
+    return cli(ext, '--planned', 'Limits/Quota.php')
+
+
+_, _, _, nested_out = host({'AGENTS.md': PROFILE, 'RISKS.md': RISKS % ('Billing', '`**`'),
+                            'app/AGENTS.md': PROFILE, 'app/RISKS.md': RISKS % ('Upstream', '`**`')},
+                           {'classes/Foo.php': '<?php\n'}, nested_ext)
+results.append((nested_out[0] == 0 and added(json.loads(nested_out[1])['risk_signals']) == {},
+                "host: a nested plugin repository in the core reads no root-block areas", [nested_out[1][-300:]], {}))
+
+# diff paths are relative to --root and limited to it: from an untracked plugin directory of the host, host changes
+# are not the plugin's
+
+
+def untracked_new(d):
+    write(d, {'plugins/New/plugin.json': '{"name": "New"}', 'plugins/New/New.php': '<?php\n',
+              'classes/Foo.php': PHP_CLASS % "$y = $_SERVER['X'];"})
+    return cli(os.path.join(d, 'plugins', 'New'), '--base', 'HEAD')
+
+
+_, _, _, new_out = host({'classes/Foo.php': PHP_CLASS % '$x = 1;'}, {'classes/Bar.php': '<?php\n'}, untracked_new)
+results.append((new_out[0] == 0 and json.loads(new_out[1])['counts']['inputs'] == 0,
+                "host: an untracked plugin directory's working-tree diff holds no host change", [new_out[1][:300]], {}))
+
 # a symlinked --root app gives host paths too; files directly in a plugins/ directory belong to no plugin
 
 

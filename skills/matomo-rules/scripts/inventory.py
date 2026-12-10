@@ -17,9 +17,10 @@ rows the patterns miss, but never drops one without saying why.
 `risk_signals` lists every area of references/risk.md with whether its signal fires (`RISK_SIGNALS`),
 then the areas the profiles add (`risk_areas`, references/profiles.md), marked `"added": true`.
 `--root` is a Matomo checkout, a plugin's own repository or a host repository that vendors Matomo core in a
-tracked subdirectory (resolve_profile.py); the core dir of a host repository (`--root app`) resolves from the host
-repository. Core's patterns see a host's core paths without the core dir (`core_path`, `signal_path`); paths outside
-it are matched as they are. Every path in the output is a repository path.
+tracked subdirectory (resolve_profile.py); a directory below a host repository's top level holding files the host
+tracks, such as the core dir (`--root app`) or a plugin directory, resolves from the host repository. Core's
+patterns see a host's core paths without the core dir (`core_path`, `signal_path`); paths outside it are matched as
+they are. Every path in the output is a repository path.
 
     python3 inventory.py --root <repo> --base <base-sha> --head <head-sha>
     python3 inventory.py --root <repo> --base <base-sha>          # working tree (matomo-develop)
@@ -94,10 +95,12 @@ def excluded(path):
 
 
 def resolve_root(root, paths=None):
-    """(root, paths) with the core dir of a host repository (`--root app`) resolved to the host repository's top
-    level, as resolve_profile.py does; `paths` given relative to `root` become relative to the host."""
+    """(root, paths) with a directory below a host repository's top level holding files the host tracks (`--root
+    app`, `app/plugins/<Name>`, `plugins/<Name>`; not one that is its own repository or untracked), resolved to the host repository's top
+    level, as resolve_profile.py does (`host_root_of`); `paths` given relative to `root` become relative to the
+    host."""
     root = os.path.abspath(root)
-    top = resolve_profile.host_root_of_core(root)
+    top = resolve_profile.host_root_of(root)
     if not top:
         return root, paths
     return top, resolve_profile.rebase_to_host(root, top, paths) if paths is not None else None
@@ -140,7 +143,7 @@ def plugin_dir(root, path):
 def added_lines(root, base, head):
     """Yield (path, head_line, text) for every added line in base...head."""
     target = [f'{base}...{head}'] if head else [base]
-    out = subprocess.run(['git', '-C', root, 'diff', '-U0', '--no-color', '--no-ext-diff', '--no-renames', *target],
+    out = subprocess.run(['git', '-C', root, 'diff', '--relative', '-U0', '--no-color', '--no-ext-diff', '--no-renames', *target],
                          capture_output=True, text=True)
     if out.returncode != 0:
         raise SystemExit(f'git diff failed: {out.stderr.strip()}')
@@ -172,7 +175,7 @@ CALLER_LIMIT = 20
 def changed_hunks(root, base, head):
     """Yield (path, head_line) for every hunk, additions and deletions alike."""
     target = [f'{base}...{head}'] if head else [base]
-    out = subprocess.run(['git', '-C', root, 'diff', '-U0', '--no-color', '--no-ext-diff', '--no-renames', *target],
+    out = subprocess.run(['git', '-C', root, 'diff', '--relative', '-U0', '--no-color', '--no-ext-diff', '--no-renames', *target],
                          capture_output=True, text=True)
     path = None
     for raw in out.stdout.splitlines():
@@ -324,7 +327,7 @@ def changed_behaviour(root, base, head):
 
 def read_at(root, head, path):
     if head:
-        return subprocess.run(['git', '-C', root, 'show', f'{head}:{path}'], capture_output=True, text=True).stdout
+        return subprocess.run(['git', '-C', root, 'show', f'{head}:./{path}'], capture_output=True, text=True).stdout
     try:
         with open(f'{root}/{path}', encoding='utf-8', errors='replace') as fh:
             return fh.read()
@@ -575,7 +578,7 @@ def changed_lines(root, base, head):
     """Yield (path, sign, line, text): added lines (+, line at head) and removed ones (-, line at base); a
     changed binary file yields one entry with text None."""
     target = [f'{base}...{head}'] if head else [base]
-    out = subprocess.run(['git', '-C', root, 'diff', '-U0', '--no-color', '--no-ext-diff', '--no-renames', *target],
+    out = subprocess.run(['git', '-C', root, 'diff', '--relative', '-U0', '--no-color', '--no-ext-diff', '--no-renames', *target],
                          capture_output=True, text=True)
     old_path = new_path = None
     old = new = 0
@@ -725,7 +728,10 @@ def added_areas(root, plugin, paths):
             profile = None
         return directory, (profile or {}).get('risk_areas') or []
 
-    root_layer = [layer(core)] if not plugin or resolve_profile.is_core_checkout(core) else []
+    # A plugin repository mounted in a host repository's core reads no root layer, as in resolve_profile.py: it is not
+    # host code, and the vendored core's AGENTS.md is upstream's.
+    root_layer = [layer(core)] if not plugin or (resolve_profile.is_core_checkout(core)
+                                                 and not resolve_profile.host_root_of(core)) else []
     scopes = [f'plugins/{plugin}/'] if plugin else sorted({plugin_dir(root, p) for p in paths} - {None})
     areas = []
     for scope_dir in scopes or [None]:
@@ -907,8 +913,9 @@ def risk_signals(root, base, head, rows, planned=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--root', required=True,
-                    help='Matomo checkout, plugin repository or host repository; the core dir of a host repository '
-                         'resolves from the host repository')
+                    help='Matomo checkout, plugin repository or host repository; a directory below a host '
+                         "repository's top level holding files the host tracks, such as its core dir, resolves "
+                         'from the host repository')
     ap.add_argument('--base')
     ap.add_argument('--head', default=None, help='omit to use the working tree against --base')
     ap.add_argument('--planned', nargs='+', metavar='PATH',

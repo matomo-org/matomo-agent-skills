@@ -58,12 +58,14 @@ submodule, third-party plugin without a version, no core checkout around a plugi
 for `host` and `plugin-host`: say then that the versioning was unresolved. `DOC-05` and the `MIG-*`
 version marker follow it, not `kind`.
 
-`shipped_with_core` says whether core ships the plugin as its own: `true` for a bundled plugin and for
-one core lists (`[Plugins]` in `config/global.ini.php`, `$corePluginsDisabledByDefault` in
-`core/Application/Kernel/PluginList.php`), such as TagManager; `false` for any other plugin; `null`
-for core and `plugin-deleted` (nothing to judge), and for a plugin repository with no core checkout
-around it: treat that plugin as not shipped and say it was unresolved. It is also `null` for `host`
-and `plugin-host`: say that it was unresolved. `ARCH-10`..`ARCH-12` follow it.
+`shipped_with_core` says whether the component ships with the core it runs on and changes together
+with it: `true` for a bundled plugin and for one core lists (`[Plugins]` in `config/global.ini.php`,
+`$corePluginsDisabledByDefault` in `core/Application/Kernel/PluginList.php`), such as TagManager, and
+for `host` and `plugin-host`, which ship with the vendored core they are pinned to; `false` for any
+other plugin; `null` for core and `plugin-deleted` (nothing to judge), and for a plugin repository
+with no core checkout around it: treat that plugin as not shipped and say it was unresolved.
+`ARCH-10` and `ARCH-11` follow it. `ARCH-12` follows it too, but also covers `host` and
+`plugin-host`.
 
 The resolver needs only Python 3 and works in a full Matomo checkout, in a standalone plugin
 repository (root contains `plugin.json` and no `core/Version.php`) and in a host repository.
@@ -74,9 +76,14 @@ A host repository vendors Matomo core as files tracked in its own repository, in
 subdirectory, the core dir (Matomo for WordPress: `app/`). The root qualifies when it has no
 `core/Version.php` and no `plugin.json`, is its repository's top level, and exactly one immediate
 subdirectory `<d>` has a tracked `<d>/core/Version.php`. An untracked checkout, a nested repository
-or a submodule in `<d>` does not count. `--root <d>` resolves from the host repository's top level,
-which the output reports as `root`; explicit paths stay relative to `--root` as given. Run from the
-host root or the core dir: a `--root` at a plugin directory is read as a plugin repository.
+or a submodule in `<d>` does not count. A `--root` below the host's top level, in the host
+repository and holding files it tracks (`<d>`, `<d>/plugins/<Name>` with or without `plugin.json`,
+`plugins/<Name>`, any other directory), resolves from the host repository's top level, which the
+output reports as `root`; explicit paths stay relative to `--root` as given, and `--worktree` and
+`--base` diff the whole host repository. A plugin directory that is its own repository (a nested
+clone or a submodule), or one the host does not track (an ignored `<d>/plugins/<Name>`), resolves
+as a plugin repository. Under `<d>` such a plugin is not host code: neither script reads a root
+block for it, neither the host root's nor the vendored core's.
 
 - `host` — root `.`. `php_min` from the host's `composer.json` `require.php`, else the vendored
   core's; `matomo_min` is the vendored core's version.

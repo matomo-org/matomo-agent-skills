@@ -23,8 +23,9 @@ Rules live in the sibling `matomo-rules` skill (`<this-skill-dir>/../matomo-rule
    `python3 <this-skill-dir>/../matomo-rules/scripts/resolve_profile.py --root <root> <paths you expect to touch>`
    Note `php_min`, `matomo_min`, variants and disabled rules. A plugin in its own repository is
    resolved from its own root. Exit `3` means the skills do not apply to the repository: stop
-   (`matomo-rules/references/profiles.md`). `layout: host` (a repository that vendors Matomo core)
-   is supported by the reviews only; this skill and its tooling do not apply there: stop and say so.
+   (`matomo-rules/references/profiles.md`). `layout: host` (a repository that vendors Matomo core,
+   also for a `--root` at any directory of it holding files it tracks, such as its core dir or a
+   plugin directory) is supported by the reviews only; this skill and its tooling do not apply there: stop and say so.
 4. Read the rule files the resolver lists, plus content-signal sets (`matomo-rules/SKILL.md`).
    Read the code around the change and one or two neighbours that already do something similar.
 

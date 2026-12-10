@@ -12,8 +12,9 @@ one immediate subdirectory (`core_dir`), such as Matomo for WordPress with core 
 host repository, paths under the core dir belong to core or its plugins (files relative to the core
 dir), `plugins/<Name>` at the host root is a `plugin-host` component, everything else is the `host`
 component, and the profile that applies to every component is the host root's AGENTS.md block,
-never the vendored core's. A `--root` naming the core dir of a host repository resolves from the
-host repository's top level.
+never the vendored core's. A `--root` below a host repository's top level holding files the host
+tracks (the core dir, `<core dir>/plugins/<Name>`, `plugins/<Name>`; not a directory that is its own
+repository or that the host does not track) resolves from the host repository's top level.
 
 Exit codes: 0 ok, 1 invalid profile (details in output and on stderr), 2 usage/environment error,
 3 the root is neither a Matomo checkout, a plugin repository nor a host repository with exactly one
@@ -274,13 +275,15 @@ def git(root, *args):
 
 
 def changed_paths(args):
+    """Changed paths relative to --root and limited to it (`--relative`; `ls-files` is already both),
+    also when --root is a directory below its repository's top level."""
     if args.paths:
         return [os.path.normpath(p) for p in args.paths]
     if args.worktree:
-        return sorted(set(git(args.root, "diff", "--name-only", "HEAD")
+        return sorted(set(git(args.root, "diff", "--relative", "--name-only", "HEAD")
                           + git(args.root, "ls-files", "--others", "--exclude-standard")))
     if args.base:
-        return git(args.root, "diff", "--name-only", f"{args.base}...{args.head or 'HEAD'}")
+        return git(args.root, "diff", "--relative", "--name-only", f"{args.base}...{args.head or 'HEAD'}")
     raise SystemExit("error: pass --base, --worktree, or explicit paths")
 
 
@@ -336,26 +339,27 @@ def host_core_dir(root):
     return candidates[0] if len(candidates) == 1 else None
 
 
-def host_root_of_core(core_root):
-    """The host repository top level when `core_root` is the core dir of a host repository (a core
-    checkout that is not its repository's top level), else None."""
-    if not is_core_checkout(core_root):
+def host_root_of(root):
+    """The host repository top level when `root` is a directory below a host repository's top level
+    (`host_core_dir`) in that repository, holding files it tracks: the core dir, a plugin directory
+    (`<core dir>/plugins/<Name>`, `plugins/<Name>`) or any other; else None.
+
+    A directory that is its own repository (a nested clone or a submodule) has its own top level, and
+    one the host does not track (an ignored `<core dir>/plugins/<Name>`) holds no tracked files:
+    neither resolves from the host.
+    """
+    top = repo_toplevel(root)
+    if not top or os.path.samefile(top, root) or not host_core_dir(top):
         return None
-    top = repo_toplevel(core_root)
-    if not top or os.path.samefile(top, core_root):
-        return None
-    core_dir = host_core_dir(top)
-    if core_dir and os.path.samefile(os.path.join(top, core_dir), core_root):
-        return top
-    return None
+    return top if git_soft(root, "ls-files") else None
 
 
-def rebase_to_host(core_root, host_top, paths):
-    """`paths` given relative to `core_root`, the core dir of the host repository at `host_top`
-    (`host_root_of_core`), as host-relative paths. Built from the core dir's host-relative name, so
-    a `core_root` reached through a symlink still gives `<core dir>/<path>`."""
-    core_dir = os.path.relpath(os.path.realpath(core_root), os.path.realpath(host_top))
-    return [os.path.normpath(os.path.join(core_dir, p)) for p in paths]
+def rebase_to_host(sub_root, host_top, paths):
+    """`paths` given relative to `sub_root`, a directory of the host repository at `host_top`
+    (`host_root_of`), as host-relative paths. Built from the directory's host-relative name, so a
+    `sub_root` reached through a symlink still gives `<dir>/<path>`."""
+    sub_dir = os.path.relpath(os.path.realpath(sub_root), os.path.realpath(host_top))
+    return [os.path.normpath(os.path.join(sub_dir, p)) for p in paths]
 
 
 def core_envelope(core_root):
@@ -648,7 +652,8 @@ def core_plugin_component(repo_root, core_dir, name, submodules, core_php, core_
 def host_plugin_component(root, name, host_php, core_matomo):
     """The `plugin-host` component of `plugins/<name>` at a host repository's root: a Matomo plugin
     the host ships outside the vendored core. Its envelope is its plugin.json `require`, else the
-    host's PHP and the vendored core's version; `versioning` and `shipped_with_core` stay None."""
+    host's PHP and the vendored core's version. `versioning` stays None; `shipped_with_core` is True:
+    the plugin ships pinned to the vendored core and changes together with it."""
     abs_root = os.path.join(root, "plugins", name)
     profile_error = None
     try:
@@ -657,7 +662,7 @@ def host_plugin_component(root, name, host_php, core_matomo):
     except ProfileError as exc:
         meta_name, require, profile_error = None, {}, str(exc)
     return dict(name=meta_name or name, kind="plugin-host", root=f"plugins/{name}",
-                abs_root=abs_root, versioning=None, shipped_with_core=None,
+                abs_root=abs_root, versioning=None, shipped_with_core=True,
                 php_min=lower_bound(require.get("php")) or host_php,
                 matomo_min=lower_bound(require.get("matomo")) or core_matomo,
                 profile_error=profile_error)
@@ -717,7 +722,7 @@ def build_components(root, paths, core_dir=None):
             else:
                 component(".", lambda: dict(
                     name="host", kind="host", root=".", abs_root=root, versioning=None,
-                    shipped_with_core=None, php_min=host_php,
+                    shipped_with_core=True, php_min=host_php,
                     matomo_min=core_matomo))["files"].append(path)
             continue
         if core_dir:
@@ -740,8 +745,9 @@ def build_components(root, paths, core_dir=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", default=".",
-                        help="Matomo checkout, plugin repository or host repository root; the "
-                        "core dir of a host repository resolves from the host repository")
+                        help="Matomo checkout, plugin repository or host repository root; a "
+                        "directory below a host repository's top level holding files the host "
+                        "tracks, such as its core dir, resolves from the host repository")
     parser.add_argument("--base", help="base revision; diffs <base>...<head>")
     parser.add_argument("--head", help="head revision (default HEAD)")
     parser.add_argument("--worktree", action="store_true",
@@ -759,9 +765,9 @@ def main():
     if not os.path.isdir(args.root):
         print(f"error: root not found: {args.root}", file=sys.stderr)
         return 2
-    # The core dir of a host repository resolves from the host repository. Explicit paths stay
-    # relative to --root as given.
-    host_top = host_root_of_core(args.root)
+    # A directory of a host repository holding files it tracks, such as the core dir, resolves from
+    # the host repository. Explicit paths stay relative to --root as given.
+    host_top = host_root_of(args.root)
     if host_top:
         args.paths = rebase_to_host(args.root, host_top, args.paths)
         args.root = host_top
@@ -795,13 +801,16 @@ def main():
 
     # The Matomo root AGENTS.md applies to everything in the checkout. From a standalone plugin
     # repository mounted inside a checkout, it is two levels up. In a host repository it is the host
-    # root's AGENTS.md: the vendored core's copy is upstream's, replaced on every core update.
+    # root's AGENTS.md: the vendored core's copy is upstream's, replaced on every core update. A
+    # plugin repository mounted in the vendored core is not host code and reads no root block.
     matomo_root = args.root if layout == "core" else None
+    profile_root = None
     if layout == "host":
-        matomo_root = os.path.join(args.root, core_dir)
+        matomo_root, profile_root = os.path.join(args.root, core_dir), args.root
     elif matomo_root is None and is_core_checkout(os.path.join(args.root, "..", "..")):
         matomo_root = os.path.abspath(os.path.join(args.root, "..", ".."))
-    profile_root = args.root if layout == "host" else matomo_root
+    if layout != "host" and matomo_root:
+        profile_root = None if host_root_of(matomo_root) else matomo_root
     root_profile = None
     if profile_root:
         try:
