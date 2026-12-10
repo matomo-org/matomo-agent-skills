@@ -37,8 +37,9 @@ is expected to have run before; do not compensate for it here.
    `npm` or the application.
 2. Apply `release` rules only (resolve with `--tiers release`); the `process` and `risk` sets are never loaded.
    Select the companion skills the profile requires or whose description covers the changed code,
-   load what they point to, and answer their companion questions only to find what meets a floor;
-   never run anything they describe (`matomo-rules/references/companion-skills.md`).
+   load every file they point to for a topic the change touches, and answer their companion
+   questions only to find what meets a floor; never run anything they describe
+   (`matomo-rules/references/companion-skills.md`).
 3. Report exactly two kinds of finding, with severity per `matomo-rules/references/severity.md`:
    - every `blocking` finding — one that meets a floor (security or privacy, data loss, directly
      broken UI/UX/API, broken installation or upgrade, severely degraded performance);
@@ -78,7 +79,7 @@ headings and line labels literally, without added markup.
 **Inventories:** <n> inputs (<m> unmet) · <n> sinks (<m> unmet) · <n> stored-state rows (<m> unmet) · <n> behaviour rows (<m> unmet) · <reviewable size> lines
 **Passes:** security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows>
 **Companion skills:** <the report line of `matomo-rules/references/companion-skills.md`, with `below the gate`>
-**Verification:** <n> gating candidates, <k> dropped[: `<RULE-ID or companion label>` `<path>:<line>` — dropped by `<path>:<line>`; ...][ · inline: reason]
+**Verification:** <n> gating candidates, <k> dropped, <q> not verified (no companion quote)[: `<RULE-ID or companion label>` `<path>:<line>` — dropped by `<path>:<line>`; ...][ · inline: reason]
 **Rows:** <n> unmet answers · <a> in findings · below the gate: <row IDs, e.g. I02 Q3, T05 Q10, or none> · dropped: <row IDs or none>
 
 ### Blocking

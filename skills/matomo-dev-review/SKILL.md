@@ -143,11 +143,12 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
 ### Checked
 - Rule sets: <list> · disabled by profile: <IDs with reason, or none>
 - Companion skills: <the report line of `matomo-rules/references/companion-skills.md`>
-- Not asked: <each `not asked:` line of `companion-skills.md`, "Questions", or none>
+- Not asked: <none, or one sub-bullet per `not asked:` line of `companion-skills.md`, "Questions", its source as `<skill>/<path inside the skill directory>`>
+  - <`not asked:` line>
 - Inventories: <n> inputs (<m> unmet) · <n> sinks (<m> unmet) · <n> stored-state rows (<m> unmet) · <n> behaviour rows (<m> unmet) · <reviewable size> lines
 - Passes: security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows> · risk <sub-agent | inline: reason> · high-risk <sub-agent | none>
 - Depth: deep <paths, or none> · standard <n> files · light <n> files
-- Verification: <n> candidates, <k> dropped, <u> unverified (light)[: `<RULE-ID or companion label>` `<path>:<line>` — dropped by `<path>:<line>`; ...][ · inline: reason]
+- Verification: <n> candidates, <k> dropped, <u> unverified (light), <q> not verified (no companion quote)[: `<RULE-ID or companion label>` `<path>:<line>` — dropped by `<path>:<line>`; ...][ · inline: reason]
 - Rows: <n> unmet answers, all in findings above[, dropped: <row IDs>]
 - Open: <every `open` answer line to a floor-carrying question, and the `Unconfirmed:` fact of each finding capped at major, or none>
 - Not verified: <what could not be assessed and why, or none>

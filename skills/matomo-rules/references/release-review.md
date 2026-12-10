@@ -61,10 +61,10 @@ continue with core rules for that component.
 
 Select the companion skills per component from the resolver's `installed_companion_skills` and the
 component's `companion_skills` by what their descriptions say they are for (`companion-skills.md`,
-"Selecting"), recording why each was selected or not; load what each selected skill points to for
-the change ("Loading"), and write the companion questions ("Questions") for the briefs, steps 6–8
-and the report line. A required skill that is not
-installed is a gap the entry skill reports (`companion-skills.md`, "Gaps"); the review continues.
+"Selecting"), recording why each was selected or not; load every file each selected skill points
+to for a topic the change touches ("Loading"), and write the companion questions ("Questions") for
+the briefs, steps 6–8 and the report line. A required skill that is not installed is a gap the
+entry skill reports (`companion-skills.md`, "Gaps"); the review continues.
 
 A profile the range changes applies from the next change, not to the range itself. When the range
 changes an `AGENTS.md` with a `matomo-skills` block, or a rule, variant or risk-area file a profile
@@ -358,11 +358,13 @@ pass sub-agent gets the behaviour rows with their callers and the behaviour ques
 `TEST-01`, `DOC-01`, `PERF-07`, `DEP-02` and `DEP-03`. For all of them, give the sub-agent: the repository root, the pinned `<range>`, the rows, the hunks that contain
 them, the question list above with the text of the rules it names, the answer format with its
 definition of `met`, `unmet`, `n/a` and `open`, the companion briefing (`companion-skills.md`,
-"Sub-agent briefs"), whose questions it answers where they bear on its rows (the security pass:
-every security question, and the questions it adds), and section 0. Ask it to trace
-each row as far as needed to answer — callers, core code the value flows into, the PrivacyManager
-paths a table is reached through — and to return the answer lines in the format above, then its
-candidates. Nothing else. The sub-agent returns synchronously; the main context waits for it.
+"Sub-agent briefs"), whose questions it answers where they bear on its rows, and section 0. Only
+the security pass also gets the security-pass part of the briefing: it answers every security
+question and may add questions; the other passes never add one (`companion-skills.md`, "Sub-agent
+briefs"). Ask it to trace each row as far as needed to answer — callers, core code the value flows
+into, the PrivacyManager paths a table is reached through — and to return the answer lines in the
+format above, then its candidates. Nothing else. The sub-agent returns synchronously; the main
+context waits for it.
 
 ## 7. Read the diff through five questions
 
@@ -421,9 +423,12 @@ answer becomes `unmet` and its row a candidate, verified like the others.
    and add an `Unconfirmed:` sentence naming that fact.
 
 One verification sub-agent gets all candidates at once, with section 0 and the companion briefing,
-plus the source paths of the companion questions any candidate rests on, which it reads before its
-verdict on that candidate (`companion-skills.md`, "Sub-agent briefs"), and returns per candidate
-`keep` or `drop` with evidence, and `base: same | different`. It judges facts — is the defect real
+and returns per candidate `keep` or `drop` with evidence, and `base: same | different`. The main
+context marks each candidate that rests on companion guidance with the IDs of the companion
+questions it answers; for each such candidate the verifier opens the source file of each question
+named, and its verdict also quotes the line or lines it checked, from the file, not from the brief:
+`companion: <absolute path>:<line>[-<line>] "<lines, verbatim>"`, one per source
+(`companion-skills.md`, "Sub-agent briefs"). It judges facts — is the defect real
 and reachable as described — never severity: do not give it severities, and ignore any severity
 opinion it returns. `base` comes from `git show <base-sha>:<path>`: `same` when the behaviour
 described already happened at base for the same input; a file absent at base is `different` unless
@@ -431,6 +436,17 @@ moved. `same` is a `drop` as pre-existing only when the range adds no caller, in
 that reaches it and the candidate is not that the change omits what its intent or a rule requires
 (an incomplete protection, a missing migration, doc or test). It did not raise the candidates, so it
 has no stake in them.
+
+A verdict on a candidate that rests on companion guidance whose `companion:` quote is missing, or
+does not match the file at that range, is void, `keep` and `drop` alike. The main context dispatches
+the verifier once more, for those candidates only, with the same brief. A candidate whose new
+verdict still lacks a matching quote is **not verified**: it is kept as a finding with the sentence
+`Unconfirmed: verifier did not check <skill>/<path>`, one per unchecked source, its question
+counts `unmet` (`companion-skills.md`, "Questions"), and the entry skill counts it on its
+Verification line. Its severity is set in step 9 as for any finding: `matomo-ci-review` keeps a
+floor's severity, so a gating one makes the result `fail`, never `incomplete`;
+`matomo-dev-review` caps it at `major` when the unchecked criterion is itself the defect (its cap
+for an `Unconfirmed:` fact that is the defect).
 
 The main context applies the verdicts. A `drop` is applied only when corroborated:
 

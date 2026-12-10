@@ -32,11 +32,12 @@ skills (other skills installed beside these) are selected and applied per
    companion skills and the host repository's own documented tooling (tooling.md, "Host
    repositories").
 4. Read the rule files the resolver lists, plus content-signal sets (`matomo-rules/SKILL.md`).
-   Select the companion skills per component by what their descriptions say they cover, load what
-   each selected skill points to for the change, and write the companion questions
-   (`matomo-rules/references/companion-skills.md`, "Selecting" to "Questions"). The plan names the
-   selected skills with their reasons (`DEV-09`) and answers each question with the mechanism you
-   will use; a required skill that is not installed (`missing`) is a gap to state (`DEV-10`).
+   Select the companion skills per component by what their descriptions say they cover, load every
+   file each selected skill points to for a topic the change touches, and write the companion
+   questions (`matomo-rules/references/companion-skills.md`, "Selecting" to "Questions"). The plan
+   names the selected skills with their reasons (`DEV-09`) and answers each question with the
+   mechanism you will use; a required skill that is not installed (`missing`) is a gap to state
+   (`DEV-10`).
    Read the code around the change and one or two neighbours that already do something similar.
 
 ## 2. Plan the minimal change
@@ -110,8 +111,9 @@ lighter one.
 1. `git status --porcelain` and `git diff HEAD` — review your own hunks, not just file names.
    Include untracked files you created.
 2. Re-run the resolver with `--worktree` so newly touched files pick up their rule sets, and
-   select the companion skills again from the diff, load what a newly selected skill points to,
-   and write the companion questions again from the diff for every selected skill
+   select the companion skills again from the diff, load every file a selected skill points to for
+   a topic the diff touches that is not loaded yet, and write the companion questions again from
+   the diff for every selected skill
    (`matomo-rules/references/companion-skills.md`, "Questions").
 3. Run `matomo-rules/references/release-review.md` steps 4–9 on the working tree, with all tiers:
    the mechanical checks, all four inventories with every question answered per row from the code

@@ -136,10 +136,13 @@ skill for developing WordPress plugins covers Matomo for WordPress's plugin code
 subsystems and topics the changed and enclosing code use, including when in doubt, plus those the
 profile's `companion_skills` requires, minus those it excludes. Reviews leave out a skill that only
 sets up environments, triages projects, routes to other skills or runs tooling. Each selected
-skill's `SKILL.md` is read and followed to the files it points to for the change; the criteria that
-apply become numbered companion questions, which every review sub-agent except the risk pass gets
-and answers where they bear on its part of the change. Security questions go to the security pass,
-and an open answer to one leaves the CI review `incomplete`. Findings cite a
+skill's `SKILL.md` is read and followed to every file it points to for a topic the change touches;
+the criteria that apply become numbered companion questions, each quoting its criterion verbatim
+with the source file's absolute path, which every review sub-agent except the risk pass gets and
+answers where they bear on its part of the change. Security questions go to the security pass, the
+only pass that may add questions, and an open answer to one leaves the CI review `incomplete`. The
+verifier's verdict on a finding that rests on a companion skill quotes the source lines it checked,
+or the finding counts as not verified. Findings cite a
 Matomo rule where one covers the mechanism, else a companion label `<skill>:<ref>`, with severity
 from the Matomo severity rules. Reviews never run a companion skill's scripts or environments; every
 report names the selected skills with their reasons, the ones not selected, and how many companion
