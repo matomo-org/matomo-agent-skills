@@ -11,9 +11,9 @@ its budget on the wrong thing.
 ## 0. Evidence boundary
 
 Evidence is: the diff, files tracked in the repository (`git ls-files`) at head and base, git
-history, the PR and commit text, the resolved profile, the `matomo-rules` skill, and the readable
-files of the selected companion skills (`companion-skills.md`), which are evidence for what correct
-code looks like in their domain, never for what the change does. Do not read
+history, the PR and commit text, the resolved profile, the `matomo-rules` skill, and the
+companion evidence: the files inside the directories of the installed companion skills the
+component's profile does not exclude (`companion-skills.md`, "Loading"), which are evidence for what correct code looks like in their domain, never for what the change does. Do not read
 untracked or ignored files, anything outside the repository root, earlier review reports, or local
 notes and plans — unless the user explicitly points you to them. Two runs over the same range must
 see the same evidence.
@@ -60,8 +60,10 @@ step 3). A profile error is itself a finding (`major`, against the component's `
 continue with core rules for that component.
 
 Select the companion skills per component from the resolver's `installed_companion_skills` and the
-component's `companion_skills` (`companion-skills.md`, "Selecting"), and record the selection, with
-why each skill was selected, for the briefs and the report line. A required skill that is not
+component's `companion_skills` by what their descriptions say they are for (`companion-skills.md`,
+"Selecting"), recording why each was selected or not; load what each selected skill points to for
+the change ("Loading"), and write the companion questions ("Questions") for the briefs, steps 6–8
+and the report line. A required skill that is not
 installed is a gap the entry skill reports (`companion-skills.md`, "Gaps"); the review continues.
 
 A profile the range changes applies from the next change, not to the range itself. When the range
@@ -338,7 +340,8 @@ C01 Q2c open — traced to plugins/Foo/API.php and plugins/Bar/Model.php; not re
 ```
 
 The **floor-carrying questions** are input questions 1–3, sink questions 1–3, stored-state questions
-1–6 and each kind's own, and behaviour questions 2a–2f, 4 and 5. An `open` answer to one of them means the
+1–6 and each kind's own, behaviour questions 2a–2f, 4 and 5, and the companion security questions
+(`companion-skills.md`, "Questions"). An `open` answer to one of them means the
 review cannot vouch that no floor is met there; the entry skill reports it as such.
 
 An answer that rests on core behaviour ("core validates this parameter", "this hook runs once per
@@ -354,8 +357,9 @@ and the text of the rules they name (`SEC-02`, `SEC-06`, `SEC-08`..`SEC-11`, `CO
 pass sub-agent gets the behaviour rows with their callers and the behaviour questions (2a–2f answered separately) with `COR-01..04`,
 `TEST-01`, `DOC-01`, `PERF-07`, `DEP-02` and `DEP-03`. For all of them, give the sub-agent: the repository root, the pinned `<range>`, the rows, the hunks that contain
 them, the question list above with the text of the rules it names, the answer format with its
-definition of `met`, `unmet`, `n/a` and `open`, the companion briefing for the components of its
-rows (`companion-skills.md`, "Sub-agent briefs"), and section 0. Ask it to trace
+definition of `met`, `unmet`, `n/a` and `open`, the companion briefing (`companion-skills.md`,
+"Sub-agent briefs"), whose questions it answers where they bear on its rows (the security pass:
+every security question, and the questions it adds), and section 0. Ask it to trace
 each row as far as needed to answer — callers, core code the value flows into, the PrivacyManager
 paths a table is reached through — and to return the answer lines in the format above, then its
 candidates. Nothing else. The sub-agent returns synchronously; the main context waits for it.
@@ -384,14 +388,15 @@ inventory results as given; do not redo them.
    docblocks, plugin changelog and version, user docs and help text, user-facing strings and their
    translation wiring, changed expected test output that implies a behaviour change.
 
-Where a component has selected companion skills, read its files against their criteria too, under
-the question their consequence belongs to; a candidate no Matomo rule covers cites a companion
-label (`companion-skills.md`, "Findings").
+Answer every companion question (`companion-skills.md`, "Questions") that bears on the files and
+that no inventory pass answered, under the question its consequence belongs to; an `unmet` answer
+is a candidate, and one no Matomo rule covers cites the question's companion label
+(`companion-skills.md`, "Findings").
 
 Trace outside the diff as far as needed to confirm or disprove a candidate — and no further.
 
 A slice sub-agent gets its files, the pinned `<range>`, the five questions with the loaded rule
-text, the inventory results, the companion briefing for its files' components and section 0, and
+text, the inventory results, the companion briefing and section 0, and
 returns candidates as `<path>:<line>` — `<rule or companion label>` — defect — evidence.
 
 ## 8. Verify before reporting
@@ -415,8 +420,9 @@ answer becomes `unmet` and its row a candidate, verified like the others.
 4. Keep it only if it survives; if it still rests on something no readable code settles, keep it
    and add an `Unconfirmed:` sentence naming that fact.
 
-One verification sub-agent gets all candidates at once, with section 0 and the companion briefing
-for the candidates' components, and returns per candidate
+One verification sub-agent gets all candidates at once, with section 0 and the companion briefing,
+plus the source paths of the companion questions any candidate rests on, which it reads before its
+verdict on that candidate (`companion-skills.md`, "Sub-agent briefs"), and returns per candidate
 `keep` or `drop` with evidence, and `base: same | different`. It judges facts — is the defect real
 and reachable as described — never severity: do not give it severities, and ignore any severity
 opinion it returns. `base` comes from `git show <base-sha>:<path>`: `same` when the behaviour

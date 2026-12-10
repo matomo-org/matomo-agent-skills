@@ -1,6 +1,6 @@
 ---
 name: matomo-develop
-description: Local development cycle for Matomo core and plugins — scope the task to the smallest change that works, implement it idiomatically and securely against the matching Matomo rules and the owning plugin's profile (PHP/Matomo version envelope, Vue style variant, exclusions), self-review the diff, then run the relevant PHPCS/PHPStan checks, Vue builds and tests via ddev. Also applies the companion skills installed beside it (other domains' skills in the same skill set) that the change matches or the profile requires. Use this skill whenever writing, fixing, or changing code in a Matomo checkout, a Matomo plugin repository, or a repository that vendors Matomo core in a subdirectory, such as Matomo for WordPress (its own code developed with the matching companion skills and its own documented tooling), including bug fixes, features, refactors the user asked for, migrations, translations, Vue/Twig/CSS changes, and tests.
+description: Local development cycle for Matomo core and plugins — scope the task to the smallest change that works, implement it idiomatically and securely against the matching Matomo rules and the owning plugin's profile (PHP/Matomo version envelope, Vue style variant, exclusions), self-review the diff, then run the relevant PHPCS/PHPStan checks, Vue builds and tests via ddev. Also applies the companion skills installed beside it (other domains' skills in the same skill set) that the profile requires or whose description covers the changed code. Use this skill whenever writing, fixing, or changing code in a Matomo checkout, a Matomo plugin repository, or a repository that vendors Matomo core in a subdirectory, such as Matomo for WordPress (its own code developed with the companion skills that cover it and its own documented tooling), including bug fixes, features, refactors the user asked for, migrations, translations, Vue/Twig/CSS changes, and tests.
 ---
 
 # Matomo Develop
@@ -28,13 +28,15 @@ skills (other skills installed beside these) are selected and applied per
    (`matomo-rules/references/profiles.md`). With `layout: host` (a repository that vendors Matomo
    core, also for a `--root` at any directory of it holding files it tracks), every component gets
    the rules the resolver lists; the vendored core and the Matomo plugins are built and tested with
-   `matomo-rules/references/tooling.md`, and the `host` component's own code with the matching
+   `matomo-rules/references/tooling.md`, and the `host` component's own code with the selected
    companion skills and the host repository's own documented tooling (tooling.md, "Host
    repositories").
 4. Read the rule files the resolver lists, plus content-signal sets (`matomo-rules/SKILL.md`).
-   Select the companion skills per component and read their readable files
-   (`matomo-rules/references/companion-skills.md`); the plan names them (`DEV-09`), and a required
-   skill that is not installed (`missing`) is a gap to state (`DEV-10`).
+   Select the companion skills per component by what their descriptions say they cover, load what
+   each selected skill points to for the change, and write the companion questions
+   (`matomo-rules/references/companion-skills.md`, "Selecting" to "Questions"). The plan names the
+   selected skills with their reasons (`DEV-09`) and answers each question with the mechanism you
+   will use; a required skill that is not installed (`missing`) is a gap to state (`DEV-10`).
    Read the code around the change and one or two neighbours that already do something similar.
 
 ## 2. Plan the minimal change
@@ -108,10 +110,13 @@ lighter one.
 1. `git status --porcelain` and `git diff HEAD` — review your own hunks, not just file names.
    Include untracked files you created.
 2. Re-run the resolver with `--worktree` so newly touched files pick up their rule sets, and
-   select the companion skills again from the diff (`matomo-rules/references/companion-skills.md`).
+   select the companion skills again from the diff, load what a newly selected skill points to,
+   and write the companion questions again from the diff for every selected skill
+   (`matomo-rules/references/companion-skills.md`, "Questions").
 3. Run `matomo-rules/references/release-review.md` steps 4–9 on the working tree, with all tiers:
    the mechanical checks, all four inventories with every question answered per row from the code
-   (not from the plan), the five questions, verification and scoring. A row the plan did not list,
+   (not from the plan), the five questions, every companion question answered from the code,
+   verification and scoring. A row the plan did not list,
    or an answer that differs from the plan, is fixed or re-planned, not carried forward. `<range>` is `HEAD` (working tree against the last commit)
    or `<base>` when the change spans commits. Section 0 does not exclude the untracked files the
    change itself adds. Enumerate the rows with
@@ -168,7 +173,9 @@ Report briefly:
 - Self-review result: `clean`, or each remaining finding with its rule ID and why it was not
   fixed.
 - Inventory: each row with its answers and file:line evidence, one line per row, e.g.
-  `I01 idSite (plugins/Foo/API.php:42) — authority met plugins/Foo/API.php:45 · out-of-set met core/Site.php:120 · bound n/a (int) · sinks: S02`.
+  `I01 idSite (plugins/Foo/API.php:42) — authority met plugins/Foo/API.php:45 · out-of-set met core/Site.php:120 · bound n/a (int) · sinks: S02`,
+  then each companion question with its answer lines and each `not asked:` line, every source
+  cited as `<skill>/<path inside the skill directory>` (`companion-skills.md`, "Questions").
   Offer it as an "Inventory" section for the PR description. Every answer in it must be true
   (`DEV-08`): reviews re-derive it.
 - Risk: the "Risk" section for the PR description in the form of

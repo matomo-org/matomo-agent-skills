@@ -26,7 +26,8 @@ skill defines *what* the rules are and *which apply where*.
 - `references/risk-pass.md` — the sub-agent that classifies risk with `risk.md`: input, output, the
   Risk section format.
 - `references/companion-skills.md` — companion skills (other skills installed beside these):
-  discovery, profile override, selection, evidence, finding labels, sub-agent briefs, report line.
+  discovery, profile override, selection by description, loading, companion questions, evidence,
+  finding labels, sub-agent briefs, report line.
 - `references/review-target.md` — choosing and pinning base/head.
 - `references/release-review.md` — the shared release review procedure (CI review, dev review pass 1).
 - `references/tooling.md` — ddev commands for checks, tests, builds, updates.

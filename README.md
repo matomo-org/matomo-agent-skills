@@ -9,15 +9,15 @@ for the domains the Matomo rules do not cover.
 
 1. `matomo-develop`
 - Writing or changing code in a Matomo core, plugin or host repository: smallest change that works, idiomatic, secure, self-reviewed, checked and tested.
-- Applies: release + quality + process rules, plus matching companion skills (their procedures within its guardrails).
+- Applies: release + quality + process rules, plus the companion skills that cover the change (their procedures within its guardrails).
 - Runs tools: yes (ddev checks, builds, tests; in a host repository's own code, the host's documented tooling).
 2. `matomo-ci-review`
 - Unattended PR gate for a Matomo core, plugin or host repository: would this break customers once released? Fails only on security or privacy defects, data loss, directly broken UI/UX/API, broken installs or upgrades, severely degraded performance; `incomplete` when it could not finish such a check.
-- Applies: release rules, and matching companion skills' criteria for what meets a floor; reports blocking and all security findings; `incomplete` when a required companion skill is not installed.
+- Applies: release rules, and the criteria of the companion skills that cover the change for what meets a floor; reports blocking and all security findings; `incomplete` when a required companion skill is not installed.
 - Runs tools: read-only, never tests.
 3. `matomo-dev-review`
 - Reviewing a branch/PR of a Matomo core, plugin or host repository before merge: everything CI checks, plus engineering quality and whether the development guardrails were applied.
-- Applies: release + quality + process rules, plus matching companion skills' criteria.
+- Applies: release + quality + process rules, plus the criteria of the companion skills that cover the change.
 - Runs tools: read-only (offers to run checks).
 4. `matomo-rules`
 - The shared rule library, plugin profiles and companion-skill mechanism the other three use; ask it directly which rules apply where.
@@ -30,7 +30,7 @@ for the domains the Matomo rules do not cover.
   performance, compatibility, public documentation.
 - `quality` — engineering quality: idiom, structure, conventions, test adequacy.
 - `process` — how the change was made: minimal scope, no drive-bys, checks and tests actually run,
-  matching companion skills applied, and the change's risk classified with the tests and evidence it calls for
+  the companion skills that cover the change applied, and the change's risk classified with the tests and evidence it calls for
   (`skills/matomo-rules/references/risk.md`; informal, never gates a release).
 
 So the dev review is a superset of the CI review (it only caps findings resting on an unconfirmed
@@ -68,7 +68,7 @@ rules:
 risk_areas:
   - .agents/risk-areas.md       # the repository's own risk areas
 companion_skills:
-  some-framework-skill: require # applied even if discovery would not select it
+  some-framework-skill: require # applied even if selection would not choose it
   some-ops-skill: exclude       # never applied here
 ```
 ````
@@ -130,13 +130,20 @@ the CI review ignores risk.
 
 A skill set can install other skills beside the Matomo skills, for example WordPress skills for
 Matomo for WordPress or ClickHouse skills for a ClickHouse-backed plugin. The Matomo skills call them
-**companion skills**. Per component, the entry skills select the installed ones whose description
-names a specific API, hook, file type or subsystem the changed lines use (not just the platform),
-plus those the profile's `companion_skills` requires, minus those it excludes, and apply their
-guidance as criteria: findings cite a Matomo rule where one covers the
-mechanism, else a companion label `<skill>:<ref>`, with severity from the Matomo severity rules.
-Reviews never run a companion skill's scripts or environments; every report names the companion
-skills it considered. A required skill that is not installed makes the CI review `incomplete` and
+**companion skills**. Per component, the entry skills select them as the agent itself chooses
+skills: every installed skill whose description covers the changed code, by the kind of code (a
+skill for developing WordPress plugins covers Matomo for WordPress's plugin code) or by the APIs,
+subsystems and topics the changed and enclosing code use, including when in doubt, plus those the
+profile's `companion_skills` requires, minus those it excludes. Reviews leave out a skill that only
+sets up environments, triages projects, routes to other skills or runs tooling. Each selected
+skill's `SKILL.md` is read and followed to the files it points to for the change; the criteria that
+apply become numbered companion questions, which every review sub-agent except the risk pass gets
+and answers where they bear on its part of the change. Security questions go to the security pass,
+and an open answer to one leaves the CI review `incomplete`. Findings cite a
+Matomo rule where one covers the mechanism, else a companion label `<skill>:<ref>`, with severity
+from the Matomo severity rules. Reviews never run a companion skill's scripts or environments; every
+report names the selected skills with their reasons, the ones not selected, and how many companion
+questions were unmet, dropped or open. A required skill that is not installed makes the CI review `incomplete` and
 is a `DEV-10` finding in the dev review. Details:
 [`skills/matomo-rules/references/companion-skills.md`](skills/matomo-rules/references/companion-skills.md).
 

@@ -69,16 +69,26 @@ what the review re-derives. A claim of `met` for a question the review finds `un
 reported as run that could not have produced the stated result, is a finding in addition to the
 defect itself. Claims in the Risk section are `RISK-04`'s.
 
-### DEV-09 · Matching companion skills were applied
+### DEV-09 · Companion skills that cover the change were applied
 `process` `major`
 
-The companion skills that `references/companion-skills.md`, "Selecting", selects for a component
-(required by its profile, or matched by a specific API, hook, file type or subsystem its changed
-lines use) were applied to that component as criteria, and the hand-back names them per component
-in the companion-skills line, or says that none were installed or none matched. A skill that rule
-selects and the line omits is a finding under this rule; a review without the line has no evidence
-either way; a defect the skill's guidance describes is reported once, under the Matomo rule or
-companion label that covers it, not also here.
+The hand-back names the companion skills selected for each component in the companion-skills line
+(`references/companion-skills.md`, "Report line"): those its profile requires and those whose
+description covers the changed code ("Selecting"). It carries every companion question with its
+answers ("Questions"). A finding under this rule is either of:
+
+- an installed skill the profile requires, or whose description plainly covers the changed code (the
+  kind of code, or an API, subsystem or topic the changed or enclosing code uses), that the line
+  omits;
+- a selected skill whose questions were not answered, or that gave none without a reason.
+
+A selection that is borderline, one that careful selections can make either way, is not a finding,
+whichever way the line decided it; nor are questions that differ in number or wording from the
+review's own, only unanswered ones. Each case is reported under "Not verified", never as a finding,
+when its evidence is absent: the first without the line, the second without the questions and
+their answers, in both the `matomo-develop` hand-back and the PR description (as for a third-party
+PR). A defect the skill's guidance describes is reported once, under the Matomo rule or companion
+label that covers it, not also here.
 
 ### DEV-10 · Required companion skills are installed
 `process` `major`

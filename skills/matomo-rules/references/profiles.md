@@ -133,7 +133,7 @@ rules:
 risk_areas:
   - .agents/risk-areas.md
 
-# Companion skills, by bare name: required, or excluded from discovery
+# Companion skills, by bare name: required, or excluded from selection
 companion_skills:
   some-framework-skill: require
   some-environment-skill: exclude

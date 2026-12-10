@@ -1,6 +1,6 @@
 ---
 name: matomo-dev-review
-description: Full developer review of a Matomo core or plugin change, including a repository that vendors Matomo core in a subdirectory, such as Matomo for WordPress — everything the CI release review checks (security, privacy, correctness, stability, compatibility, public docs), plus engineering quality (idiomatic code, conventions, structure, test adequacy) and verification that the local development guardrails were applied (minimal change, no drive-by refactors, checks and tests run, gaps stated). Respects the owning plugin's profile (PHP/Matomo envelope, Vue style variant, exclusions) and applies the criteria of the companion skills installed beside it (other domains' skills in the same skill set) that the change matches or the profile requires. Use when asked to review a branch, PR, commit range or working tree before pushing or merging, or to review a colleague's or third-party Matomo PR in depth.
+description: Full developer review of a Matomo core or plugin change, including a repository that vendors Matomo core in a subdirectory, such as Matomo for WordPress — everything the CI release review checks (security, privacy, correctness, stability, compatibility, public docs), plus engineering quality (idiomatic code, conventions, structure, test adequacy) and verification that the local development guardrails were applied (minimal change, no drive-by refactors, checks and tests run, gaps stated). Respects the owning plugin's profile (PHP/Matomo envelope, Vue style variant, exclusions) and applies the criteria of the companion skills installed beside it (other domains' skills in the same skill set) that the profile requires or whose description covers the changed code. Use when asked to review a branch, PR, commit range or working tree before pushing or merging, or to review a colleague's or third-party Matomo PR in depth.
 ---
 
 # Matomo Dev Review
@@ -40,7 +40,8 @@ runs inline for budget, cost or time, even when the review then exceeds its budg
 | `standard` | as `release-review.md` | in full | every candidate |
 | `light` | as `release-review.md` | `Check:` hits and `TEST-03` only | every candidate except `quality`-tier ones |
 
-Candidates the high-risk sub-agent raises are always verified. The security pass, mechanical checks,
+Candidates the high-risk sub-agent raises are always verified. Companion questions are answered in
+every file whatever its depth (`matomo-rules/references/companion-skills.md`, "Questions"). The security pass, mechanical checks,
 inventories and `locked` rules ignore depth; depth never changes a severity.
 
 ## Pass 1 — Release (the CI procedure, all findings)
@@ -55,8 +56,7 @@ once, after passes 2 and 3, over the candidates of all three passes.
 
 In `light` files only the `Check:` lines and `TEST-03` apply; the reading below is skipped. Apply
 the `quality`-tier rules of the resolved profile to the changed lines, running their `Check:` lines
-as `release-review.md` step 5 does, and the selected companion skills' criteria whose findings are
-`quality` (`matomo-rules/references/companion-skills.md`, "Findings"), and read the change for:
+as `release-review.md` step 5 does, and read the change for:
 
 - **Idiom and precedent** — does it look like the code around it and use the existing helpers,
   components and patterns (`DEV-03`, `ARCH-04`, `VUE-07`)? Name the precedent it should follow.
@@ -103,10 +103,9 @@ Verify the `process` rules from the evidence available — diff, commits, PR des
 - `DEV-08` — compare the PR's "Inventory" section, if any, with the inventories pass 1 derived.
   Every row it claims `met` that pass 1 found `unmet` is a `DEV-08` finding next to the pass 1
   finding for the defect. Rows pass 1 found that the section omits are listed in the same finding.
-- `DEV-09` — compare the companion-skills line of the `matomo-develop` hand-back or the PR
-  description, if any, with the selection pass 1 made by `companion-skills.md`, "Selecting"
-  (`release-review.md` step 2): a skill that rule selects that the line omits is a `DEV-09` finding. With no
-  such line, report no finding and say so under "Not verified".
+- `DEV-09` — compare the companion-skills line and the companion questions of the `matomo-develop`
+  hand-back or the PR description with the selection and questions of pass 1 (`release-review.md`
+  step 2): a finding only in the cases `DEV-09` names, and "Not verified" where it says so.
 - `DEV-10` — each skill the resolver reports as `missing`, and each `invalid` entry, for a reviewed
   component is a `DEV-10` finding naming it and the components it applies to; the review ran without
   its criteria there (`matomo-rules/references/companion-skills.md`, "Gaps").
@@ -144,6 +143,7 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
 ### Checked
 - Rule sets: <list> · disabled by profile: <IDs with reason, or none>
 - Companion skills: <the report line of `matomo-rules/references/companion-skills.md`>
+- Not asked: <each `not asked:` line of `companion-skills.md`, "Questions", or none>
 - Inventories: <n> inputs (<m> unmet) · <n> sinks (<m> unmet) · <n> stored-state rows (<m> unmet) · <n> behaviour rows (<m> unmet) · <reviewable size> lines
 - Passes: security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows> · risk <sub-agent | inline: reason> · high-risk <sub-agent | none>
 - Depth: deep <paths, or none> · standard <n> files · light <n> files
@@ -163,6 +163,8 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
   this skill's only: `matomo-ci-review` keeps such a finding `blocking`, so a capped finding is
   never annotated as accepted.
 - Copy the template's headings and line labels literally (`- Passes:`, not `- **Passes:**`).
+- The Companion skills line is the report line defined in
+  `matomo-rules/references/companion-skills.md`, "Report line", without `below the gate`.
 - Omit empty sections, except `Risk`, which is always present unless the verdict is
   `Not applicable` (`Overall: none listed` when your classification lists no area); say `No findings.` under Release when it is empty. `RISK-*`
   findings go under Guardrails.
@@ -179,6 +181,6 @@ Overall: <high | medium | low | none listed> · PR Risk section: <matches | see 
   under Quality, never `no-rule`, and names the precedent. `no-rule` is only for a Quality
   finding no rule covers, at `major` or `minor` by impact. Before using it, check the rules of
   the finding's topic (a test finding against `tests.md`, a performance one against
-  `performance.md`) and cite one that fits, then the selected companion skills; if none does, file
+  `performance.md`) and cite one that fits, then the companion questions' labels; if none does, file
   `no-rule`.
 - Do not fix code during the review unless the user asks; then switch to `matomo-develop`.
