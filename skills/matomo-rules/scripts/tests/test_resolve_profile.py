@@ -391,6 +391,9 @@ def in_set(files, paths, *args, companions=None, copy=False, relative=False, **k
         code, data = resolve(files, paths, *args, **kw)
         for skill in data['installed_companion_skills']:
             skill['skill_file'] = os.path.relpath(skill['skill_file'], set_dir)
+        for comp in data['components']:
+            comp['companion_evidence_dirs'] = [os.path.relpath(d, set_dir) if os.path.isabs(d) else f'relative: {d}'
+                                               for d in comp.get('companion_evidence_dirs') or []]
         return code, data
 
 
@@ -412,9 +415,16 @@ NONE = {'required': [], 'excluded': [], 'missing': [], 'invalid': []}
 check_fields("companion skills: none installed beside the repository's own skills",
              in_set({}, ['core/Piwik.php'], companions={}), top={'installed_companion_skills': []},
              comps={'.': {'companion_skills': NONE}})
+ALL_DIRS = sorted(s['directory'] for s in INSTALLED)
 check_fields('companion skills: listed through the invoked skill-set path, own skills and non-skills left out',
              in_set({}, ['core/Piwik.php']), top={'installed_companion_skills': INSTALLED},
-             comps={'.': {'companion_skills': NONE}})
+             comps={'.': {'companion_skills': NONE, 'companion_evidence_dirs': ALL_DIRS}})
+check_fields('companion skills: evidence dirs leave out the skills a component excludes, by name or directory',
+             in_set({**PLUGIN, 'AGENTS.md': companions({'ch-best': 'exclude'}),
+                     'plugins/Foo/AGENTS.md': companions({'dir-x': 'exclude'})},
+                    ['core/Piwik.php', 'plugins/Foo/API.php']),
+             comps={'.': {'companion_evidence_dirs': [d for d in ALL_DIRS if d != 'ch-best']},
+                    'plugins/Foo': {'companion_evidence_dirs': [d for d in ALL_DIRS if d not in ('ch-best', 'dir-x')]}})
 ROOT_COMPANIONS = companions({'wp-rest-api': 'require', 'ch-best': 'exclude', 'absent-skill': 'require   # why'})
 check_fields('companion_skills: required, excluded and missing per component; component entries override by name',
              in_set({**PLUGIN, 'AGENTS.md': ROOT_COMPANIONS,

@@ -84,8 +84,9 @@ check that still returns success or data; other status-code questions are not fl
 The **companion evidence** of a component is every file inside the directory of every installed
 companion skill its profile does not exclude, whether a pointer leads to it or not and whatever it
 is called. It does not depend on what was selected, so two runs over one range see the same
-evidence (`release-review.md` section 0). A skill's directory is the directory of its `skill_file`,
-as listed, and a relative pointer resolves against it without resolving symlinks. Nothing else of a
+evidence (`release-review.md` section 0). The resolver lists those directories per component as
+`companion_evidence_dirs`; a skill's directory is the directory of its `skill_file`, as listed,
+and a relative pointer resolves against it without resolving symlinks. Nothing else of a
 skill is evidence or input: not anything outside those directories, nor anything it links on the
 web. Reading a script or asset is allowed; running it is not (Applying).
 
@@ -104,16 +105,15 @@ Its brief:
   commands;
 - the repository root and `release-review.md` section 0, as every other pass gets them;
 - the skill's name and the absolute paths of its `SKILL.md` and directory;
-- the absolute paths of the directories of the other installed companion skills the profile does
-  not exclude, which are evidence it may open (Loading): the `directory` of every
-  `installed_companion_skills` entry except this skill and the excluded ones, copied from the
-  resolver output, never retyped; the main context checks that their number is the number of
-  installed skills less the excluded ones and this one;
+- the other directories it may open as evidence (Loading): the `companion_evidence_dirs` of the
+  components the skill was selected for, copied from the resolver output as one absolute path per
+  line, never retyped or shortened, without the skill's own directory;
 - the pinned `<range>`, the changed files of the components the skill was selected for, and the
   enclosing code to read;
-- from this file: the Loading section, this section from "Its task" to the end of the returned
-  list, the Findings section, and the Applying section's opening paragraph with its "Reviews"
-  bullet, never the `matomo-ci-review` or `matomo-develop` one;
+- pasted verbatim from this file, never pointed to: the Loading section, this section from "Its
+  task" to the end of the returned list, the Findings section, and the Applying section's opening
+  paragraph with its "Reviews" bullet, never the `matomo-ci-review` or `matomo-develop` one; the
+  pass does not open this file;
 - the components' `php_min` and `matomo_min` where the guidance depends on versions.
 
 Nothing else: no suspected defect, hypothesis, question or conclusion of the main context or of

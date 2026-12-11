@@ -26,7 +26,7 @@ python3 <skill-dir>/scripts/resolve_profile.py ... --tiers release              
 `<skill-dir>` is this skill's directory. The output is JSON: per component, its kind, versioning,
 whether core ships it, version envelope, the rule files to read, variant files, plugin-local rule
 files, the files of added risk areas, the rule IDs that are disabled with their reason, and its
-`companion_skills`. The top-level `installed_companion_skills` lists the companion skills installed
+`companion_skills` and `companion_evidence_dirs`. The top-level `installed_companion_skills` lists the companion skills installed
 beside this skill (`references/companion-skills.md`). It exits `1` with a message when a profile is invalid (unknown key, unknown variant, exclusion of a
 `locked` rule), and `2` on usage errors. Treat exit `1` as a finding against the profile itself;
 continue with core defaults for that component.
@@ -186,8 +186,10 @@ merged `companion_skills` maps require and exclude, sorted, the required ones th
 installed, and the names of the entries that are invalid (each also a profile error, exit `1`;
 a component block's valid entry for the name replaces a root block's invalid one). A name matches an installed skill by its frontmatter `name` or its
 directory name. A missing skill is not a profile error (exit `0`): the entry skills report it as a
-gap (`references/companion-skills.md`, "Gaps"). The key is resolved and reported with every
-`--tiers`.
+gap (`references/companion-skills.md`, "Gaps"). Its `companion_evidence_dirs` lists, sorted, the
+absolute directories (the directory of each `skill_file`, symlinks not resolved) of the installed
+companion skills its `excluded` does not name, by either name: the component's companion evidence.
+Both keys are resolved and reported with every `--tiers`.
 
 ## How the entry skills use a profile
 

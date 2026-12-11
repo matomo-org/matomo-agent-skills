@@ -19,7 +19,8 @@ repository or that the host does not track) resolves from the host repository's 
 It also lists the companion skills installed next to this skill (`installed_companion_skills`: the
 skill directories beside `matomo-rules` in the directory the script was invoked through, symlinks
 not resolved, minus the skills of this repository) and, per component, the companion skills its
-profile requires or excludes and the required ones that are not installed. See
+profile requires or excludes and the required ones that are not installed, and the absolute
+directories of the installed companion skills it does not exclude (`companion_evidence_dirs`). See
 references/companion-skills.md.
 
 Exit codes: 0 ok, 1 invalid profile (details in output and on stderr), 2 usage/environment error,
@@ -360,6 +361,13 @@ def resolve_companions(layers, installed):
     return {"required": required,
             "excluded": sorted(s for s, mode in merged.items() if mode == "exclude"),
             "missing": [s for s in required if s not in names], "invalid": sorted(invalid)}
+
+
+def evidence_dirs(installed, excluded):
+    """The absolute directories of the `installed` companion skills that `excluded` does not name
+    (by frontmatter name or directory name), sorted: the component's companion evidence."""
+    return sorted(os.path.dirname(s["skill_file"]) for s in installed
+                  if s["name"] not in excluded and s["directory"] not in excluded)
 
 
 # ---------------------------------------------------------------------------- risk areas
@@ -789,6 +797,7 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
         errors.extend(e for e in found if e not in errors)
         risk = {"risk_area_files": risk_files}
 
+    companions = resolve_companions(companion_layers, installed)
     return {
         "name": comp["name"],
         "kind": comp["kind"],
@@ -805,7 +814,8 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
         "local_rule_files": local_files,
         **risk,
         "disabled": dict(sorted(disabled.items())),
-        "companion_skills": resolve_companions(companion_layers, installed),
+        "companion_skills": companions,
+        "companion_evidence_dirs": evidence_dirs(installed, companions["excluded"]),
     }
 
 
