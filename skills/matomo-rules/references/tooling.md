@@ -4,10 +4,22 @@ Commands for `matomo-develop` (and for a developer who asks). Reviews never run 
 
 All commands run from the **Matomo checkout root** with a running DDEV project (`ddev start`). A
 plugin in its own repository is checked out or mounted under `plugins/<Plugin>` of that checkout
-(`ddev matomo:plugins:mount ../plugin-<Name>` mounts a local plugin repository). Angle-bracket values are placeholders.
+(`ddev matomo:plugins:mount ../plugin-<Name>` mounts a local plugin repository). In a host
+repository, see "Host repositories" first. Angle-bracket values are placeholders.
 
 Run each command on its own: no `| tail`, `| head` or `&&` chains that hide output or failures.
 Read the full output.
+
+## Host repositories
+
+In a host repository (`layout: host`, `references/profiles.md`) the commands below apply to the
+vendored core and the Matomo plugins only, and only where the host repository documents a DDEV
+project for them; run them from the directory it names. The host's own code (the `host` component)
+is checked and tested with what the host repository documents (its README or `AGENTS.md`, the scripts
+in its `composer.json` or `package.json`) and with the procedures of the selected companion skills
+(`references/companion-skills.md`, "Applying"). When nothing documents a way to run a check, or the
+environment it needs is not set up, report the check as not run with the reason; never set up an
+environment or change its configuration to make it run.
 
 ## PHP style and static analysis
 

@@ -1,6 +1,6 @@
 # Rule Format
 
-Every file under `rules/` and `variants/`, and every plugin-local rule file, uses this format.
+Every file under `rules/` and `variants/`, and every local rule file, uses this format.
 `scripts/resolve_profile.py` parses it, so keep to it exactly.
 
 ## Frontmatter
@@ -16,7 +16,8 @@ applies: ["vue/src/**", "**/*.vue"]
 - `set` — the rule-set key. A plugin profile selects variants and excludes rules by it.
 - `title` — human name.
 - `applies` — globs matched against paths **relative to the owning component root** (the Matomo
-  checkout root for core, `plugins/<Plugin>/` for a plugin). `**` spans directories, `*` does not.
+  checkout root for core, `plugins/<Plugin>/` for a plugin; in a host repository the core dir for
+  core and the repository root for host code, `references/profiles.md`). `**` spans directories, `*` does not.
   An empty list means the set is loaded by content signal only (see `SKILL.md`, "Resolving what applies", step 3).
 
 Variant files add `variant: <name>` and `replaces: ["VUE-05", ...]`.

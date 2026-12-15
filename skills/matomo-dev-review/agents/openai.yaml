@@ -1,4 +1,4 @@
 interface:
   display_name: "Matomo Dev Review"
-  short_description: "Full Matomo review: the CI release checks plus engineering quality and verification of the development guardrails"
-  default_prompt: "Use $matomo-dev-review to review this Matomo branch, PR or range: run the shared release review, then the quality pass and the development-guardrail pass, and report findings grouped by Release, Quality and Guardrails, plus the Risk block."
+  short_description: "Full Matomo review: the CI release checks plus engineering quality and verification of the development guardrails, with the criteria of the companion skills that cover the change"
+  default_prompt: "Use $matomo-dev-review to review this Matomo core, plugin or host-repository branch, PR or range: run the shared release review, then the quality pass and the development-guardrail pass, applying the companion skills installed beside it that the profile requires or whose description covers the changed code (read-only, never running their tools) through one companion pass per selected skill, a sub-agent that loads the skill as the agent harness would and returns candidates quoting their criteria, verified like any other with the verifier quoting the source lines it checked, and report findings grouped by Release, Quality and Guardrails, plus the Risk block and the companion-skills line."

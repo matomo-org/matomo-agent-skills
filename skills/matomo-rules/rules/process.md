@@ -46,6 +46,8 @@ precedent.
 
 PHPCBF + PHPCS and PHPStan ran on touched PHP; `vue:build` (which lints) ran for touched Vue
 plugins; stylelint ran on touched Less/CSS; findings in touched code are fixed, not suppressed.
+For a host repository's own code (`host`, `references/profiles.md`), the static checks are those the
+host repository documents.
 
 ### DEV-06 · Relevant tests ran and pass
 `process` `major`
@@ -66,3 +68,33 @@ An inventory answer, check result or test result stated in the hand-back or PR d
 what the review re-derives. A claim of `met` for a question the review finds `unmet`, or a check
 reported as run that could not have produced the stated result, is a finding in addition to the
 defect itself. Claims in the Risk section are `RISK-04`'s.
+
+### DEV-09 · Companion skills that cover the change were applied
+`process` `major`
+
+The hand-back names the companion skills selected for each component in the companion-skills line
+(`references/companion-skills.md`, "Report line"): those its profile requires and those whose
+description covers the changed code ("Selecting"). A finding under this rule is either of:
+
+- a selected skill whose companion pass did not run in the self-review of `matomo-develop`: the
+  line's `open:` names it as `did not run (<skill>)` ("Report line"); a skill selected only for its
+  procedure (`procedure:`) gets no pass and is exempt;
+- an installed skill the profile requires, or whose description plainly covers the changed code (the
+  kind of code, or an API, subsystem or topic the changed or enclosing code uses), that the
+  hand-back or PR line omits.
+
+A borderline selection, one that careful selections can make either way, is not a finding,
+whichever way the line decided it. When neither a `matomo-develop` hand-back nor the PR
+description carries the line (as for a third-party PR), each case is reported under "Not
+verified", never as a finding. A defect the skill's guidance describes is reported once, under the Matomo rule or
+companion label that covers it, not also here.
+
+### DEV-10 · Required companion skills are installed
+`process` `major`
+
+A companion skill a component's profile requires (`companion_skills`, `references/profiles.md`) is
+installed where the change is developed or reviewed. When it is not, its criteria were not applied
+to the components that require it: the hand-back or review names the skill and those components, and
+the work counts as finished only once the skill is installed and applied or the gap is explicitly
+accepted. A `companion_skills` entry the resolver rejects counts as such a skill: what it meant to
+require was not applied.

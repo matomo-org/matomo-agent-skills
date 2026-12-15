@@ -14,7 +14,8 @@ privacy, raw-output sinks, `TWIG-04`) at its own severity. Everything else is fo
 ## Floors
 
 These impact classes are `blocking` whatever rule they come from, and nothing else is. Each floor
-has a rule to cite when no more specific rule fits.
+has a rule to cite when no more specific rule fits; a companion label that fits is more specific
+(`companion-skills.md`, "Findings").
 
 1. **Security or privacy defect** (`SEC-*`, `TWIG-01`, `TWIG-02`, `VUE-01`) that exposes data, grants access or
    executes attacker-controlled input — including an access-control or trust-boundary gap and a
@@ -125,7 +126,8 @@ severity, and stating them in advance does not lower it.
 ## Writing a finding
 
 `<path>:<line>` — `<RULE-ID>` [<rows>] — what is wrong, the concrete consequence (who is affected, how), and
-the smallest fix. `<path>` is the full repository-relative path and `<line>` a line of the file at head — also for
+the smallest fix. `<RULE-ID>` may instead be a companion label where no Matomo rule covers the
+mechanism (`companion-skills.md`, "Findings"); its severity still comes from this file. `<path>` is the full repository-relative path and `<line>` a line of the file at head — also for
 every other `path:line` the finding mentions. `[<rows>]` lists the inventory rows and questions
 the finding covers (`[I04 Q1, T03 Q2]`), and is omitted when it covers none. One to three sentences, plus an optional `Unconfirmed: ...` sentence naming what
 the finding rests on that you could not verify.

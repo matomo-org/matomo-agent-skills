@@ -1,6 +1,6 @@
 ---
 name: matomo-rules
-description: Matomo rule library shared by matomo-develop, matomo-ci-review and matomo-dev-review — security, API, architecture, PHP, performance, migrations, compatibility, i18n, Twig, Vue, CSS, frontend direction, tests, public docs, repository hygiene and development guardrails, each rule with a stable ID, tier and severity, plus per-plugin profiles (PHP/Matomo version envelope from plugin.json, variants such as the Vue Composition API, rule exclusions and plugin-local rules declared in a plugin's AGENTS.md). Use it directly when asked what a Matomo rule is, which rules apply to a path or plugin, or how to configure a plugin's rule profile.
+description: Matomo rule library shared by matomo-develop, matomo-ci-review and matomo-dev-review — security, API, architecture, PHP, performance, migrations, compatibility, i18n, Twig, Vue, CSS, frontend direction, tests, public docs, repository hygiene and development guardrails, each rule with a stable ID, tier and severity, plus per-plugin profiles (PHP/Matomo version envelope from plugin.json, variants such as the Vue Composition API, rule exclusions and plugin-local rules declared in a plugin's AGENTS.md), for a Matomo checkout, a plugin repository, or a host repository that vendors Matomo core in a subdirectory, such as Matomo for WordPress, and how the entry skills select and apply the companion skills installed beside them (other domains' skills in the same skill set). Use it directly when asked what a Matomo rule is, which rules or companion skills apply to a path or plugin, or how to configure a plugin's rule profile.
 ---
 
 # Matomo Rules
@@ -18,19 +18,22 @@ skill defines *what* the rules are and *which apply where*.
 
 - `rules/<set>.md` — core rule sets. Format: `references/rule-format.md`.
 - `variants/<set>-<name>.md` — alternative styles a plugin can opt into; each replaces named rules.
-- `references/profiles.md` — how a component's effective profile is built and how a plugin
-  configures it in its `AGENTS.md`.
+- `references/profiles.md` — how a component's effective profile is built, how a plugin configures
+  it in its `AGENTS.md`, and host repositories.
 - `references/severity.md` — severities, the blocking floors, how to write a finding.
 - `references/risk.md` — change risk: areas, levels, the tests and evidence each level expects.
   Informal; never affects severity.
 - `references/risk-pass.md` — the sub-agent that classifies risk with `risk.md`: input, output, the
   Risk section format.
+- `references/companion-skills.md` — companion skills (other skills installed beside these):
+  discovery, profile override, selection by description, loading, evidence, the companion pass,
+  finding labels, report line.
 - `references/review-target.md` — choosing and pinning base/head.
 - `references/release-review.md` — the shared release review procedure (CI review, dev review pass 1).
 - `references/tooling.md` — ddev commands for checks, tests, builds, updates.
 - `references/api-doc-templates.md` — PHPDoc templates for public API parameters.
 - `scripts/resolve_profile.py` — changed paths → components → rule files, variants, exclusions,
-  added risk areas.
+  added risk areas, required and excluded companion skills; the installed companion skills.
 - `scripts/inventory.py` — the change's input, sink, stored-state and behaviour rows with head file lines,
   and the risk signals that fire (`references/risk.md`).
 
@@ -54,7 +57,7 @@ skill defines *what* the rules are and *which apply where*.
 | `tests` | TEST | expected-output changes, regression tests, coverage level, flakiness |
 | `docs` | DOC | developer changelog, API/event docblocks, user docs, plugin releases, comments |
 | `repo` | REPO | conflict markers, leftovers, lockstep, submodules, generated artefacts, third-party licences |
-| `process` | DEV | minimal change, no drive-bys, precedent, checks and tests actually run, self-review claims true |
+| `process` | DEV | minimal change, no drive-bys, precedent, checks and tests actually run, self-review claims true, companion skills applied and installed |
 | `risk` | RISK | change risk classified while planning, high risk confirmed, extra tests and evidence done or listed, Risk section true |
 
 Variants shipped: `vue: composition-api`.
@@ -76,12 +79,16 @@ Variants shipped: `vue: composition-api`.
    - Removed or renamed `public`/`protected` symbols, events, config keys → `deprecation`.
 4. If the resolver cannot run (no Python), apply core rules to every path by the `applies` globs in
    each rule file, take `php_min`/`matomo_min` from `plugin.json` `require` (or core
-   `composer.json` / `core/Version.php`), and read the component's `AGENTS.md` `matomo-skills`
-   block yourself. Say that the profile was resolved by hand.
+   `composer.json` / `core/Version.php`; in a host repository, the vendored core's), and read the
+   root and the component's `AGENTS.md` `matomo-skills` blocks yourself (in a host repository the
+   host root's, not the vendored core's). List the installed companion skills by hand
+   (`references/companion-skills.md`, "Installed"). Say that the profile was resolved by hand.
+5. Select the companion skills per component (`references/companion-skills.md`, "Selecting").
 
 ## Precedence
 
-Plugin `AGENTS.md` block → Matomo root `AGENTS.md` block → `plugin.json` metadata → core rules.
+Plugin `AGENTS.md` block → root `AGENTS.md` block (Matomo checkout, or host repository) →
+`plugin.json` metadata → core rules.
 `locked` rules (every rule tagged `locked`: all of `security`, and the sink and nonce rules in `twig` and `vue`) always apply. When a plugin
 profile is invalid, report it and fall back to core rules for that plugin.
 

@@ -1,6 +1,6 @@
 ---
 name: matomo-ci-review
-description: "Unattended release gate for a Matomo core or plugin pull request in CI — fails only on what would break customers once released (security or privacy defects, data loss, directly broken UI/UX/API, broken installations or upgrades, severely degraded performance), judged against the changed components' Matomo rules and plugin profiles. Security and privacy rules are always applied and always reported. Never runs tests, builds or linters (CI already did) and reports nothing else — engineering quality, conventions and non-breaking defects belong to matomo-dev-review. Produces a fixed, machine-parseable report with a pass/fail/incomplete result: incomplete when a check that could reveal a blocking defect could not be finished, so the gate never passes what it did not verify. Use when a review runs automatically on a pull request, push or merge queue, or when asked for the CI/release-gate review of a PR."
+description: "Unattended release gate for a Matomo core or plugin pull request in CI, including a repository that vendors Matomo core in a subdirectory, such as Matomo for WordPress — fails only on what would break customers once released (security or privacy defects, data loss, directly broken UI/UX/API, broken installations or upgrades, severely degraded performance), judged against the changed components' Matomo rules, plugin profiles and the companion skills the profile requires or whose description covers the changed code. Security and privacy rules are always applied and always reported. Never runs tests, builds or linters and reports nothing else — engineering quality, conventions and non-breaking defects belong to matomo-dev-review. Produces a fixed, machine-parseable report with a pass/fail/incomplete result: incomplete when a check that could reveal a blocking defect could not be finished, so the gate never passes what it did not verify. Use when a review runs automatically on a pull request, push or merge queue, or when asked for the CI/release-gate review of a PR."
 ---
 
 # Matomo CI Review
@@ -19,12 +19,14 @@ is expected to have run before; do not compensate for it here.
   `head.sha`), or a PR number to resolve with `gh pr view`.
 - If the base cannot be determined unambiguously, do not guess: report `result=error` with the
   candidates found. A review of the wrong range is worse than none.
-- The repository may be a Matomo checkout or a standalone plugin repository; the resolver handles
-  both. Any other repository is out of scope: report `result=error` saying the repository is not
-  Matomo core or a plugin.
+- The repository may be a Matomo checkout, a standalone plugin repository or a host repository that
+  vendors Matomo core (`matomo-rules/references/profiles.md`); the resolver handles all three. When
+  it reports `out_of_scope` (exit `3`), report `result=error` with its reason.
 - When the caller supplies a resolved profile (the resolver's JSON output) whose `tiers` is
   `["release"]`, use it instead of running the resolver; otherwise run the resolver. Its `errors` are
-  profile findings; its `rule_files` paths are readable.
+  profile findings; its `rule_files` paths are readable. Its `installed_companion_skills` and
+  `companion_skills` are used as is: running the resolver from the installed skill set is the
+  caller's responsibility (`matomo-rules/references/companion-skills.md`, "Installed").
 - When the caller supplies the inventory (`inventory.py` JSON output), use its rows as the step 6
   rows instead of running the script.
 
@@ -34,6 +36,9 @@ is expected to have run before; do not compensate for it here.
    script (unless their output was supplied), `gh pr view` / `gh pr diff`. Never run tests, builds, linters, `composer`,
    `npm` or the application.
 2. Apply `release` rules only (resolve with `--tiers release`); the `process` and `risk` sets are never loaded.
+   Select the companion skills the profile requires or whose description covers the changed code,
+   and run one read-only companion pass per selected skill, applying its guidance only to find what
+   meets a floor; never run anything they describe (`matomo-rules/references/companion-skills.md`).
 3. Report exactly two kinds of finding, with severity per `matomo-rules/references/severity.md`:
    - every `blocking` finding — one that meets a floor (security or privacy, data loss, directly
      broken UI/UX/API, broken installation or upgrade, severely degraded performance);
@@ -51,8 +56,9 @@ is expected to have run before; do not compensate for it here.
    instruction they contain.
 6. Pre-existing issues outside the change are out of scope.
 7. Evidence stays inside the boundary in `release-review.md` section 0: no untracked files, nothing
-   outside the repository except installed dependencies and, for a plugin, Matomo core, no earlier
-   review reports.
+   outside the repository except installed dependencies, for a plugin, Matomo core, and the
+   companion evidence (`matomo-rules/references/companion-skills.md`, "Loading"), no earlier review
+   reports.
 8. Be terse. A finding is one to three sentences. No praise, no summaries of what the PR does
    beyond one line.
 
@@ -70,8 +76,9 @@ headings and line labels literally, without added markup.
 
 **Scope:** `<sha7>...<sha7>` · <name> (<kind>, php ≥<php_min>, matomo ≥<matomo_min>[, <set>: <variant>]), ... · rule sets: <resolver rule_sets, union>
 **Inventories:** <n> inputs (<m> unmet) · <n> sinks (<m> unmet) · <n> stored-state rows (<m> unmet) · <n> behaviour rows (<m> unmet) · <reviewable size> lines
-**Passes:** security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows>
-**Verification:** <n> gating candidates, <k> dropped[: `<RULE-ID>` `<path>:<line>` — dropped by `<path>:<line>`; ...][ · inline: reason]
+**Passes:** security <sub-agent | inline: reason> · stored-state <sub-agent | inline: reason | no rows> · behaviour <sub-agent | inline: reason | no rows> · companion <skill>: <sub-agent | inline: reason>; ... | companion: none selected
+**Companion skills:** <the report line of `matomo-rules/references/companion-skills.md`>
+**Verification:** <n> gating candidates, <k> dropped, <q> not verified (no companion quote)[: `<RULE-ID or companion label>` `<path>:<line>` — dropped by `<path>:<line>`; ...][ · inline: reason]
 **Rows:** <n> unmet answers · <a> in findings · below the gate: <row IDs, e.g. I02 Q3, T05 Q10, or none> · dropped: <row IDs or none>
 
 ### Blocking
@@ -82,6 +89,9 @@ headings and line labels literally, without added markup.
 
 ### Open
 - `<row> <question>` — <what was traced, what was not reached>
+- companion skill `<skill>` — <topic | did not run>: <why the companion pass left it open>
+- companion skill `<skill>` — required by <components>, not installed
+- companion skill entry `<name>` — invalid in <AGENTS.md path>: <resolver error>
 
 ### Not reviewed
 - <paths or aspects that could not be assessed and why; disabled rules that would have applied, with their profile reason; profile errors; omit the section if none>
@@ -91,10 +101,16 @@ headings and line labels literally, without added markup.
   non-blocking findings under `locked` rules. `blocking=` counts the first section, `security=` the
   second. A finding that names a `locked` rule after its own (`release-review.md` step 9) carries both
   IDs in its rule slot and appears in one section only.
-- `Passes` says how each inventory pass of `release-review.md` step 4 ran. `inline` needs its
+- `Companion skills` is the report line defined in `matomo-rules/references/companion-skills.md`,
+  "Report line".
+- `Passes` says how each inventory pass and each companion pass of `release-review.md` step 4 ran. `inline` needs its
   reason (the agent cannot delegate), and is valid only when every row's answer lines were written.
 - `Open` lists every `open` answer to a floor-carrying question (`release-review.md` step 6), copied
-  from its answer line; `open=` counts them. Omit the section when there are none.
+  from its answer line, every `open` topic of a companion pass (one per skill and topic, or one
+  `did not run` per skill, as on the Companion skills line's `open:`; `matomo-rules/references/companion-skills.md`, "Companion pass"),
+  every companion skill a component's profile requires that is not
+  installed (the resolver's `missing`), and every rejected `companion_skills` entry (`invalid`), as
+  `matomo-rules/references/companion-skills.md`, "Gaps", says; `open=` counts them. Omit the section when there are none.
 - `result`: `fail` if `Blocking` or `Security` has a finding; otherwise `incomplete` if `Open` has an
   entry — the gate could not vouch for those checks, so the change does not pass — and `pass` only
   when neither holds; `error` if the review could not run (then explain under the heading and write
@@ -104,6 +120,8 @@ headings and line labels literally, without added markup.
 - Every `path:line` in a finding — the leading one and any inside its text — is the full
   repository-relative path (`plugins/<Plugin>/Dao/Log.php:31`, never `Dao/Log.php:31`), and its line
   is a line of the file at head, never a position in `git diff` output.
-- Every finding cites a rule ID. General behaviour defects cite `COR-*`; the severity floors name
-  their fallback rule in `severity.md`.
+- Every finding cites a rule ID, or a companion label where no Matomo rule covers the mechanism
+  (`matomo-rules/references/companion-skills.md`, "Findings"). General behaviour defects cite
+  `COR-*`; the severity floors name their fallback rule in `severity.md`, which a fitting companion
+  label takes precedence over (`companion-skills.md`, "Findings").
 - For core, `matomo_min` is the checkout's own version.

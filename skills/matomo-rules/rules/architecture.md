@@ -99,18 +99,22 @@ repository; `references/profiles.md`) uses only core code tagged `@api` and the 
 surfaces (`deprecation.md`). Core code here is `Piwik\` outside `Piwik\Plugins\`; another plugin's
 classes, shipped with core or not, are `ARCH-05`'s. Using untagged core code is a finding: tag it in
 core (`DOC-10`), or use another `@api` path or rebuild it in the plugin. Plugins shipped with core
-change together with it and may use any core code; tests may use core's test framework.
+change together with it and may use any core code, as does code in a repository that vendors the
+core it is pinned to (resolver `host` and `plugin-host`); tests may use core's test framework.
 
 Check (not with `shipped_with_core: true`, not for core): `git diff <range> -- '*.php' ':(exclude,glob)**/tests/**' | grep -nE '^\+(\s*use Piwik\\|.*[^A-Za-z0-9_\\]\\Piwik\\)' | grep -v 'Piwik\\Plugins\\'`
 
-### ARCH-12 · Plugins scope their composer dependencies
+### ARCH-12 · Plugins and host code scope their composer dependencies
 `quality` `major`
 
-A plugin not shipped with core (`ARCH-11`) that ships composer dependencies scopes them with
-matomo-scoper (committed `scoper.inc.php`, classes under `Matomo\Dependencies\<Plugin>\`), so they
-cannot collide with core's, another plugin's or a host application's versions. Polyfills and other
+A plugin not shipped with core (`ARCH-11`), or code in a repository that vendors the core it is
+pinned to (resolver `host` and `plugin-host`), that ships composer dependencies scopes them with
+matomo-scoper (committed `scoper.inc.php`, classes under a prefix of its own, such as
+`Matomo\Dependencies\<Plugin>\`), so they cannot collide with core's, another plugin's or a host
+application's versions. Polyfills and other
 packages that only define guarded global functions are exempt; `require-dev` packages are not shipped.
 A package the plugin already ships unscoped is not a finding when the change only updates it; a
 package the change adds is.
 
-Check: `git diff <range> -- composer.lock | grep -nE '^[-+] {12}"name": '`
+Check (not with `shipped_with_core: true` except for `host` and `plugin-host`, not for core; per
+component, `<root>` its resolver `root`): `git diff <range> -- '<root>/composer.lock' | grep -nE '^[-+] {12}"name": '`

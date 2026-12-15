@@ -6,9 +6,26 @@ component's PHP / Matomo version envelope, applies `matomo-skills` blocks from A
 lists the rule files an agent has to read and the files of added risk areas. See
 references/profiles.md for the contract.
 
+The root is one of three layouts (`layout` in the output): a Matomo checkout (`core`), a plugin
+repository (`plugin`), or a host repository (`host`) that vendors Matomo core as tracked files in
+one immediate subdirectory (`core_dir`), such as Matomo for WordPress with core under `app/`. In a
+host repository, paths under the core dir belong to core or its plugins (files relative to the core
+dir), `plugins/<Name>` at the host root is a `plugin-host` component, everything else is the `host`
+component, and the profile that applies to every component is the host root's AGENTS.md block,
+never the vendored core's. A `--root` below a host repository's top level holding files the host
+tracks (the core dir, `<core dir>/plugins/<Name>`, `plugins/<Name>`; not a directory that is its own
+repository or that the host does not track) resolves from the host repository's top level.
+
+It also lists the companion skills installed next to this skill (`installed_companion_skills`: the
+skill directories beside `matomo-rules` in the directory the script was invoked through, symlinks
+not resolved, minus the skills of this repository) and, per component, the companion skills its
+profile requires or excludes and the required ones that are not installed, and the absolute
+directories of the installed companion skills it does not exclude (`companion_evidence_dirs`). See
+references/companion-skills.md.
+
 Exit codes: 0 ok, 1 invalid profile (details in output and on stderr), 2 usage/environment error,
-3 the root is neither a Matomo checkout nor a plugin repository (`out_of_scope` in the output).
-Python 3 standard library only.
+3 the root is neither a Matomo checkout, a plugin repository nor a host repository with exactly one
+vendored core (`out_of_scope` in the output). Python 3 standard library only.
 """
 
 import argparse
@@ -18,7 +35,27 @@ import re
 import subprocess
 import sys
 
-SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def logical_abspath(path):
+    """`path` made absolute against the logical working directory: `$PWD` when it names the same
+    directory as `os.getcwd()`, which resolves symlinks. Run from inside a skill set (a directory of
+    symlinked skills), the script then still sees the set's other skills."""
+    if os.path.isabs(path):
+        return os.path.normpath(path)
+    cwd, pwd = os.getcwd(), os.environ.get("PWD")
+    try:
+        if pwd and os.path.isabs(pwd) and os.path.samefile(pwd, cwd):
+            cwd = pwd
+    except OSError:
+        pass
+    return os.path.normpath(os.path.join(cwd, path))
+
+
+# Run as a script, `sys.argv[0]` is the path as invoked; `__file__` is already made absolute against
+# the physical working directory.
+SKILL_DIR = os.path.dirname(os.path.dirname(logical_abspath(
+    sys.argv[0] if __name__ == "__main__" and sys.argv[0] else __file__)))
 RULES_DIR = os.path.join(SKILL_DIR, "rules")
 VARIANTS_DIR = os.path.join(SKILL_DIR, "variants")
 RISK_FILE = os.path.join(SKILL_DIR, "references", "risk.md")
@@ -26,7 +63,14 @@ RISK_FILE = os.path.join(SKILL_DIR, "references", "risk.md")
 # Minimum PHP per Matomo major, used when a plugin declares no `require.php`.
 PHP_MIN_BY_MATOMO_MAJOR = {3: "5.5.9", 4: "7.2.5", 5: "7.2.5", 6: "8.1.0"}
 
-PROFILE_KEYS = {"php", "matomo", "variants", "exclude", "rules", "risk_areas"}
+PROFILE_KEYS = {"php", "matomo", "variants", "exclude", "rules", "risk_areas", "companion_skills"}
+COMPANION_MODES = ("require", "exclude")
+# The Matomo skills: this repository's, and those of its sibling branches. Never companion skills,
+# wherever and however they are installed. A name list, not a `matomo-` prefix: third-party skills
+# with such names exist.
+OWN_SKILLS = {"matomo-ci-review", "matomo-dev-review", "matomo-develop", "matomo-orchestrate",
+              "matomo-qa", "matomo-rules"}
+SKILL_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 RULE_HEADING = re.compile(r"^### ([A-Z][A-Z0-9]*-[A-Z]?\d+) · (.+)$")
 TAG = re.compile(r"`([a-z]+)`")
 TIERS = {"release", "quality", "process"}
@@ -100,9 +144,35 @@ def load_rule_file(path):
 
 
 def unquote(value):
+    """`value` without its enclosing quotes; in a single-quoted value `''` is one quote, as in YAML."""
     if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-        return value[1:-1]
+        return value[1:-1].replace("''", "'") if value[0] == "'" else value[1:-1]
     return value
+
+
+def strip_comment(value):
+    """`value` without a trailing comment: outside quotes, a `#` that starts the value or follows
+    whitespace, and is itself followed by whitespace or the end of the line, starts one. So
+    `see #123` and `#123 legacy` stay whole. In a single-quoted string `''` is a quote, as in YAML;
+    in a double-quoted one `\\"` is."""
+    quote, i = None, 0
+    while i < len(value):
+        char = value[i]
+        if quote == "'" and value.startswith("''", i):
+            i += 2
+            continue
+        if quote == '"' and char == "\\":
+            i += 2
+            continue
+        if quote:
+            quote = None if char == quote else quote
+        elif char in "\"'" and (i == 0 or value[i - 1].isspace()):
+            quote = char
+        elif char == "#" and (i == 0 or value[i - 1].isspace()) \
+                and (i + 1 == len(value) or value[i + 1].isspace()):
+            return value[:i].strip()
+        i += 1
+    return value.strip()
 
 
 def parse_profile_block(text, path):
@@ -121,6 +191,7 @@ def parse_profile_block(text, path):
         if indent == 0:
             key, sep, value = line.partition(":")
             key = key.strip()
+            value = strip_comment(value)
             if not sep or key not in PROFILE_KEYS:
                 raise ProfileError(f"{path}: unknown profile key {key!r} "
                                    f"(allowed: {', '.join(sorted(PROFILE_KEYS))})")
@@ -134,7 +205,7 @@ def parse_profile_block(text, path):
                 profile[current] = []
             if not isinstance(profile[current], list):
                 raise ProfileError(f"{path}: {current} mixes list and map entries")
-            profile[current].append(unquote(line[2:].strip()))
+            profile[current].append(unquote(strip_comment(line[2:])))
         else:
             key, sep, value = line.partition(":")
             if not sep:
@@ -143,7 +214,7 @@ def parse_profile_block(text, path):
                 profile[current] = {}
             if not isinstance(profile[current], dict):
                 raise ProfileError(f"{path}: {current} mixes list and map entries")
-            profile[current][key.strip()] = unquote(value.strip())
+            profile[current][unquote(key.strip())] = unquote(strip_comment(value))
     for key in ("php", "matomo"):
         if key in profile and not isinstance(profile[key], str):
             raise ProfileError(f"{path}: {key} must be a constraint string")
@@ -153,7 +224,150 @@ def parse_profile_block(text, path):
     for key in ("rules", "risk_areas"):
         if key in profile and not isinstance(profile[key], list):
             raise ProfileError(f"{path}: {key} must be a list")
+    if "companion_skills" in profile:
+        profile["companion_skills"], invalid = parse_companion_map(profile["companion_skills"], path)
+        if invalid:
+            profile["companion_invalid"] = invalid
     return profile
+
+
+def parse_companion_map(entries, path):
+    """The `companion_skills` map as (valid entries: bare skill name -> `require` or `exclude`,
+    invalid entries: name -> error message). An invalid entry does not drop the valid ones: a value
+    other than `require` or `exclude`, a name that is not bare (`<set>:<skill>`, a path), a Matomo
+    skill (`OWN_SKILLS`). A key that is not a map is one invalid entry named `companion_skills`."""
+    if not isinstance(entries, dict):
+        return {}, {"companion_skills": f"{path}: companion_skills must be a map of skill name to "
+                                        f"{' or '.join(COMPANION_MODES)}"}
+    parsed, invalid = {}, {}
+    for name, mode in entries.items():
+        if mode not in COMPANION_MODES:
+            hint = " (use the bare skill name, without a set prefix)" if ":" in mode else ""
+            invalid[name] = (f"{path}: companion_skills {name}: {mode!r} is not "
+                             f"{' or '.join(COMPANION_MODES)}{hint}")
+        elif not SKILL_NAME.match(name):
+            invalid[name] = f"{path}: companion_skills: {name!r} is not a bare skill name"
+        elif name in OWN_SKILLS:
+            invalid[name] = (f"{path}: companion_skills names {name}, a Matomo skill, not a "
+                             "companion skill")
+        else:
+            parsed[name] = mode
+    return parsed, invalid
+
+
+# ---------------------------------------------------------------------------- companion skills
+
+FRONTMATTER = re.compile(r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)", re.S)
+
+
+def skill_frontmatter(path):
+    """`name` and `description` of a SKILL.md, read leniently: quoted (also over several lines),
+    plain, folded (`>`) and literal (`|`) values; other keys are skipped; a byte that is not UTF-8
+    is replaced. A file that cannot be read or has no frontmatter gives {}: a third-party skill
+    never fails the resolver."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            match = FRONTMATTER.match(fh.read())
+    except OSError:
+        return {}
+    if not match:
+        return {}
+    meta, key, open_quote = {}, None, False
+    for line in match.group(1).splitlines():
+        if key and (open_quote or line[:1] in (" ", "\t") or not line.strip()):
+            meta[key] = f"{meta[key]} {line.strip()}".strip()
+            open_quote = open_quote and not closes_quote(meta[key])
+            continue
+        key, open_quote = None, False
+        found = re.match(r"^(name|description):[ \t]*(.*)$", line)
+        if not found:
+            continue
+        field, value = found.group(1), found.group(2).strip()
+        meta[field] = "" if re.match(r"^[>|][+-]?$", value) else value
+        key = field
+        open_quote = value[:1] in ("'", '"') and not closes_quote(value)
+    return {k: scalar(v) for k, v in meta.items()}
+
+
+def closes_quote(value):
+    """True when the quoted scalar `value` (starting with its quote) ends with its closing quote."""
+    body = value[1:]
+    if value[0] == '"':
+        body = re.sub(r"\\.", "", body)
+    else:
+        body = body.replace("''", "")
+    return body.endswith(value[0])
+
+
+def scalar(value):
+    """A frontmatter value with whitespace runs collapsed and its quotes removed; an unterminated
+    quote is dropped rather than kept as text."""
+    value = " ".join(value.split())
+    if value[:1] == '"':
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value.strip('"')
+    if value[:1] == "'":
+        return value[1:-1].replace("''", "'") if len(value) > 1 and value.endswith("'") \
+            else value.strip("'")
+    return value
+
+
+def installed_companions():
+    """The companion skills installed next to this skill, sorted by name.
+
+    Listed from the directory this script was invoked through, without resolving symlinks: a skill
+    set is a directory of symlinked skill directories, and its other skills are found only there.
+    A directory with a SKILL.md is a skill; one named like a skill of this repository
+    (`OWN_SKILLS`, by directory or frontmatter name) is not a companion, whether symlinked or copied.
+    `name` is the frontmatter name, else the directory name; both are bare names (no `<set>:`
+    prefix)."""
+    skills_dir = os.path.dirname(SKILL_DIR)
+    try:
+        entries = sorted(os.listdir(skills_dir))
+    except OSError:
+        return []
+    found = []
+    for entry in entries:
+        skill_dir = os.path.join(skills_dir, entry)
+        skill_file = os.path.join(skill_dir, "SKILL.md")
+        if entry in OWN_SKILLS or not os.path.isfile(skill_file):
+            continue
+        meta = skill_frontmatter(skill_file)
+        if meta.get("name") in OWN_SKILLS:
+            continue
+        found.append({"name": meta.get("name") or entry, "directory": entry,
+                      "description": meta.get("description", ""), "skill_file": skill_file})
+    return sorted(found, key=lambda s: (s["name"], s["directory"]))
+
+
+def resolve_companions(layers, installed):
+    """Per-component `companion_skills`: the merged `companion_skills` maps of `layers`, each
+    (valid entries, invalid entries), the root block's first; a later layer's entry for a skill
+    replaces the earlier one, other entries stay. Returns sorted `required` and `excluded` names, the
+    `missing` required ones that are not installed, and the `invalid` entry names. A name matches an
+    installed skill by frontmatter name or directory name."""
+    merged, invalid = {}, set()
+    for valid, bad in layers:
+        for name, mode in (valid or {}).items():
+            merged[name] = mode
+            invalid.discard(name)
+        for name in bad or {}:
+            merged.pop(name, None)
+            invalid.add(name)
+    names = {s["name"] for s in installed} | {s["directory"] for s in installed}
+    required = sorted(s for s, mode in merged.items() if mode == "require")
+    return {"required": required,
+            "excluded": sorted(s for s, mode in merged.items() if mode == "exclude"),
+            "missing": [s for s in required if s not in names], "invalid": sorted(invalid)}
+
+
+def evidence_dirs(installed, excluded):
+    """The absolute directories of the `installed` companion skills that `excluded` does not name
+    (by frontmatter name or directory name), sorted: the component's companion evidence."""
+    return sorted(os.path.dirname(s["skill_file"]) for s in installed
+                  if s["name"] not in excluded and s["directory"] not in excluded)
 
 
 # ---------------------------------------------------------------------------- risk areas
@@ -265,13 +479,15 @@ def git(root, *args):
 
 
 def changed_paths(args):
+    """Changed paths relative to --root and limited to it (`--relative`; `ls-files` is already both),
+    also when --root is a directory below its repository's top level."""
     if args.paths:
         return [os.path.normpath(p) for p in args.paths]
     if args.worktree:
-        return sorted(set(git(args.root, "diff", "--name-only", "HEAD")
+        return sorted(set(git(args.root, "diff", "--relative", "--name-only", "HEAD")
                           + git(args.root, "ls-files", "--others", "--exclude-standard")))
     if args.base:
-        return git(args.root, "diff", "--name-only", f"{args.base}...{args.head or 'HEAD'}")
+        return git(args.root, "diff", "--relative", "--name-only", f"{args.base}...{args.head or 'HEAD'}")
     raise SystemExit("error: pass --base, --worktree, or explicit paths")
 
 
@@ -281,6 +497,73 @@ def is_core_checkout(path):
 
 def is_plugin_root(path):
     return os.path.isfile(os.path.join(path, "plugin.json")) and not is_core_checkout(path)
+
+
+def git_soft(root, *args):
+    """Lines `git -C root <args>` prints, or None when git fails (not a repository, no git)."""
+    try:
+        out = subprocess.run(["git", "-C", root, *args], check=True, capture_output=True,
+                             text=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return [l for l in out.stdout.splitlines() if l]
+
+
+def repo_toplevel(path):
+    """Absolute top level of the git repository holding `path`, or None outside one."""
+    out = git_soft(path, "rev-parse", "--show-toplevel")
+    return os.path.abspath(out[0]) if out else None
+
+
+def host_core_candidates(root):
+    """Immediate subdirectories `<d>` of `root` whose `<d>/core/Version.php` is tracked in the
+    repository `root` is the top level of, sorted. Empty when `root` is a Matomo checkout or a
+    plugin repository, is not its repository's top level, or vendors no core.
+
+    Tracking is what counts: an untracked checkout, a nested repository or a submodule in `<d>`
+    does not make `root` a host repository (CI-tooling repositories that check Matomo out in a
+    subdirectory stay out of scope).
+    """
+    if is_core_checkout(root) or os.path.isfile(os.path.join(root, "plugin.json")):
+        return []
+    top = repo_toplevel(root)
+    if not top or not os.path.samefile(top, root):
+        return []
+    tracked = git_soft(root, "ls-files", "--", ":(glob)*/core/Version.php") or []
+    return sorted(path.split("/")[0] for path in tracked
+                  if path.count("/") == 2 and is_core_checkout(os.path.join(root, path.split("/")[0])))
+
+
+def host_core_dir(root):
+    """The core dir of a host repository: the one immediate subdirectory of `root` holding a Matomo
+    core tracked in `root`'s own repository (`host_core_candidates`), relative to `root`, such as
+    `app` in Matomo for WordPress. None when `root` is not a host repository, including when more
+    than one subdirectory qualifies."""
+    candidates = host_core_candidates(root)
+    return candidates[0] if len(candidates) == 1 else None
+
+
+def host_root_of(root):
+    """The host repository top level when `root` is a directory below a host repository's top level
+    (`host_core_dir`) in that repository, holding files it tracks: the core dir, a plugin directory
+    (`<core dir>/plugins/<Name>`, `plugins/<Name>`) or any other; else None.
+
+    A directory that is its own repository (a nested clone or a submodule) has its own top level, and
+    one the host does not track (an ignored `<core dir>/plugins/<Name>`) holds no tracked files:
+    neither resolves from the host.
+    """
+    top = repo_toplevel(root)
+    if not top or os.path.samefile(top, root) or not host_core_dir(top):
+        return None
+    return top if git_soft(root, "ls-files") else None
+
+
+def rebase_to_host(sub_root, host_top, paths):
+    """`paths` given relative to `sub_root`, a directory of the host repository at `host_top`
+    (`host_root_of`), as host-relative paths. Built from the directory's host-relative name, so a
+    `sub_root` reached through a symlink still gives `<dir>/<path>`."""
+    sub_dir = os.path.relpath(os.path.realpath(sub_root), os.path.realpath(host_top))
+    return [os.path.normpath(os.path.join(sub_dir, p)) for p in paths]
 
 
 def core_envelope(core_root):
@@ -424,15 +707,23 @@ def replace_rules(target, by_path, replaces, rules, disabled, errors):
             disabled[rule_id] = f"replaced by {os.path.relpath(by_path, target)}"
 
 
-def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=None):
+def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=None, installed=()):
     if comp.get("profile_error"):
         errors.append(comp["profile_error"])
     profile = dict(root_profile[0] or {}) if root_profile else {}
+    # Unlike the other keys, `companion_skills` merges per skill name: a component entry for a skill
+    # replaces the root's, the root's other entries stay.
+    # Invalid root entries are reported once, in main().
+    companion_layers = [(profile.pop("companion_skills", None), profile.pop("companion_invalid", None))]
     sources = [root_profile[1]] if root_profile and root_profile[1] else []
     # Unlike the other keys, `risk_areas` adds up: each layer's files, relative to its AGENTS.md.
     risk_layers = [(os.path.dirname(sources[0]), profile.pop("risk_areas", None) or [])] \
         if sources else []
-    if comp["kind"] != "core" and comp.get("abs_root") and os.path.isdir(comp["abs_root"]):
+    # `rules` paths are relative to the directory of the AGENTS.md that supplied the key.
+    rules_base = os.path.dirname(sources[0]) if sources else comp.get("abs_root") or ""
+    # Core and the host repository have no block of their own: the root block is theirs.
+    if comp["kind"] not in ("core", "host") and comp.get("abs_root") \
+            and os.path.isdir(comp["abs_root"]):
         try:
             own, own_path = agents_profile(comp["abs_root"])
         except ProfileError as exc:
@@ -441,6 +732,11 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
             own, own_path = None, None
         if own:
             risk_layers.append((comp["abs_root"], own.pop("risk_areas", None) or []))
+            own_invalid = own.pop("companion_invalid", None) or {}
+            errors.extend(own_invalid.values())
+            companion_layers.append((own.pop("companion_skills", None), own_invalid))
+            if "rules" in own:
+                rules_base = comp["abs_root"]
             profile.update(own)
             sources.append(own_path)
 
@@ -466,7 +762,7 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
 
     local_rules = {}
     for rel in profile.get("rules") or []:
-        path = os.path.join(comp.get("abs_root") or "", rel)
+        path = os.path.join(rules_base, rel)
         if not os.path.isfile(path):
             errors.append(f"{comp['name']}: local rule file not found: {rel}")
             continue
@@ -480,7 +776,7 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
             errors.append(f"{path}: rule ids already defined: {', '.join(sorted(clash))}")
         local_rules.update(file_rules)
         local_files.append(path)
-        replace_rules(comp.get("abs_root") or "", path, meta.get("replaces", []), rules,
+        replace_rules(rules_base, path, meta.get("replaces", []), rules,
                       disabled, errors)
 
     for rule_id, reason in (profile.get("exclude") or {}).items():
@@ -501,6 +797,7 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
         errors.extend(e for e in found if e not in errors)
         risk = {"risk_area_files": risk_files}
 
+    companions = resolve_companions(companion_layers, installed)
     return {
         "name": comp["name"],
         "kind": comp["kind"],
@@ -517,90 +814,162 @@ def resolve_component(comp, sets, rules, variants, root_profile, errors, tiers=N
         "local_rule_files": local_files,
         **risk,
         "disabled": dict(sorted(disabled.items())),
+        "companion_skills": companions,
+        "companion_evidence_dirs": evidence_dirs(installed, companions["excluded"]),
     }
 
 
-def build_components(root, paths):
-    """Group changed paths by owning component."""
-    components = {}
+def core_plugin_component(repo_root, core_dir, name, submodules, core_php, core_matomo):
+    """The component of plugin `name` of the Matomo core at `<repo_root>/<core_dir>` (`core_dir` is
+    "" when the repository is the Matomo checkout itself).
 
-    def component(key, **data):
+    `plugin-separate` when the plugin is a submodule or its own repository, `plugin-bundled` when
+    the plugin's files are tracked in `repo_root`'s repository, `plugin-deleted` when the directory
+    is gone. `submodules` holds the `.gitmodules` paths of `repo_root`, relative to it.
+    """
+    prefix = f"{core_dir}/" if core_dir else ""
+    core_root = os.path.join(repo_root, core_dir) if core_dir else repo_root
+    abs_root = os.path.join(core_root, "plugins", name)
+    profile_error = None
+    try:
+        meta_name, require, version = plugin_metadata(abs_root) \
+            if os.path.isdir(abs_root) else (None, {}, None)
+    except ProfileError as exc:
+        meta_name, require, version, profile_error = None, {}, None, str(exc)
+    kind = "plugin-deleted"
+    if f"{prefix}plugins/{name}" in submodules:
+        kind = "plugin-separate"
+    elif os.path.isdir(abs_root):
+        top = git(abs_root, "rev-parse", "--show-toplevel")[0]
+        repo_top = repo_toplevel(repo_root) or repo_root
+        kind = "plugin-bundled" if os.path.samefile(top, repo_top) \
+            and git(repo_root, "ls-files", "--", f"{prefix}plugins/{name}") else "plugin-separate"
+    matomo_min = lower_bound(require.get("matomo"))
+    if kind == "plugin-bundled" and not matomo_min:
+        matomo_min = core_matomo
+    php_min = lower_bound(require.get("php"))
+    if not php_min and kind == "plugin-bundled":
+        php_min = core_php
+    if not php_min and major(matomo_min) == major(core_matomo):
+        php_min = core_php
+    versioning = shipped = None
+    if kind == "plugin-bundled":
+        versioning, shipped = "core", True
+    elif kind == "plugin-separate":
+        versioning = plugin_versioning(abs_root, name, version, core_root)
+        shipped = shipped_with_core(name, core_root)
+    return dict(name=meta_name or name, kind=kind, root=f"{prefix}plugins/{name}",
+                abs_root=abs_root, versioning=versioning, shipped_with_core=shipped,
+                php_min=php_min, matomo_min=matomo_min, profile_error=profile_error)
+
+
+def host_plugin_component(root, name, host_php, core_matomo):
+    """The `plugin-host` component of `plugins/<name>` at a host repository's root: a Matomo plugin
+    the host ships outside the vendored core. Its envelope is its plugin.json `require`, else the
+    host's PHP and the vendored core's version. `versioning` stays None; `shipped_with_core` is True:
+    the plugin ships pinned to the vendored core and changes together with it."""
+    abs_root = os.path.join(root, "plugins", name)
+    profile_error = None
+    try:
+        meta_name, require, _ = plugin_metadata(abs_root) \
+            if os.path.isdir(abs_root) else (None, {}, None)
+    except ProfileError as exc:
+        meta_name, require, profile_error = None, {}, str(exc)
+    return dict(name=meta_name or name, kind="plugin-host", root=f"plugins/{name}",
+                abs_root=abs_root, versioning=None, shipped_with_core=True,
+                php_min=lower_bound(require.get("php")) or host_php,
+                matomo_min=lower_bound(require.get("matomo")) or core_matomo,
+                profile_error=profile_error)
+
+
+def build_components(root, paths, core_dir=None):
+    """Group changed paths by owning component. `core_dir` is set when `root` is a host repository
+    (`host_core_dir`); `paths` are then relative to the host repository."""
+    components = {}  # keyed by component root: names can repeat across core and host plugins
+
+    def component(key, factory):
         if key not in components:
-            components[key] = dict(data, files=[])
+            components[key] = dict(factory(), files=[])
         return components[key]
 
     if is_plugin_root(root):
         name, require, version = plugin_metadata(root)
         name = name or os.path.basename(os.path.abspath(root))
-        comp = component(name, name=name, kind="plugin-repository", root=".", abs_root=root,
-                         versioning=plugin_versioning(root, name, version),
-                         shipped_with_core=shipped_with_core(
-                             name, os.path.dirname(os.path.dirname(os.path.abspath(root)))),
-                         php_min=lower_bound(require.get("php")),
-                         matomo_min=lower_bound(require.get("matomo")))
+        comp = component(".", lambda: dict(
+            name=name, kind="plugin-repository", root=".", abs_root=root,
+            versioning=plugin_versioning(root, name, version),
+            shipped_with_core=shipped_with_core(
+                name, os.path.dirname(os.path.dirname(os.path.abspath(root)))),
+            php_min=lower_bound(require.get("php")),
+            matomo_min=lower_bound(require.get("matomo"))))
         comp["files"].extend(paths)
         return list(components.values())
 
-    core_php, core_matomo = core_envelope(root)
+    core_root = os.path.join(root, core_dir) if core_dir else root
+    core_php, core_matomo = core_envelope(core_root)
     gitmodules = os.path.join(root, ".gitmodules")
     submodules = set(re.findall(r"^\s*path\s*=\s*(\S+)", read(gitmodules), re.M)) \
         if os.path.isfile(gitmodules) else set()
+    host_php = None
+    if core_dir:
+        composer = os.path.join(root, "composer.json")
+        if os.path.isfile(composer):
+            host_php = lower_bound(json.loads(read(composer)).get("require", {}).get("php"))
+        host_php = host_php or core_php
+
+    def in_plugin(path, parts):
+        """`parts` (the path's parts below the repository or core dir) lie in a plugin. A bare
+        `plugins/<x>` is one unless it is a regular file: a submodule pointer move, a plugin
+        directory, or one that is gone. Files sitting directly in `plugins/` are not plugins."""
+        if len(parts) < 2 or parts[0] != "plugins":
+            return False
+        return len(parts) > 2 or path in submodules \
+            or not os.path.isfile(os.path.join(root, path))
+
     for path in paths:
         parts = path.split("/")
-        if len(parts) >= 2 and parts[0] == "plugins":
+        if core_dir and parts[0] != core_dir:
+            if in_plugin(path, parts):
+                name = parts[1]
+                component(f"plugins/{name}", lambda: host_plugin_component(
+                    root, name, host_php, core_matomo))["files"].append("/".join(parts[2:]) or ".")
+            else:
+                component(".", lambda: dict(
+                    name="host", kind="host", root=".", abs_root=root, versioning=None,
+                    shipped_with_core=True, php_min=host_php,
+                    matomo_min=core_matomo))["files"].append(path)
+            continue
+        if core_dir:
+            parts = parts[1:]
+        prefix = f"{core_dir}/" if core_dir else ""
+        if in_plugin(path, parts):
             name = parts[1]
-            abs_root = os.path.join(root, "plugins", name)
-            if name not in components:
-                profile_error = None
-                try:
-                    meta_name, require, version = plugin_metadata(abs_root) \
-                        if os.path.isdir(abs_root) else (None, {}, None)
-                except ProfileError as exc:
-                    meta_name, require, version, profile_error = None, {}, None, str(exc)
-                kind = "plugin-deleted"
-                if f"plugins/{name}" in submodules:
-                    kind = "plugin-separate"
-                elif os.path.isdir(abs_root):
-                    top = git(abs_root, "rev-parse", "--show-toplevel")[0]
-                    kind = "plugin-bundled" if os.path.samefile(top, root) \
-                        and git(root, "ls-files", "--", f"plugins/{name}") else "plugin-separate"
-                matomo_min = lower_bound(require.get("matomo"))
-                if kind == "plugin-bundled" and not matomo_min:
-                    matomo_min = core_matomo
-                php_min = lower_bound(require.get("php"))
-                if not php_min and kind == "plugin-bundled":
-                    php_min = core_php
-                if not php_min and major(matomo_min) == major(core_matomo):
-                    php_min = core_php
-                versioning = shipped = None
-                if kind == "plugin-bundled":
-                    versioning, shipped = "core", True
-                elif kind == "plugin-separate":
-                    versioning = plugin_versioning(abs_root, name, version, root)
-                    shipped = shipped_with_core(name, root)
-                component(name, name=meta_name or name, kind=kind, root=f"plugins/{name}",
-                          abs_root=abs_root, versioning=versioning, shipped_with_core=shipped,
-                          php_min=php_min,
-                          matomo_min=matomo_min, profile_error=profile_error)
+            comp = component(f"{prefix}plugins/{name}", lambda: core_plugin_component(
+                root, core_dir or "", name, submodules, core_php, core_matomo))
             # A bare `plugins/<Name>` path is a submodule pointer move.
-            components[name]["files"].append("/".join(parts[2:]) or ".")
+            comp["files"].append("/".join(parts[2:]) or ".")
         else:
-            component("core", name="core", kind="core", root=".", abs_root=root,
-                      versioning="core", php_min=core_php,
-                      matomo_min=core_matomo)["files"].append(path)
+            component(core_dir or ".", lambda: dict(
+                name="core", kind="core", root=core_dir or ".", abs_root=core_root,
+                versioning="core", php_min=core_php,
+                matomo_min=core_matomo))["files"].append("/".join(parts) or ".")
     return list(components.values())
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", default=".", help="Matomo checkout or plugin repository root")
+    parser.add_argument("--root", default=".",
+                        help="Matomo checkout, plugin repository or host repository root; a "
+                        "directory below a host repository's top level holding files the host "
+                        "tracks, such as its core dir, resolves from the host repository")
     parser.add_argument("--base", help="base revision; diffs <base>...<head>")
     parser.add_argument("--head", help="head revision (default HEAD)")
     parser.add_argument("--worktree", action="store_true",
                         help="use uncommitted and untracked changes against HEAD")
     parser.add_argument("--tiers", help="comma-separated tiers (release,quality,process); list only "
                         "rule sets containing rules of these tiers")
-    parser.add_argument("paths", nargs="*", help="explicit changed paths, relative to --root")
+    parser.add_argument("paths", nargs="*", help="explicit changed paths, relative to --root "
+                        "as given")
     args = parser.parse_args()
     args.root = os.path.abspath(args.root)
     tiers = set(args.tiers.split(",")) if args.tiers else None
@@ -610,12 +979,32 @@ def main():
     if not os.path.isdir(args.root):
         print(f"error: root not found: {args.root}", file=sys.stderr)
         return 2
-    if not is_core_checkout(args.root) and not is_plugin_root(args.root):
-        reason = "neither a Matomo checkout (core/Version.php) nor a plugin repository (plugin.json)"
-        print(json.dumps({"root": args.root, "out_of_scope": reason, "components": [], "errors": []},
-                         indent=2))
-        print(f"out of scope: {args.root} is {reason}", file=sys.stderr)
-        return 3
+    # A directory of a host repository holding files it tracks, such as the core dir, resolves from
+    # the host repository. Explicit paths stay relative to --root as given.
+    host_top = host_root_of(args.root)
+    if host_top:
+        args.paths = rebase_to_host(args.root, host_top, args.paths)
+        args.root = host_top
+    core_dir = None
+    if is_core_checkout(args.root):
+        layout = "core"
+    elif is_plugin_root(args.root):
+        layout = "plugin"
+    else:
+        candidates = host_core_candidates(args.root)
+        if len(candidates) == 1:
+            layout, core_dir = "host", candidates[0]
+        else:
+            reason = ("neither a Matomo checkout (core/Version.php), a plugin repository "
+                      "(plugin.json) nor a host repository (a Matomo core tracked in one immediate "
+                      "subdirectory)")
+            if candidates:
+                reason = ("a host repository with more than one vendored Matomo core: "
+                          + ", ".join(candidates))
+            print(json.dumps({"root": args.root, "layout": None, "core_dir": None,
+                              "out_of_scope": reason, "components": [], "errors": []}, indent=2))
+            print(f"out of scope: {args.root} is {reason}", file=sys.stderr)
+            return 3
 
     errors = []
     try:
@@ -625,28 +1014,41 @@ def main():
         return 2
 
     # The Matomo root AGENTS.md applies to everything in the checkout. From a standalone plugin
-    # repository mounted inside a checkout, it is two levels up.
-    matomo_root = args.root if is_core_checkout(args.root) else None
-    if matomo_root is None and is_core_checkout(os.path.join(args.root, "..", "..")):
+    # repository mounted inside a checkout, it is two levels up. In a host repository it is the host
+    # root's AGENTS.md: the vendored core's copy is upstream's, replaced on every core update. A
+    # plugin repository mounted in the vendored core is not host code and reads no root block.
+    matomo_root = args.root if layout == "core" else None
+    profile_root = None
+    if layout == "host":
+        matomo_root, profile_root = os.path.join(args.root, core_dir), args.root
+    elif matomo_root is None and is_core_checkout(os.path.join(args.root, "..", "..")):
         matomo_root = os.path.abspath(os.path.join(args.root, "..", ".."))
+    if layout != "host" and matomo_root:
+        profile_root = None if host_root_of(matomo_root) else matomo_root
     root_profile = None
-    if matomo_root:
+    if profile_root:
         try:
-            root_profile = agents_profile(matomo_root)
+            root_profile = agents_profile(profile_root)
         except ProfileError as exc:
             errors.append(str(exc))
+        if root_profile and root_profile[0]:
+            errors.extend((root_profile[0].get("companion_invalid") or {}).values())
 
+    installed = installed_companions()
     try:
         paths = changed_paths(args)
-        comps = build_components(args.root, paths)
-        resolved = [resolve_component(c, sets, rules, variants, root_profile, errors, tiers)
+        comps = build_components(args.root, paths, core_dir)
+        resolved = [resolve_component(c, sets, rules, variants, root_profile, errors, tiers,
+                                      installed)
                     for c in comps]
     except ProfileError as exc:
         errors.append(str(exc))
         resolved = []
 
-    result = {"root": args.root, "matomo_root": matomo_root,
-              "tiers": sorted(tiers) if tiers else sorted(TIERS), "components": resolved,
+    result = {"root": args.root, "matomo_root": matomo_root, "layout": layout,
+              "core_dir": core_dir,
+              "tiers": sorted(tiers) if tiers else sorted(TIERS),
+              "installed_companion_skills": installed, "components": resolved,
               "errors": errors}
     print(json.dumps(result, indent=2))
     for err in errors:

@@ -10,8 +10,10 @@ enforce that `matomo-develop` planned the change; they cannot plan, ask the user
 
 Both take no decision:
 
-- outside a Matomo checkout (`core/Version.php` and `plugins/`) or standalone plugin repository
-  (`plugin.json` at the root);
+- outside a Matomo checkout (`core/Version.php` and `plugins/`), standalone plugin repository
+  (`plugin.json` at the root) or host repository (neither, and exactly one tracked
+  `<d>/core/Version.php` in an immediate subdirectory, as `matomo-rules/references/profiles.md`
+  describes);
 - for a path git ignores, or outside the repository (the record itself included);
 - when `MATOMO_DEVELOP_GATE=off`, which the CI review workflow sets.
 
