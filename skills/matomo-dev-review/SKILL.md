@@ -23,6 +23,11 @@ If the profile resolver reports `out_of_scope` (exit `3`), the repository is nei
 a plugin: do not review it. Write only the heading with `Not applicable` and the Target line with
 the resolver's reason.
 
+When the host can rename the chat or session, rename it first, before reading the diff:
+`<TICKET> Review: <PR title or change summary>`, e.g. `ID-435 Review: Keep sparkline data readable`.
+Take the ticket from the PR's head branch (e.g. `id-435-...` → `ID-435`), else its title; without a
+ticket, use the PR number (`#26043 Review: ...`).
+
 ## Depth by risk
 
 Run the risk pass (`matomo-rules/references/risk-pass.md`) first, once the rows are enumerated
