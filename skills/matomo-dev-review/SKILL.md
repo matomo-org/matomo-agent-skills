@@ -24,9 +24,9 @@ a plugin: do not review it. Write only the heading with `Not applicable` and the
 the resolver's reason.
 
 When the host can rename the chat or session, rename it first, before reading the diff:
-`<TICKET> review: <PR title or change summary>`, e.g. `ID-435 review: Keep sparkline data readable`.
+`<TICKET> Review: <PR title or change summary>`, e.g. `ID-435 Review: Keep sparkline data readable`.
 Take the ticket from the PR's head branch (e.g. `id-435-...` → `ID-435`), else its title; without a
-ticket, use the PR number (`#26043 review: ...`).
+ticket, use the PR number (`#26043 Review: ...`).
 
 ## Depth by risk
 
